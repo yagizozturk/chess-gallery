@@ -5,7 +5,7 @@
 ## Technical Context
 - Expo SDK 58 (React Native 0.88, React 19.3), Expo Router 58 (`Stack.Protected`, `NativeTabs`), TypeScript 6 strict (+ `noUncheckedIndexedAccess`), React Compiler açık.
 - `@supabase/supabase-js` 2, `@tanstack/react-query` 5, `expo-secure-store` + AsyncStorage + `aes-js` (LargeSecureStore, chessvolt-mobile'dan uyarlandı), `expo-apple-authentication`, `expo-web-browser`, `expo-symbols`, `@expo-google-fonts/cormorant-garamond`.
-- Lokal Supabase: `enable_anonymous_sign_ins`, `enable_manual_linking` açık; redirect allow list'e `artofchess://**`, `exp://**`.
+- Lokal Supabase: `enable_anonymous_sign_ins`, `enable_manual_linking` açık; redirect allow list'e `chessgallery://**`, `exp://**`.
 - `scripts/` ayrı: kendi `tsconfig.json`'u ve `package.json` (`"type": "module"`); kök `tsconfig.json` Expo'nun. `npm run typecheck` ikisini de çalıştırır.
 
 ## Constitution Check

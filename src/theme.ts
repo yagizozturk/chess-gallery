@@ -18,6 +18,26 @@ export const colors = {
   success: "#2F6B3B",
 } as const;
 
+/** Journey map palette: an old parchment floor plan, walnut and gilt frames, velvet covers. */
+export const mapColors = {
+  parchment: "#EFE3C8",
+  parchmentShade: "#E2D1AC",
+  parchmentStain: "#D6BF8E",
+  ink: "#6B5236", // hand-drawn path and labels
+  inkFaint: "rgba(107, 82, 54, 0.25)",
+  walnut: "#6E4B2E", // frame of a playable painting
+  walnutLight: "#8E6844",
+  gilt: "#C9A24B", // frame of a completed painting
+  giltLight: "#E8CF8A",
+  giltDark: "#8C6B22",
+  stone: "#A39C90", // locked
+  stoneLight: "#C9C3B8",
+  velvet: "#7A2E35", // cloth over closed tiles
+  velvetLight: "#934250",
+  velvetDark: "#5A1F26",
+  glow: "rgba(232, 207, 138, 0.55)",
+} as const;
+
 export const fonts = {
   // Cormorant Garamond: museum-label serif for titles. Body text uses the system font.
   display: "CormorantGaramond_600SemiBold",
@@ -40,4 +60,4 @@ export const typography = {
   button: { fontFamily: fonts.body, fontSize: 17, fontWeight: "600" },
 } satisfies Record<string, TextStyle>;
 
-export const theme = { colors, fonts, spacing, radius, typography };
+export const theme = { colors, mapColors, fonts, spacing, radius, typography };

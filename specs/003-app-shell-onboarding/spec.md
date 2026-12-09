@@ -33,10 +33,10 @@ Ayarlar'da Apple (iOS) ve Google ile `linkIdentity`. Anonim kullanıcının id's
 - FR-005 Tema: tek dosya (`src/theme.ts`), krem / altın / koyu lacivert, başlıklarda Cormorant Garamond.
 - FR-006 Uygulama ön plana gelince eskiyen sorgular yenilenir (imzalı kare URL'leri dahil).
 
-## Açık Sorular (seçilen varsayılanla)
-1. **Arayüz dili**: Türkçe (tab adları Türkçe verildiği için). Seviye adları da Türkçe (Yeni Başlayan … Uzman). İngilizce adlar mı, yoksa i18n mi?
-2. **Boş ad**: öneri adı kaydedilir (sıralamada herkesin adı olsun diye). Alternatif: `display_name` null kalır, sıralamada başka bir şey gösterilir.
-3. **Google linkleme** web OAuth (PKCE) ile, Apple native (ID token). Google için native SDK (`@react-native-google-signin`) istenirse dev build gerekir.
-4. **Bağlı hesapla başka cihazda giriş** (signIn, sadece link değil) ve "bu hesap zaten başka kullanıcıya bağlı" durumu bu dilimde yok.
-5. **Expo Go**: iskelet Expo Go'da çalışıyor; Apple linkleme gerçek cihazda ve dev build'de (`usesAppleSignIn`, bundle id `com.artofchess.app` varsayımı) denenmeli.
-6. **Android**: tab ikonları SF Symbols (iOS); Android ikonları sonraki dilimde.
+## Kararlar (önceki açık sorular, 2026-12-09)
+1. **Arayüz dili**: i18n (expo-localization + i18next), tr ve en, cihaz diline göre, varsayılan en. Seviye adları: tr Yeni Başlayan/Kolay/Orta/Zor/Uzman, en Beginner/Easy/Medium/Hard/Expert. Metinler `src/i18n/{en,tr}.ts`.
+2. **Boş ad**: önerilen sanatçı adı kaydedilir.
+3. **Bundle id**: `com.chessgallery.app` (iOS ve Android), uygulama adı "Chess Gallery", scheme `chessgallery`.
+4. **Hesap bağlama / çakışma** (başka cihazda giriş, "zaten bağlı" hatası, gerçek OAuth anahtarları): sonraki "hesap" dilimine ertelendi.
+5. **Tab ikonları**: seçili ve seçili olmayan renk temadan; iOS 26 cam tab bar renkleri yok saydığı için önceden boyanmış PNG'ler (`npm run icons:tabs` → `assets/tab-icons/`, `renderingMode="original"`). Android: Material Symbols (`md`).
+6. **db:types**: `supabase gen types --lang typescript --schema public` (CLI varsayılanı lokal; bulut için `npm run db:types:remote` → `--remote`).

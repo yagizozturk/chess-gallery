@@ -1,7 +1,7 @@
 # Tasks: Uygulama iskeleti, giriş ve onboarding
 
 ## Phase 1: İskelet
-- [x] T001 Expo SDK 58 bağımlılıkları (`npx expo install`), `app.json` (scheme `artofchess`), kök `tsconfig.json`; `scripts/` ayrı tsconfig + `"type": "module"`
+- [x] T001 Expo SDK 58 bağımlılıkları (`npx expo install`), `app.json` (scheme `chessgallery`, sonradan; ilk hali `artofchess`), kök `tsconfig.json`; `scripts/` ayrı tsconfig + `"type": "module"`
 - [x] T002 `.gitignore` (Expo, native klasörler), `.env.example` (EXPO_PUBLIC_*, lokal 553xx)
 - [x] T003 `npm run db:types` → `src/lib/database.types.ts`
 - [x] T004 Tema (`src/theme.ts`), ortak bileşenler
@@ -22,6 +22,11 @@
 - [x] T013 `npm run typecheck`, `npx expo-doctor` (20/20), `supabase test db` (217)
 - [x] T014 iOS simülatör (iPhone 17 Pro, Expo Go 58): anonim kullanıcı, onboarding ekranları, onboarding → tabs geçişi, `db reset` sonrası tek yeni anonim kullanıcı; ekran görüntüleri `screenshots/`
 
-## Sonraki
-- [ ] Gerçek Apple / Google anahtarları, dev build'de linkleme testi
-- [ ] Açık sorular (spec.md)
+## Phase 5: Kararlar sonrası
+- [x] T015 i18n (expo-localization + i18next), tüm metinler `src/i18n/{en,tr}.ts`'e taşındı
+- [x] T016 Uygulama adı "Chess Gallery", bundle id / package `com.chessgallery.app`
+- [x] T017 Tab ikonları temadan (PNG, iOS 26 cam tab bar dahil), Android Material Symbols
+- [x] T018 `db:types` CLI varsayılanıyla, `db:types:remote`
+
+## Sonraki ("hesap" dilimi)
+- [ ] Gerçek Apple / Google anahtarları, dev build'de linkleme testi, çakışma durumları

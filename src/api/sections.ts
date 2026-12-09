@@ -2,19 +2,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { unwrap } from "@/api/errors";
 import { queryKeys } from "@/api/keys";
+import { msUntilUrlRefresh } from "@/api/signed-urls";
 import type { GuessResult, SectionState } from "@/api/types";
 import { supabase } from "@/lib/supabase";
 
-// Signed tile URLs live 60 minutes; refetch well before they expire.
-const SECTION_STATE_STALE_MS = 30 * 60 * 1000;
-
-/** get_section_state: tiles (signed URLs), guess state and, once revealed, the painting. */
+/** get_section_state: tiles (signed URLs), guess state, steps and, once revealed, the painting. */
 export function useSectionState(sectionId: string | null) {
   return useQuery({
     queryKey: queryKeys.sectionState(sectionId ?? "none"),
     enabled: sectionId !== null,
-    staleTime: SECTION_STATE_STALE_MS,
-    refetchInterval: SECTION_STATE_STALE_MS,
+    staleTime: 0, // always fresh when a section map opens
+    refetchInterval: (query) => msUntilUrlRefresh(query.state.data?.urls_expire_at),
     queryFn: async () =>
       unwrap(await supabase.rpc("get_section_state", { p_section_id: sectionId! })) as unknown as SectionState,
   });
@@ -28,6 +26,9 @@ export function useGuessPainting() {
       unwrap(
         await supabase.rpc("guess_painting", { p_section_id: input.sectionId, p_text: input.text }),
       ) as unknown as GuessResult,
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.sectionStates }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.sectionStates });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.journey });
+    },
   });
 }

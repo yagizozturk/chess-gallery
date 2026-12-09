@@ -1,5 +1,6 @@
 import { Redirect, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { AppText } from "@/components/app-text";
@@ -13,6 +14,7 @@ import { colors, radius, spacing, typography } from "@/theme";
 const MAX_NAME_LENGTH = 40;
 
 export default function NameScreen() {
+  const { t } = useTranslation();
   const { level } = useLocalSearchParams<{ level?: string }>();
   const [name, setName] = useState("");
   const [suggestion, setSuggestion] = useState(() => suggestArtistName());
@@ -33,17 +35,17 @@ export default function NameScreen() {
           <>
             {completeOnboarding.error ? (
               <AppText variant="caption" style={styles.error}>
-                Kaydedilemedi: {completeOnboarding.error.message}
+                {t("onboarding.name.error", { message: completeOnboarding.error.message })}
               </AppText>
             ) : null}
-            <Button title="Galeriye gir" loading={completeOnboarding.isPending} onPress={submit} />
+            <Button title={t("onboarding.name.submit")} loading={completeOnboarding.isPending} onPress={submit} />
           </>
         }
       >
         <View style={styles.header}>
-          <AppText variant="label">Adım 2 / 2</AppText>
-          <AppText variant="title">Sana nasıl seslenelim?</AppText>
-          <AppText variant="caption">Sıralamada bu ad görünür. İstersen boş bırak, sana bir ad seçelim.</AppText>
+          <AppText variant="label">{t("onboarding.name.step")}</AppText>
+          <AppText variant="title">{t("onboarding.name.title")}</AppText>
+          <AppText variant="caption">{t("onboarding.name.hint")}</AppText>
         </View>
 
         <TextInput
@@ -57,11 +59,11 @@ export default function NameScreen() {
           returnKeyType="done"
           onSubmitEditing={submit}
           style={styles.input}
-          accessibilityLabel="Görünen ad"
+          accessibilityLabel={t("onboarding.name.inputLabel")}
         />
 
         <View style={styles.suggestionRow}>
-          <AppText variant="caption">Öneri: </AppText>
+          <AppText variant="caption">{t("onboarding.name.suggestion")}</AppText>
           <Pressable onPress={() => setName(suggestion)} accessibilityRole="button">
             <AppText variant="subtitle">{suggestion}</AppText>
           </Pressable>
@@ -71,7 +73,7 @@ export default function NameScreen() {
             hitSlop={8}
           >
             <AppText variant="caption" style={styles.shuffle}>
-              Başka öner
+              {t("onboarding.name.shuffle")}
             </AppText>
           </Pressable>
         </View>

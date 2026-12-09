@@ -1,12 +1,15 @@
+import { useTranslation } from "react-i18next";
+
 import { PlaceholderScreen } from "@/components/placeholder-screen";
 
 export default function GalleryScreen() {
+  const { t } = useTranslation();
   return (
     <PlaceholderScreen
-      eyebrow="Koleksiyon"
-      title="Galerim"
+      eyebrow={t("gallery.eyebrow")}
+      title={t("gallery.title")}
       symbol="photo.artframe"
-      description="Açtığın ve bildiğin tablolar burada sergilenecek."
+      description={t("gallery.description")}
     />
   );
 }

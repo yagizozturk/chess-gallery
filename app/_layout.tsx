@@ -9,8 +9,11 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import "@/i18n";
+import { ToastProvider } from "@/components/toast";
 import { AuthProvider } from "@/features/auth/auth-provider";
 import { useAppRouteState } from "@/features/auth/use-app-route-state";
 import { queryClient } from "@/lib/query-client";
@@ -30,8 +33,10 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <SafeAreaProvider>
-          <StatusBar style="dark" />
-          <RootNavigator />
+          <ToastProvider>
+            <StatusBar style="dark" />
+            <RootNavigator />
+          </ToastProvider>
         </SafeAreaProvider>
       </AuthProvider>
     </QueryClientProvider>
@@ -41,6 +46,7 @@ export default function RootLayout() {
 // Routing with Stack.Protected: when a guard turns false its screens leave the history and the
 // player lands on the first screen allowed. Only one group is open at a time.
 function RootNavigator() {
+  const { t } = useTranslation();
   const { state, error } = useAppRouteState();
 
   useEffect(() => {
@@ -60,7 +66,12 @@ function RootNavigator() {
     >
       <Stack.Protected guard={state === "app"}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="settings" options={{ headerShown: true, title: "Ayarlar", headerBackTitle: "Profil" }} />
+        <Stack.Screen
+          name="settings"
+          options={{ headerShown: true, title: t("settings.title"), headerBackTitle: t("tabs.profile") }}
+        />
+        <Stack.Screen name="section/[sectionId]" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="puzzle/[chapterId]" options={{ animation: "slide_from_bottom" }} />
       </Stack.Protected>
 
       <Stack.Protected guard={state === "onboarding"}>

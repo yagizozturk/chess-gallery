@@ -1,12 +1,15 @@
+import { useTranslation } from "react-i18next";
+
 import { PlaceholderScreen } from "@/components/placeholder-screen";
 
 export default function LeaderboardScreen() {
+  const { t } = useTranslation();
   return (
     <PlaceholderScreen
-      eyebrow="Haftalık ve tüm zamanlar"
-      title="Sıralama"
+      eyebrow={t("leaderboard.eyebrow")}
+      title={t("leaderboard.title")}
       symbol="trophy.fill"
-      description="Coin sıralaması burada olacak."
+      description={t("leaderboard.description")}
     />
   );
 }

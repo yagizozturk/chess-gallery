@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Alert, StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/app-text";
@@ -20,6 +21,7 @@ import { colors, radius, spacing } from "@/theme";
 const PROVIDER_NAMES: Record<LinkProvider, string> = { apple: "Apple", google: "Google" };
 
 export default function SettingsScreen() {
+  const { t } = useTranslation();
   const auth = useAuth();
   const user = auth.status === "signed-in" ? auth.session.user : null;
   const linked = linkedProviders(user?.identities);
@@ -33,27 +35,28 @@ export default function SettingsScreen() {
     mutationFn: async (provider: LinkProvider): Promise<LinkResult> =>
       provider === "apple" ? linkApple() : linkGoogle(),
     onSuccess: (result, provider) => {
-      if (result.ok) Alert.alert("Hesap bağlandı", `${PROVIDER_NAMES[provider]} hesabın bağlandı.`);
-      else if (!result.cancelled) Alert.alert(`${PROVIDER_NAMES[provider]} bağlanamadı`, result.error);
+      const name = PROVIDER_NAMES[provider];
+      if (result.ok) Alert.alert(t("settings.linkedTitle"), t("settings.linkedBody", { provider: name }));
+      else if (!result.cancelled) Alert.alert(t("settings.linkFailed", { provider: name }), result.error);
     },
   });
 
   const renderProvider = (provider: LinkProvider) =>
     linked.has(provider) ? (
       <View key={provider} style={styles.linkedRow}>
-        <SymbolView name="checkmark.seal.fill" size={20} tintColor={colors.success} />
-        <AppText>{PROVIDER_NAMES[provider]} bağlı</AppText>
+        <SymbolView name={{ ios: "checkmark.seal.fill", android: "verified" }} size={20} tintColor={colors.success} />
+        <AppText>{t("settings.linkedProvider", { provider: PROVIDER_NAMES[provider] })}</AppText>
       </View>
     ) : (
       <Button
         key={provider}
         variant={provider === "apple" ? "primary" : "secondary"}
-        title={`${PROVIDER_NAMES[provider]} ile bağla`}
+        title={t("settings.linkWith", { provider: PROVIDER_NAMES[provider] })}
         icon={
           provider === "apple" ? (
-            <SymbolView name="apple.logo" size={18} tintColor={colors.textOnNavy} />
+            <SymbolView name={{ ios: "apple.logo" }} size={18} tintColor={colors.textOnNavy} />
           ) : (
-            <SymbolView name="g.circle.fill" size={18} tintColor={colors.navy} />
+            <SymbolView name={{ ios: "g.circle.fill", android: "login" }} size={18} tintColor={colors.navy} />
           )
         }
         loading={link.isPending && link.variables === provider}
@@ -65,11 +68,9 @@ export default function SettingsScreen() {
   return (
     <Screen scroll edges={["bottom"]}>
       <View style={styles.section}>
-        <AppText variant="label">Hesabını bağla</AppText>
+        <AppText variant="label">{t("settings.linkSection")}</AppText>
         <AppText variant="caption">
-          {user?.is_anonymous
-            ? "Şu an misafir olarak oynuyorsun. Hesabını bağlarsan ilerlemen başka cihazlarda da seninle gelir."
-            : "Hesabın bağlı; ilerlemen güvende."}
+          {user?.is_anonymous ? t("settings.guestHint") : t("settings.linkedHint")}
         </AppText>
         <View style={styles.buttons}>
           {appleAvailable || linked.has("apple") ? renderProvider("apple") : null}

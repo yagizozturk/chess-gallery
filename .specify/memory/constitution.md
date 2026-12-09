@@ -8,7 +8,7 @@ Sync Impact Report
 - Deferred TODOs: yok
 -->
 
-# Art of Chess Constitution
+# Chess Gallery Constitution
 
 ## Core Principles
 
@@ -68,4 +68,4 @@ Sync Impact Report
 - Her plan, "Constitution Check" bölümünde ilkelere uyumu kontrol eder; ihlal gerekçelendirilir.
 - Günlük çalışma rehberi: `claude.md`.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-09
+**Version**: 1.0.1 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-09 (proje adı: Chess Gallery)

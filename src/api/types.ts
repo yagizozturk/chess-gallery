@@ -52,6 +52,38 @@ export type SectionState = {
   tiles_until_next_guess: number;
   next_chapter_id: string | null;
   painting: PaintingInfo;
+  /** The section's steps, in order (from get_section_state). */
+  chapters: SectionChapter[];
+};
+
+export type SectionChapter = {
+  chapter_id: string;
+  order_index: number;
+  is_final: boolean;
+  completed: boolean;
+};
+
+export type JourneySectionStatus = "locked" | "active" | "completed";
+
+/** One stop of the main map (get_journey). A locked section has no tiles and no painting name. */
+export type JourneySection = {
+  section_id: string;
+  order_index: number;
+  grid_rows: number;
+  grid_cols: number;
+  total_tiles: number;
+  status: JourneySectionStatus;
+  tiles_open: number;
+  guessed_correctly: boolean;
+  revealed: boolean;
+  tiles: { tile_index: number; url: string | null }[];
+  painting: Pick<PaintingInfo, "id" | "width" | "height" | "title" | "artist" | "year" | "museum" | "full_image_url">;
+};
+
+export type Journey = {
+  sections: JourneySection[];
+  focus_section_id: string | null;
+  urls_expire_at: string;
 };
 
 export type GuessResult = {

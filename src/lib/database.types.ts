@@ -435,6 +435,9 @@ isOneToOne: false
 "configure_storage_signing":
 { Args: { "p_service_role_key": string,"p_storage_internal_url"?: string,"p_storage_url": string }; Returns: undefined
                            },
+"get_journey":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "get_section_state":
 { Args: { "p_section_id": string }; Returns: Json
                            },

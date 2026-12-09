@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/app-text";
@@ -7,6 +8,7 @@ import { useAppRouteState } from "@/features/auth/use-app-route-state";
 import { colors, spacing } from "@/theme";
 
 export default function LoadingScreen() {
+  const { t } = useTranslation();
   const { error, retry } = useAppRouteState();
 
   return (
@@ -15,12 +17,12 @@ export default function LoadingScreen() {
         {error ? (
           <>
             <AppText variant="title" style={styles.text}>
-              Galeriye bağlanılamadı
+              {t("loading.errorTitle")}
             </AppText>
             <AppText variant="caption" style={styles.text}>
               {error}
             </AppText>
-            <Button title="Tekrar dene" onPress={retry} />
+            <Button title={t("common.retry")} onPress={retry} />
           </>
         ) : (
           <ActivityIndicator color={colors.gold} size="large" />

@@ -5,11 +5,12 @@ import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import { Platform } from "react-native";
 
+import i18n from "@/i18n";
 import { supabase } from "@/lib/supabase";
 
 // Linking keeps the anonymous user's id (and all progress) and adds a provider identity to it.
 // Needs on the Supabase project: manual linking enabled, the provider enabled with its keys,
-// and the callback URL (artofchess://auth/callback; exp://... in Expo Go) in the redirect allow list.
+// and the callback URL (chessgallery://auth/callback; exp://... in Expo Go) in the redirect allow list.
 
 export type LinkProvider = "apple" | "google";
 export type LinkResult = { ok: true } | { ok: false; cancelled: true } | { ok: false; cancelled?: false; error: string };
@@ -43,9 +44,9 @@ export async function linkApple(): Promise<LinkResult> {
     if (error && typeof error === "object" && "code" in error && error.code === "ERR_REQUEST_CANCELED") {
       return { ok: false, cancelled: true };
     }
-    return { ok: false, error: "Apple ile bağlanılamadı." };
+    return { ok: false, error: i18n.t("settings.appleFailed") };
   }
-  if (!credential.identityToken) return { ok: false, error: "Apple kimlik bilgisi vermedi." };
+  if (!credential.identityToken) return { ok: false, error: i18n.t("settings.appleNoToken") };
 
   const { error } = await supabase.auth.linkIdentity({
     provider: "apple",
@@ -61,7 +62,7 @@ export async function linkGoogle(): Promise<LinkResult> {
     provider: "google",
     options: { redirectTo: AUTH_CALLBACK_URL, skipBrowserRedirect: true },
   });
-  if (error || !data.url) return { ok: false, error: error?.message ?? "Google bağlantısı başlatılamadı." };
+  if (error || !data.url) return { ok: false, error: error?.message ?? i18n.t("settings.googleStartFailed") };
 
   const result = await WebBrowser.openAuthSessionAsync(data.url, AUTH_CALLBACK_URL);
   if (result.type !== "success") return { ok: false, cancelled: true };
@@ -71,7 +72,7 @@ export async function linkGoogle(): Promise<LinkResult> {
   if (oauthError) return { ok: false, error: oauthError };
 
   const code = readParam(params.code);
-  if (!code) return { ok: false, error: "Google bir kod döndürmedi." };
+  if (!code) return { ok: false, error: i18n.t("settings.googleNoCode") };
 
   const exchange = await supabase.auth.exchangeCodeForSession(code);
   return exchange.error ? { ok: false, error: exchange.error.message } : { ok: true };

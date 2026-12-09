@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/app-text";
@@ -11,6 +12,7 @@ import { START_LEVELS } from "@/features/onboarding/levels";
 import { spacing } from "@/theme";
 
 export default function LevelScreen() {
+  const { t } = useTranslation();
   const [level, setLevel] = useState<StartLevel | null>(null);
 
   return (
@@ -18,25 +20,25 @@ export default function LevelScreen() {
       scroll
       footer={
         <Button
-          title="Devam"
+          title={t("onboarding.level.continue")}
           disabled={level === null}
           onPress={() => level && router.push({ pathname: "/onboarding/name", params: { level } })}
         />
       }
     >
       <View style={styles.header}>
-        <AppText variant="label">Adım 1 / 2</AppText>
-        <AppText variant="title">Satrançla aran nasıl?</AppText>
-        <AppText variant="caption">Puzzle'lar buna göre başlar, sonra çözdükçe sana uyum sağlar.</AppText>
+        <AppText variant="label">{t("onboarding.level.step")}</AppText>
+        <AppText variant="title">{t("onboarding.level.title")}</AppText>
+        <AppText variant="caption">{t("onboarding.level.hint")}</AppText>
       </View>
       <View style={styles.options} accessibilityRole="radiogroup">
         {START_LEVELS.map((option) => (
           <OptionCard
-            key={option.value}
-            title={option.title}
-            description={option.description}
-            selected={level === option.value}
-            onPress={() => setLevel(option.value)}
+            key={option}
+            title={t(`levels.${option}.title`)}
+            description={t(`levels.${option}.description`)}
+            selected={level === option}
+            onPress={() => setLevel(option)}
           />
         ))}
       </View>

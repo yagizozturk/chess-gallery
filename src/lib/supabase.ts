@@ -7,7 +7,7 @@ import type { Database } from "@/lib/database.types";
 import { env } from "@/lib/env";
 import { largeSecureStore } from "@/lib/large-secure-store";
 
-// flowType "pkce": OAuth (Google link) returns artofchess://auth/callback?code=...
+// flowType "pkce": OAuth (Google link) returns chessgallery://auth/callback?code=...
 export const supabase = createClient<Database>(env.supabaseUrl, env.supabaseAnonKey, {
   auth: {
     storage: largeSecureStore,

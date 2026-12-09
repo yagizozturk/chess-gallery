@@ -1,28 +1,55 @@
 {
   "expo": {
-    "name": "Art of Chess",
-    "slug": "art-of-chess",
-    "scheme": "artofchess",
+    "name": "Chess Gallery",
+    "slug": "chess-gallery",
+    "scheme": "chessgallery",
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F5EFE3",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.artofchess.app",
+      "bundleIdentifier": "com.chessgallery.app",
       "usesAppleSignIn": true,
-      "config": { "usesNonExemptEncryption": false }
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
-      "package": "com.artofchess.app"
+      "package": "com.chessgallery.app"
     },
     "plugins": [
       "expo-router",
-      ["expo-secure-store", { "faceIDPermission": false }],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       "expo-web-browser",
       "expo-apple-authentication",
       "expo-font",
-      ["expo-splash-screen", { "backgroundColor": "#F5EFE3" }]
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F5EFE3"
+        }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": [
+              "en",
+              "tr"
+            ],
+            "android": [
+              "en",
+              "tr"
+            ]
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -50,6 +50,7 @@ export function useSavePuzzleAttempt() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["next-puzzle"] });
       void queryClient.invalidateQueries({ queryKey: queryKeys.sectionStates });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.journey });
     },
   });
 }

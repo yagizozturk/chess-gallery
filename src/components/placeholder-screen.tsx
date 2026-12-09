@@ -1,5 +1,6 @@
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/app-text";
@@ -17,6 +18,7 @@ type PlaceholderScreenProps = {
 
 /** A tab whose content comes in a later slice. */
 export function PlaceholderScreen({ eyebrow, title, description, symbol, children }: PlaceholderScreenProps) {
+  const { t } = useTranslation();
   return (
     <Screen scroll edges={["top"]}>
       <View style={styles.header}>
@@ -30,7 +32,7 @@ export function PlaceholderScreen({ eyebrow, title, description, symbol, childre
             {description}
           </AppText>
           <AppText variant="caption" style={styles.center}>
-            Bu salon yakında açılacak.
+            {t("common.comingSoon")}
           </AppText>
         </View>
       </GildedFrame>
