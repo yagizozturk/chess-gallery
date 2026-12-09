@@ -7,6 +7,7 @@ import { parseMoveList, parseUci, toUci, type Uci } from "@/features/puzzle/engi
 // Adapted from ChessVolt's move-sequence controller (features/move-sequence/hooks/
 // use-move-sequence-controller.ts): moves alternate player, opponent, player…; the player's move is
 // compared to the expected one in UCI; the opponent's reply follows; two hint levels per move.
+// Changed here: at most two hints in the whole puzzle (ChessVolt allows two per move).
 // Added here: the setup move (the opponent's move played before the player's turn) and, on the
 // player's last move, any other checkmate is accepted too (as Lichess does).
 // =================================================================================================
@@ -46,7 +47,7 @@ export type PuzzleState = {
   readonly lastMove: LastMove | null;
   readonly correctMoveCount: number;
   readonly wrongMoveCount: number;
-  /** Hints taken in the whole puzzle. */
+  /** Hints taken in the whole puzzle (at most MAX_HINTS_PER_PUZZLE). */
   readonly hintCount: number;
   /** Hints shown for the current move (0, 1 = piece, 2 = target square). */
   readonly hintLevel: HintLevel;
@@ -57,7 +58,10 @@ export type PuzzleState = {
   readonly solvedByAlternative: boolean;
 };
 
+/** Hint levels for one move: the piece, then the target square. */
 export const MAX_HINTS_PER_MOVE = 2;
+/** Hints in the whole puzzle (save_puzzle_attempt refuses more). */
+export const MAX_HINTS_PER_PUZZLE = 2;
 
 export type MoveOutcome =
   /** Not a legal move in the position (the board normally prevents this). Nothing changes. */
@@ -191,10 +195,18 @@ export function applyReply(state: PuzzleState): PuzzleState {
   return { ...state, fen: next.fen, lastMove: next.lastMove, ply: state.ply + 1, phase: "player", hintLevel: 0 };
 }
 
-/** The next hint for the current move: first the piece, then the target square. Null when none is left. */
+/** Hints the player can still take in this puzzle. */
+export function hintsLeft(state: PuzzleState): number {
+  return Math.max(0, MAX_HINTS_PER_PUZZLE - state.hintCount);
+}
+
+/**
+ * The next hint for the current move: first the piece, then the target square. Null when the move has
+ * both or the puzzle's hints are used up.
+ */
 export function requestHint(state: PuzzleState): { state: PuzzleState; hint: Hint } | null {
   const expected = expectedMove(state);
-  if (!expected || state.hintLevel >= MAX_HINTS_PER_MOVE) return null;
+  if (!expected || state.hintLevel >= MAX_HINTS_PER_MOVE || hintsLeft(state) === 0) return null;
   const { from, to } = parseUci(expected);
   const level = (state.hintLevel + 1) as 1 | 2;
   return {

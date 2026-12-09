@@ -31,6 +31,14 @@ export function useStartPuzzleAttempt() {
   });
 }
 
+/**
+ * record_puzzle_move: reports a player move, which keeps the attempt alive (it expires after 10 minutes
+ * without one). Throws RpcError "attempt_expired" when it already has.
+ */
+export async function recordPuzzleMove(attemptId: string): Promise<void> {
+  unwrap(await supabase.rpc("record_puzzle_move", { p_attempt_id: attemptId }));
+}
+
 /** save_puzzle_attempt: finishes the attempt; rating, coins and tiles are computed on the server. */
 export function useSavePuzzleAttempt() {
   const queryClient = useQueryClient();

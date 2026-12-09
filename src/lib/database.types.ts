@@ -41,14 +41,14 @@ isOneToOne: false
                   ]
                 },"currency_ledger": {
                   Row: {
-                    "amount": number,"attempt_id": string | null,"created_at": string,"guess_attempt_id": string | null,"id": number,"reason": Database["public"]['Enums']["currency_reason"],"user_id": string
+                    "amount": number,"attempt_id": string | null,"created_at": string,"guess_attempt_id": string | null,"id": number,"reason": Database["public"]['Enums']["currency_reason"],"section_id": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"attempt_id"?: string | null,"created_at"?: string,"guess_attempt_id"?: string | null,"id"?: never,"reason": Database["public"]['Enums']["currency_reason"],"user_id": string
+                    "amount": number,"attempt_id"?: string | null,"created_at"?: string,"guess_attempt_id"?: string | null,"id"?: never,"reason": Database["public"]['Enums']["currency_reason"],"section_id"?: string | null,"user_id": string
                   }
                   Update: {
-                    "amount"?: number,"attempt_id"?: string | null,"created_at"?: string,"guess_attempt_id"?: string | null,"id"?: never,"reason"?: Database["public"]['Enums']["currency_reason"],"user_id"?: string
+                    "amount"?: number,"attempt_id"?: string | null,"created_at"?: string,"guess_attempt_id"?: string | null,"id"?: never,"reason"?: Database["public"]['Enums']["currency_reason"],"section_id"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -62,6 +62,12 @@ isOneToOne: false
       columns: ["guess_attempt_id"]
 isOneToOne: false
       referencedRelation: "guess_attempts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "currency_ledger_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: false
+      referencedRelation: "sections"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "currency_ledger_user_id_fkey"
@@ -305,14 +311,14 @@ isOneToOne: true
                   ]
                 },"puzzle_attempts": {
                   Row: {
-                    "chapter_id": string,"client_duration_ms": number | null,"coins_earned": number,"correct_move_count": number,"created_at": string,"duration_ms": number | null,"finished_at": string | null,"hint_count": number,"id": string,"max_correct_streak": number,"puzzle_id": string,"rating_after": number | null,"rating_before": number | null,"started_at": string | null,"status": Database["public"]['Enums']["attempt_status"],"user_id": string,"wrong_move_count": number
+                    "chapter_id": string,"client_duration_ms": number | null,"coins_earned": number,"correct_move_count": number,"created_at": string,"duration_ms": number | null,"finished_at": string | null,"hint_count": number,"id": string,"last_move_at": string | null,"max_correct_streak": number,"puzzle_id": string,"rating_after": number | null,"rating_before": number | null,"started_at": string | null,"status": Database["public"]['Enums']["attempt_status"],"user_id": string,"wrong_move_count": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "chapter_id": string,"client_duration_ms"?: number | null,"coins_earned"?: number,"correct_move_count"?: number,"created_at"?: string,"duration_ms"?: number | null,"finished_at"?: string | null,"hint_count"?: number,"id"?: string,"max_correct_streak"?: number,"puzzle_id": string,"rating_after"?: number | null,"rating_before"?: number | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["attempt_status"],"user_id": string,"wrong_move_count"?: number
+                    "chapter_id": string,"client_duration_ms"?: number | null,"coins_earned"?: number,"correct_move_count"?: number,"created_at"?: string,"duration_ms"?: number | null,"finished_at"?: string | null,"hint_count"?: number,"id"?: string,"last_move_at"?: string | null,"max_correct_streak"?: number,"puzzle_id": string,"rating_after"?: number | null,"rating_before"?: number | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["attempt_status"],"user_id": string,"wrong_move_count"?: number
                   }
                   Update: {
-                    "chapter_id"?: string,"client_duration_ms"?: number | null,"coins_earned"?: number,"correct_move_count"?: number,"created_at"?: string,"duration_ms"?: number | null,"finished_at"?: string | null,"hint_count"?: number,"id"?: string,"max_correct_streak"?: number,"puzzle_id"?: string,"rating_after"?: number | null,"rating_before"?: number | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["attempt_status"],"user_id"?: string,"wrong_move_count"?: number
+                    "chapter_id"?: string,"client_duration_ms"?: number | null,"coins_earned"?: number,"correct_move_count"?: number,"created_at"?: string,"duration_ms"?: number | null,"finished_at"?: string | null,"hint_count"?: number,"id"?: string,"last_move_at"?: string | null,"max_correct_streak"?: number,"puzzle_id"?: string,"rating_after"?: number | null,"rating_before"?: number | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["attempt_status"],"user_id"?: string,"wrong_move_count"?: number
                   }
                   Relationships: [
                     {
@@ -383,14 +389,14 @@ isOneToOne: true
                   ]
                 },"sections": {
                   Row: {
-                    "created_at": string,"final_bonus": number,"grid_cols": number,"grid_rows": number,"guess_bonus_per_tile": number,"guess_cooldown_tiles": number,"id": string,"is_active": boolean,"order_index": number,"painting_id": string,"tile_version": number
+                    "created_at": string,"final_bonus": number,"full_collection_bonus": number,"grid_cols": number,"grid_rows": number,"guess_bonus_per_tile": number,"guess_cooldown_tiles": number,"id": string,"is_active": boolean,"order_index": number,"painting_id": string,"tile_version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"final_bonus"?: number,"grid_cols": number,"grid_rows": number,"guess_bonus_per_tile"?: number,"guess_cooldown_tiles"?: number,"id"?: string,"is_active"?: boolean,"order_index": number,"painting_id": string,"tile_version"?: number
+                    "created_at"?: string,"final_bonus"?: number,"full_collection_bonus"?: number,"grid_cols": number,"grid_rows": number,"guess_bonus_per_tile"?: number,"guess_cooldown_tiles"?: number,"id"?: string,"is_active"?: boolean,"order_index": number,"painting_id": string,"tile_version"?: number
                   }
                   Update: {
-                    "created_at"?: string,"final_bonus"?: number,"grid_cols"?: number,"grid_rows"?: number,"guess_bonus_per_tile"?: number,"guess_cooldown_tiles"?: number,"id"?: string,"is_active"?: boolean,"order_index"?: number,"painting_id"?: string,"tile_version"?: number
+                    "created_at"?: string,"final_bonus"?: number,"full_collection_bonus"?: number,"grid_cols"?: number,"grid_rows"?: number,"guess_bonus_per_tile"?: number,"guess_cooldown_tiles"?: number,"id"?: string,"is_active"?: boolean,"order_index"?: number,"painting_id"?: string,"tile_version"?: number
                   }
                   Relationships: [
                     {
@@ -469,6 +475,9 @@ isOneToOne: false
               "already_completed": boolean,"attempt_id": string,"is_final": boolean,"moves": string,"puzzle_id": string,"puzzle_rating": number,"puzzle_type": Database["public"]['Enums']["puzzle_type"],"setup_move": string,"start_fen": string,"started_at": string
             }[]
                            },
+"record_puzzle_move":
+{ Args: { "p_attempt_id": string }; Returns: undefined
+                           },
 "save_puzzle_attempt":
 { Args: { "p_attempt_id": string,"p_client_duration_ms": number,"p_correct_move_count": number,"p_hint_count": number,"p_max_correct_streak": number,"p_status": Database["public"]['Enums']["attempt_status"],"p_wrong_move_count": number }; Returns: Json
                            },
@@ -479,7 +488,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "attempt_status": "started"|"completed"|"failed"|"abandoned","currency_reason": "puzzle"|"final_bonus"|"achievement"|"guess_bonus","puzzle_type": "tactic"|"opening"|"famous_game","start_level": "beginner"|"easy"|"medium"|"hard"|"expert"
+            "attempt_status": "started"|"completed"|"failed"|"abandoned"|"expired","currency_reason": "puzzle"|"final_bonus"|"achievement"|"guess_bonus"|"full_collection","puzzle_type": "tactic"|"opening"|"famous_game","start_level": "beginner"|"easy"|"medium"|"hard"|"expert"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -595,7 +604,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "attempt_status": ["started", "completed", "failed", "abandoned"],"currency_reason": ["puzzle", "final_bonus", "achievement", "guess_bonus"],"puzzle_type": ["tactic", "opening", "famous_game"],"start_level": ["beginner", "easy", "medium", "hard", "expert"]
+            "attempt_status": ["started", "completed", "failed", "abandoned", "expired"],"currency_reason": ["puzzle", "final_bonus", "achievement", "guess_bonus", "full_collection"],"puzzle_type": ["tactic", "opening", "famous_game"],"start_level": ["beginner", "easy", "medium", "hard", "expert"]
           }
         }
 } as const

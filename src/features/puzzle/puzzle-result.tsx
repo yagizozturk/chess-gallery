@@ -9,8 +9,6 @@ import { Button } from "@/components/button";
 import { Rosette } from "@/features/map/art";
 import { colors, fonts, mapColors, radius, spacing } from "@/theme";
 
-/** private.puzzle_coins: coins = round(10 × difficulty × accuracy/100 × time × streak). */
-const BASE_COINS = 10;
 const ROW_STAGGER_MS = 140;
 const COUNT_MS = 650;
 
@@ -66,7 +64,7 @@ export function PuzzleResult({ result, step, total, onContinue }: PuzzleResultPr
   const rows: Row[] = [];
   if (breakdown) {
     rows.push(
-      { key: "base", label: t("puzzle.result.base"), value: String(BASE_COINS) },
+      { key: "base", label: t("puzzle.result.base"), value: String(breakdown.base) },
       { key: "difficulty", label: t("puzzle.result.difficulty"), value: multiplier(breakdown.difficulty) },
       { key: "accuracy", label: t("puzzle.result.accuracy"), value: t("puzzle.result.percent", { value: Math.round(breakdown.accuracy) }) },
       { key: "time", label: t("puzzle.result.time"), value: multiplier(breakdown.time) },
@@ -76,6 +74,9 @@ export function PuzzleResult({ result, step, total, onContinue }: PuzzleResultPr
   }
   if (coins.final_bonus > 0) {
     rows.push({ key: "final", label: t("puzzle.result.finalBonus"), value: "", count: coins.final_bonus, strong: true });
+  }
+  if (coins.full_collection > 0) {
+    rows.push({ key: "collection", label: t("puzzle.result.fullCollection"), value: "", count: coins.full_collection, strong: true });
   }
   if (coins.achievements > 0) {
     rows.push({ key: "achievements", label: t("puzzle.result.achievements"), value: "", count: coins.achievements, strong: true });
@@ -91,7 +92,9 @@ export function PuzzleResult({ result, step, total, onContinue }: PuzzleResultPr
         <Animated.View entering={ZoomIn.springify().damping(14)} style={styles.rosette}>
           <Rosette size={76} />
         </Animated.View>
-        <AppText style={styles.title}>{t("puzzle.result.title")}</AppText>
+        <AppText style={[styles.title, !result.clean && styles.titleAssisted]}>
+          {t(result.clean ? "puzzle.result.title" : "puzzle.result.titleAssisted")}
+        </AppText>
         <AppText variant="caption" style={styles.subtitle}>
           {t("puzzle.result.subtitle", { n: step, total })}
         </AppText>
@@ -172,7 +175,9 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { alignItems: "center", padding: spacing.xl, paddingTop: spacing.xxl, gap: spacing.md },
   rosette: { marginBottom: spacing.xs },
-  title: { fontFamily: fonts.displayBold, fontSize: 38, lineHeight: 42, color: colors.navy },
+  title: { fontFamily: fonts.displayBold, fontSize: 38, lineHeight: 42, color: colors.navy, textAlign: "center" },
+  // The longer "solved with help" line.
+  titleAssisted: { fontSize: 30, lineHeight: 34 },
   subtitle: { color: mapColors.ink, marginTop: -spacing.sm },
   card: {
     alignSelf: "stretch",

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 
-import { useNextPuzzle, useSavePuzzleAttempt, useStartPuzzleAttempt } from "@/api/puzzles";
+import { RpcError } from "@/api/errors";
+import { recordPuzzleMove, useNextPuzzle, useSavePuzzleAttempt, useStartPuzzleAttempt } from "@/api/puzzles";
 import type { PuzzleAssignment, SaveAttemptResult } from "@/api/types";
 import type { BoardMark, BoardMove, GalleryBoardHandle } from "@/features/puzzle/board/gallery-board";
 import { useBoardFeedback } from "@/features/puzzle/board/use-board-feedback";
@@ -10,7 +12,7 @@ import {
   attemptCounters,
   createPuzzle,
   currentHint,
-  MAX_HINTS_PER_MOVE,
+  hintsLeft,
   playerMoveCount,
   playMove,
   type PuzzleState,
@@ -20,6 +22,9 @@ import {
 // Connects the puzzle engine to the board, the server and the feedback. Flow:
 //   next_puzzle_for_chapter → start_puzzle_attempt (the server clock starts) → a short pause and the
 //   setup move (≤ 1 s in all) → the player's turn → … → save_puzzle_attempt → result.
+// Each player move is reported (record_puzzle_move). After 10 minutes without a move the server expires
+// the attempt; the puzzle then starts over on a new attempt (same puzzle, new clock), when the app comes
+// back to the foreground or when the server refuses a move or the save.
 
 /** Pause before the setup move, so the player sees the position first. */
 const SETUP_DELAY_MS = 300;
@@ -29,6 +34,12 @@ const REPLY_DELAY_MS = 350;
 const WRONG_MOVE_MS = 450;
 /** Pause between the solving move and the result. */
 const RESULT_DELAY_MS = 650;
+/** private.attempt_idle_limit (10 minutes), plus a margin for the move report's trip to the server. */
+const IDLE_LIMIT_MS = 10 * 60_000 + 5_000;
+
+function isExpired(error: unknown): boolean {
+  return error instanceof RpcError && error.code === "attempt_expired";
+}
 
 export type MoveFeedback = "correct" | "wrong" | "alternative" | null;
 
@@ -63,6 +74,13 @@ export function usePuzzlePlayer(chapterId: string | undefined) {
   const [engine, setEngineState] = useState<PuzzleState | null>(null);
   const engineRef = useRef<PuzzleState | null>(null);
   const startedAtRef = useRef<number | null>(null);
+  /** When the player last moved (or the attempt started): the idle clock. */
+  const lastMoveAtRef = useRef<number | null>(null);
+  /** The puzzle started over after an idle attempt expired (until the next move). */
+  const [restarted, setRestarted] = useState(false);
+  const restartingRef = useRef(false);
+  /** The live attempt, so a late "expired" answer about an older one is ignored. */
+  const attemptIdRef = useRef<string | null>(null);
   const [marks, setMarks] = useState<BoardMark[]>([]);
   const [busy, setBusy] = useState(false);
   const [lastFeedback, setLastFeedback] = useState<MoveFeedback>(null);
@@ -73,7 +91,7 @@ export function usePuzzlePlayer(chapterId: string | undefined) {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const startRequested = useRef(false);
 
-  const setEngine = useCallback((next: PuzzleState) => {
+  const setEngine = useCallback((next: PuzzleState | null) => {
     engineRef.current = next;
     setEngineState(next);
   }, []);
@@ -84,23 +102,74 @@ export function usePuzzlePlayer(chapterId: string | undefined) {
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
+  /** start_puzzle_attempt, then a fresh engine. On an expired attempt the server returns a new one. */
+  const begin = useCallback(
+    (id: string) => {
+      start.mutate(id, {
+        onSuccess: (started) => {
+          restartingRef.current = false;
+          try {
+            const state = createPuzzle({ startFen: started.start_fen, setupMove: started.setup_move, moves: started.moves });
+            startedAtRef.current = Date.now();
+            lastMoveAtRef.current = Date.now();
+            attemptIdRef.current = started.attempt_id;
+            setAssignment(started);
+            setEngine(state);
+          } catch (error) {
+            setSetupError(error instanceof Error ? error : new Error(String(error)));
+          }
+        },
+        onError: () => {
+          restartingRef.current = false;
+        },
+      });
+    },
+    [setEngine, start],
+  );
+
   // Start the attempt once the puzzle is known.
   useEffect(() => {
     if (!chapterId || !puzzle.data || startRequested.current) return;
     startRequested.current = true;
-    start.mutate(chapterId, {
-      onSuccess: (started) => {
-        try {
-          const state = createPuzzle({ startFen: started.start_fen, setupMove: started.setup_move, moves: started.moves });
-          startedAtRef.current = Date.now();
-          setAssignment(started);
-          setEngine(state);
-        } catch (error) {
-          setSetupError(error instanceof Error ? error : new Error(String(error)));
-        }
-      },
+    begin(chapterId);
+  }, [begin, chapterId, puzzle.data]);
+
+  /** The attempt expired: the same puzzle from the start, on the new attempt the server opens. */
+  const restart = useCallback((expiredAttemptId: string | null) => {
+    if (!chapterId || restartingRef.current || expiredAttemptId !== attemptIdRef.current) return;
+    restartingRef.current = true;
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    save.reset();
+    setEngine(null);
+    setMarks([]);
+    setBusy(false);
+    setLastFeedback(null);
+    setRestarted(true);
+    begin(chapterId);
+  }, [begin, chapterId, save, setEngine]);
+
+  // Back from the background after 10 minutes without a move: start over.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (next) => {
+      const phase = engineRef.current?.phase;
+      const lastMoveAt = lastMoveAtRef.current;
+      if (next !== "active" || !phase || phase === "solved" || lastMoveAt === null) return;
+      if (Date.now() - lastMoveAt >= IDLE_LIMIT_MS) restart(attemptIdRef.current);
     });
-  }, [chapterId, puzzle.data, setEngine, start]);
+    return () => subscription.remove();
+  }, [restart]);
+
+  /** Reports a move; a refused one means the attempt expired. Other failures are ignored (the save decides). */
+  const reportMove = useCallback(() => {
+    lastMoveAtRef.current = Date.now();
+    setRestarted(false);
+    if (!assignment) return;
+    const attemptId = assignment.attempt_id;
+    recordPuzzleMove(attemptId).catch((error: unknown) => {
+      if (isExpired(error)) restart(attemptId);
+    });
+  }, [assignment, restart]);
 
   // The setup move, once the board is on screen.
   const onBoardReady = useCallback(() => {
@@ -135,11 +204,14 @@ export function usePuzzlePlayer(chapterId: string | undefined) {
             if (status === "completed") setResult(saved);
             onDone?.(saved);
           },
-          onError: () => onDone?.(null),
+          onError: (error) => {
+            if (isExpired(error) && status === "completed") restart(assignment.attempt_id);
+            onDone?.(null);
+          },
         },
       );
     },
-    [assignment, save],
+    [assignment, restart, save],
   );
 
   const onMove = useCallback(
@@ -147,6 +219,7 @@ export function usePuzzlePlayer(chapterId: string | undefined) {
       const state = engineRef.current;
       if (!state) return;
       const outcome = playMove(state, move.uci);
+      if (outcome.kind !== "illegal") reportMove();
 
       switch (outcome.kind) {
         case "illegal":
@@ -198,7 +271,7 @@ export function usePuzzlePlayer(chapterId: string | undefined) {
           return;
       }
     },
-    [feedback, finish, later, setEngine],
+    [feedback, finish, later, reportMove, setEngine],
   );
 
   const hint = useCallback(() => {
@@ -247,8 +320,10 @@ export function usePuzzlePlayer(chapterId: string | undefined) {
     interactive: status === "playing" && !busy && engine?.phase === "player",
     lastFeedback,
     wrongCount,
-    hintsLeft: engine ? MAX_HINTS_PER_MOVE - engine.hintLevel : 0,
-    canHint: status === "playing" && !busy && engine?.phase === "player" && engine.hintLevel < MAX_HINTS_PER_MOVE,
+    restarted,
+    /** Hints left in this puzzle (two in all). */
+    hintsLeft: engine ? hintsLeft(engine) : 0,
+    canHint: status === "playing" && !busy && engine !== null && requestHint(engine) !== null,
     movesFound: engine?.correctMoveCount ?? 0,
     movesTotal: engine ? playerMoveCount(engine) : 0,
     result,

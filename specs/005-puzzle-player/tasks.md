@@ -34,6 +34,16 @@
 - [ ] T017 Simülatörde dokunma otomasyonu yok. Hamleler geçici bir geliştirme aracıyla ekranın kendi `onMove` yolundan sürüldü (araç commit'ten önce silindi). Gerçek parmakla sürükleme ve terfi seçicisi elle denenmeli.
 - [ ] T018 `guess_unlocked` toast'u canlı denenmedi (seed section'da tahmin hakkı o an doluydu)
 
+## Phase 5: Kararlar
+- [x] T019 Migration `20261209180000_puzzle_decisions_enums.sql` (`attempt_status.expired`, `currency_reason.full_collection`) ve `20261209180100_puzzle_decisions.sql`
+- [x] T020 Rating skoru 1 / 0.5 / 0; `clean` dönüşü; sonuç başlığı "Çözdün!" / "Çözdün, ama yardım aldın"
+- [x] T021 İpucu puzzle başına 2: motor (`MAX_HINTS_PER_PUZZLE`, `hintsLeft`), ekran, sunucu sınırı
+- [x] T022 Expire: `last_move_at`, `record_puzzle_move`, `assign_puzzle` aynı puzzle'la yeni attempt, `attempt_expired`; istemcide ön plana dönüşte ve reddedilen hamle / kayıtta baştan başlatma
+- [x] T023 Tam koleksiyon coin'i tablo başına (`currency_ledger.section_id`, `sections.full_collection_bonus`); başarım coin'siz; sonuçta "Tam koleksiyon" satırı
+- [x] T024 `puzzle_coins` `base` döndürür, istemci sabiti kaldırıldı
+- [x] T025 pgTAP `005_puzzle_decisions.test.sql` (skor, ipucu sınırı, expire, coin tabanı), `004` yeni coin modeline uyarlandı; Jest ipucu testleri (20); `npm run db:types`
+- [x] T026 `npm run typecheck`, `npm test` (20), `supabase db lint`, `supabase test db` (340)
+- [ ] T027 Expire akışı cihazda denenmedi (uygulamayı 10 dakika arka planda bırakıp dönmek)
+
 ## Sonraki
 - [ ] Android cihazda tahta ve haptik denemesi
-- [ ] Açık soruların cevaplarına göre ipucu sınırı / prompt metinleri / yarıda bırakma

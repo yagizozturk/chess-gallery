@@ -99,6 +99,7 @@ export default function PuzzleScreen() {
         if (engine?.phase === "opponent") return t("puzzle.status.opponent");
         if (player.lastFeedback === "wrong") return t("puzzle.status.wrong");
         if (player.lastFeedback === "correct") return t("puzzle.status.correct");
+        if (player.restarted) return t("puzzle.status.restarted");
         return t("puzzle.status.yourTurn");
     }
   })();

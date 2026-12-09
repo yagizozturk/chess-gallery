@@ -7,6 +7,7 @@ import {
   createPuzzle,
   currentHint,
   expectedMove,
+  hintsLeft,
   playerMoveCount,
   playMove,
   type PuzzleState,
@@ -129,28 +130,49 @@ describe("a wrong move", () => {
 });
 
 describe("hints", () => {
-  it("shows the piece, then the target square, at most twice per move", () => {
+  it("shows the piece, then the target square", () => {
     let state = started(FORK);
+    expect(hintsLeft(state)).toBe(2);
 
     const first = requestHint(state);
     expect(first?.hint).toEqual({ level: 1, from: "c6" });
     state = first!.state;
     expect(currentHint(state)).toEqual({ level: 1, from: "c6" });
+    expect(hintsLeft(state)).toBe(1);
 
     const second = requestHint(state);
     expect(second?.hint).toEqual({ level: 2, from: "c6", to: "e7" });
     state = second!.state;
     expect(requestHint(state)).toBeNull();
     expect(state.hintCount).toBe(2);
+    expect(hintsLeft(state)).toBe(0);
+  });
 
-    // The next move starts with no hint shown; the total keeps counting.
+  it("allows two hints in the whole puzzle", () => {
+    let state = requestHint(requestHint(started(FORK))!.state)!.state;
+
+    // The next move starts with no hint shown, and none is left.
     const correct = playMove(state, "c6e7");
     if (correct.kind !== "correct") throw new Error("expected correct");
     state = applyReply(correct.state);
     expect(state.hintLevel).toBe(0);
     expect(currentHint(state)).toBeNull();
-    state = requestHint(state)!.state;
-    expect(state.hintCount).toBe(3);
+    expect(requestHint(state)).toBeNull();
+    expect(attemptCounters(state).hintCount).toBe(2);
+  });
+
+  it("spreads the two hints over the moves", () => {
+    // One hint on the first move leaves one for the second: its piece only.
+    let state = requestHint(started(FORK))!.state;
+    const correct = playMove(state, "c6e7");
+    if (correct.kind !== "correct") throw new Error("expected correct");
+    state = applyReply(correct.state);
+    expect(hintsLeft(state)).toBe(1);
+
+    const next = requestHint(state);
+    expect(next?.hint).toEqual({ level: 1, from: "e7" });
+    expect(requestHint(next!.state)).toBeNull();
+    expect(next!.state.hintCount).toBe(2);
   });
 
   it("gives no hint outside the player's turn", () => {

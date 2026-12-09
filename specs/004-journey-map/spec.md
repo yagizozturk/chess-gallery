@@ -60,6 +60,7 @@ Parşömen / galeri planı üzerinde dikey, kıvrımlı bir yol çizilir; her ak
    - parşömen zemin, mürekkep noktalı yol, altın varak;
    - kadife örtü, ceviz / altın çerçeve.
    → *Güncelleme*: referansların `docs/design/` altında olduğu söylendi ama klasör projede yok. Gözden geçirme henüz yapılamadı.
+   → *Karar*: `docs/design` yok; harita görselleri ayrı bir dilimde gelecek. Kapandı.
 2. **"Tamamlandı" tanımı**: section, doğru tahmin edilince ya da tüm kareler açılınca "completed" sayılır (altın çerçeve). Tahmin edilip bitirilmemiş section'da oyuncu oynamaya devam edebilir. Sonraki section tahminle açılır. → *Karar*: kalsın. Tüm kareleri açılmış section'lar ayrıca "Tam koleksiyon" rozeti alır (bkz. FR-009).
 3. **`focus_section_id`**: açık olup bitmemiş ilk section. Hepsi bittiyse son tamamlanan, hiçbiri yoksa ilki. Haritanın otomatik kaydırdığı durak budur.
 4. **Final Reveal'ın Türkçesi**: "Büyük Açılış". → *Karar*: kalsın.
@@ -71,8 +72,8 @@ Parşömen / galeri planı üzerinde dikey, kıvrımlı bir yol çizilir; her ak
 ## Güncelleme (005 dilimiyle uygulandı)
 - FR-009 **Tam koleksiyon**:
   - tüm kareleri açılan section ana harita etiketinde ve bölüm başlığında altın "Tam koleksiyon" rozeti gösterir;
-  - `save_puzzle_attempt` section'ı bitiren çözümde `full_collection` başarımını (30 coin) verir.
-  Başarım modeli gereği coin oyuncu başına bir kez verilir; rozet ise her tam section'da görünür.
+  - `save_puzzle_attempt` section'ı bitiren çözümde `full_collection` başarımını verir.
+  - → *Karar (005 kararları)*: coin her tam section için ayrı verilir: `currency_ledger` reason `full_collection` + `section_id`, section başına tek, tutar `sections.full_collection_bonus` (30). Başarım ilk seferde kalır ve coin vermez.
 - FR-010 **Dile göre başlık**:
   - `painting_titles(painting_id, locale, title, artist_display)` tablosu, RLS açık, istemciye kapalı;
   - `get_journey`, `get_section_state` ve `guess_painting` `p_locale` alır (varsayılan en);

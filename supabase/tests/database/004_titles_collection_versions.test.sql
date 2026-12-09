@@ -111,16 +111,25 @@ select pg_temp.solve(pg_temp.ch('ch1_8'));
 insert into t select 'last', pg_temp.solve(pg_temp.ch('ch1_9'));
 select is((select (v ->> 'section_completed')::boolean from t where k = 'last'), true, 'last tile completes the section');
 select is((select v -> 'achievements' from t where k = 'last'), '["full_collection"]'::jsonb, 'full_collection granted');
-select is((select (v -> 'coins' ->> 'achievements')::int from t where k = 'last'), 30, 'full_collection pays 30 coins');
+-- Since 20261209180100 the coins are paid per section (reason full_collection), not by the achievement.
+select is((select (v -> 'coins' ->> 'full_collection')::int from t where k = 'last'), 30, 'full collection pays 30 coins');
+select is((select (v -> 'coins' ->> 'achievements')::int from t where k = 'last'), 0, 'the achievement itself pays nothing');
 select is((select (v -> 'coins' ->> 'total')::int from t where k = 'last'),
           (select (v -> 'coins' ->> 'puzzle')::int + (v -> 'coins' ->> 'final_bonus')::int + 30 from t where k = 'last'),
-          'coins.total includes the achievement');
+          'coins.total includes the full collection');
 reset role;
 select is((select coins_earned from public.puzzle_attempts where id = (select (v ->> 'attempt_id')::uuid from t where k = 'last')),
-          (select (v -> 'coins' ->> 'total')::int from t where k = 'last'), 'attempt coins_earned includes the achievement');
+          (select (v -> 'coins' ->> 'total')::int from t where k = 'last'), 'attempt coins_earned includes the full collection');
 select is((select amount from public.currency_ledger
+           where reason = 'full_collection' and section_id = '00000000-0000-4000-8000-000000000101'
+             and attempt_id = (select (v ->> 'attempt_id')::uuid from t where k = 'last')),
+          30, 'ledger: full_collection row with the section');
+select is((select count(*)::int from public.currency_ledger
            where reason = 'achievement' and attempt_id = (select (v ->> 'attempt_id')::uuid from t where k = 'last')),
-          30, 'ledger: achievement row on the attempt');
+          0, 'ledger: no achievement row');
+select throws_ok($$ insert into public.currency_ledger (user_id, amount, reason, section_id)
+  values ('66666666-6666-4666-8666-666666666666', 30, 'full_collection', '00000000-0000-4000-8000-000000000101') $$,
+  '23505', null, 'full collection is paid once per section');
 select is((select count(*)::int from public.player_achievements pa join public.achievements a on a.id = pa.achievement_id
            where pa.user_id = '66666666-6666-4666-8666-666666666666' and a.slug = 'full_collection'), 1, 'achievement recorded');
 
@@ -133,8 +142,12 @@ where c.section_id = '00000000-0000-4000-8000-000000000102' and c.order_index < 
 order by c.order_index;
 insert into t select 'last2', pg_temp.solve(pg_temp.ch('ch2_16'));
 select is((select (v ->> 'section_completed')::boolean from t where k = 'last2'), true, 'second section completed');
-select is((select v -> 'achievements' from t where k = 'last2'), '[]'::jsonb, 'full_collection only once');
+select is((select v -> 'achievements' from t where k = 'last2'), '[]'::jsonb, 'full_collection achievement only once');
 select is((select (v -> 'coins' ->> 'achievements')::int from t where k = 'last2'), 0, 'no achievement coins the second time');
+select is((select (v -> 'coins' ->> 'full_collection')::int from t where k = 'last2'), 30, 'every full section pays the full collection');
+select is((select (v -> 'coins' ->> 'total')::int from t where k = 'last2'),
+          (select (v -> 'coins' ->> 'puzzle')::int + (v -> 'coins' ->> 'final_bonus')::int + 30 from t where k = 'last2'),
+          'second section: total includes the full collection');
 
 -- A failed attempt: empty achievements, coins unchanged
 select pg_temp.as_user('77777777-7777-4777-8777-777777777777');
@@ -143,6 +156,7 @@ insert into t select 'fail', public.save_puzzle_attempt(
   (select attempt_id from public.start_puzzle_attempt(pg_temp.ch('ch1_1'))), 'failed', 0, 0, 1, 0, 0);
 select is((select v -> 'achievements' from t where k = 'fail'), '[]'::jsonb, 'failed attempt: no achievements');
 select is((select (v -> 'coins' ->> 'total')::int from t where k = 'fail'), 0, 'failed attempt: no coins');
+select is((select (v -> 'coins' ->> 'full_collection')::int from t where k = 'fail'), 0, 'failed attempt: no full collection coins');
 
 -- =============================================================================
 -- Access

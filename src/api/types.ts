@@ -99,6 +99,8 @@ export type GuessResult = {
 
 export type SaveAttemptResult = {
   attempt_id: string;
+  /** Completed with no wrong move and no hint (rating score 1; a solve with help scores 0.5). */
+  clean: boolean;
   rated: boolean;
   duration_ms: number;
   rating_before: number | null;
@@ -108,9 +110,12 @@ export type SaveAttemptResult = {
     total: number;
     puzzle: number;
     final_bonus: number;
+    /** Every tile of the section is now open: paid once per section. */
+    full_collection: number;
     /** Coins of the achievements this save granted. */
     achievements: number;
-    breakdown: { coins: number; difficulty: number; accuracy: number; time: number; streak: number } | null;
+    /** coins = round(base × difficulty × accuracy/100 × time × streak); null when the solve earns no coins. */
+    breakdown: { coins: number; base: number; difficulty: number; accuracy: number; time: number; streak: number } | null;
   };
   streak: { current: number; best: number };
   chapter_completed: boolean;
@@ -124,7 +129,7 @@ export type SaveAttemptResult = {
 
 export type SaveAttemptInput = {
   attemptId: string;
-  status: Exclude<AttemptStatus, "started">;
+  status: Exclude<AttemptStatus, "started" | "expired">;
   clientDurationMs: number;
   correctMoveCount: number;
   wrongMoveCount: number;
