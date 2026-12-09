@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "Art of Chess",
+    "slug": "art-of-chess",
+    "scheme": "artofchess",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F5EFE3",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.artofchess.app",
+      "usesAppleSignIn": true,
+      "config": { "usesNonExemptEncryption": false }
+    },
+    "android": {
+      "package": "com.artofchess.app"
+    },
+    "plugins": [
+      "expo-router",
+      ["expo-secure-store", { "faceIDPermission": false }],
+      "expo-web-browser",
+      "expo-apple-authentication",
+      "expo-font",
+      ["expo-splash-screen", { "backgroundColor": "#F5EFE3" }]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

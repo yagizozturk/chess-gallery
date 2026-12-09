@@ -1,0 +1,43 @@
+// The app's single theme: a museum gallery — cream walls, gilded frames, deep navy.
+import { Platform, type TextStyle } from "react-native";
+
+export const colors = {
+  background: "#F5EFE3", // cream wall
+  surface: "#FBF7EE", // card / label paper
+  surfaceSunken: "#ECE3D2",
+  navy: "#14213D", // primary text, primary buttons
+  navySoft: "#2B3A5C",
+  gold: "#B8923A", // frames, accents
+  goldLight: "#D9BF7A",
+  goldDark: "#8C6B22",
+  text: "#14213D",
+  textMuted: "#5E6577",
+  textOnNavy: "#F5EFE3",
+  border: "#D8CBB0",
+  danger: "#9B2C2C",
+  success: "#2F6B3B",
+} as const;
+
+export const fonts = {
+  // Cormorant Garamond: museum-label serif for titles. Body text uses the system font.
+  display: "CormorantGaramond_600SemiBold",
+  displayBold: "CormorantGaramond_700Bold",
+  displayItalic: "CormorantGaramond_500Medium_Italic",
+  body: Platform.select({ ios: "System", default: undefined }),
+} as const;
+
+export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
+
+export const radius = { sm: 6, md: 10, lg: 16, pill: 999 } as const;
+
+export const typography = {
+  hero: { fontFamily: fonts.displayBold, fontSize: 40, lineHeight: 44, color: colors.navy },
+  title: { fontFamily: fonts.display, fontSize: 30, lineHeight: 34, color: colors.navy },
+  subtitle: { fontFamily: fonts.displayItalic, fontSize: 20, lineHeight: 26, color: colors.goldDark },
+  body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23, color: colors.text },
+  caption: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.textMuted },
+  label: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, letterSpacing: 1.6, fontWeight: "600", color: colors.goldDark, textTransform: "uppercase" },
+  button: { fontFamily: fonts.body, fontSize: 17, fontWeight: "600" },
+} satisfies Record<string, TextStyle>;
+
+export const theme = { colors, fonts, spacing, radius, typography };

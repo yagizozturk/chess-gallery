@@ -20,3 +20,14 @@ scripts/data/*.png
 scripts/data/*.webp
 scripts/data/*.tif
 scripts/data/*.tiff
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.metro-health-check*
+*.tsbuildinfo
+# Native folders are generated (continuous native generation)
+/ios
+/android
