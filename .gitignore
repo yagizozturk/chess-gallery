@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+!.env.example
+# Lichess dumps are large; keep them outside the repo or here
+scripts/data/*.csv
+scripts/data/*.zst
+
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/
+
+# macOS
+.DS_Store

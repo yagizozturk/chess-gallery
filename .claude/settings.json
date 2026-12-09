@@ -1,0 +1,5 @@
+{
+  "permissions": {
+    "additionalDirectories": ["../chessvolt.com", "../chessvolt-mobile"]
+  }
+}

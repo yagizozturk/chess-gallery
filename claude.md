@@ -1,0 +1,24 @@
+# Chess Gallery
+
+React Native (Expo, TypeScript) satranç puzzle oyunu. Oyuncu puzzle çözdükçe müzelerdeki gerçek bir tablonun ızgaraya bölünmüş kareleri tek tek açılır. Ana ekran Duolingo tarzı bir yolculuk haritası.
+
+## Kavramlar
+- section = bir tablo. Izgara boyutu (grid_rows x grid_cols) section'a göre değişir, is_active ile açılıp kapanır.
+- chapter = haritadaki bir adım = bir kare = bir puzzle. Chapter sayısı = grid_rows*grid_cols. Son chapter is_final ve haritada farklı gösterilir.
+- İlerleme sıralıdır, oyuncu tablo seçemez.
+- Puzzle'ların type'ı var (tactic, opening, famous_game) ama hepsi bir move sequence.
+- Rakibin ilk hamlesi (setup_move) ekranda otomatik oynanır, oyuncu son hamleyi görür. Bu yüzden start_fen bu hamleden ÖNCEKİ pozisyondur.
+- Rating: Glicko-2, sunucuda hesaplanır. Başlangıç seviyesi onboarding'de sorulur (beginner 800, easy 1100, medium 1400, hard 1700, expert 2000).
+- Currency (coin) rating'den ayrıdır ve leaderboard'u besler. Sadece ilk başarılı çözümde verilir.
+
+## Teknik kurallar
+- Supabase migration-first: şema sadece supabase/migrations/*.sql içinde. Lokal: `supabase start` (Docker), reset: `supabase db reset`, bulut: `supabase db push`.
+- Her tabloda RLS açık. Oyuncu verisine istemci doğrudan yazamaz, yazma sadece SECURITY DEFINER RPC'lerle.
+- TypeScript strict, Expo Router.
+- Spec Kit hafif kullanılır: specify → plan → tasks → implement. clarify/analyze sadece büyük özelliklerde.
+- Emin olmadığın tasarım kararlarını uydurma, soru olarak işaretle.
+
+## Referans projeler (SADECE OKUMA)
+- ../chessvolt.com: Supabase şeması ve migration'lar, Lichess import (app/(admin)/admin/puzzles/lib/lichess/), move-sequence oynatıcı (features/move-sequence/hooks/use-move-sequence-controller.ts), attempt güvenlik modeli (save_sequence_attempt RPC), accuracy ve süre hesapları (components/calculator/).
+- ../chessvolt-mobile: tahta bileşeni (src/components/board/volt-board.tsx, react-native-chessboard + chess.js).
+Bu klasörlerde ASLA dosya değiştirme, commit atma veya komut çalıştırma. Sadece oku ve gerekeni chess-gallery'ye uyarlayarak kopyala.
