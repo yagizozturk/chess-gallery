@@ -17,5 +17,13 @@
 - [x] T010 pgTAP `002_guess_the_painting.test.sql` (77 test); 001 güncellendi
 - [x] T011 `db reset`, `test db` (179), `db lint`, typecheck
 
+## Phase 4: Revizyon
+- [x] T012 `tiles` bucket (private), `private.sign_storage_paths` (http + Vault), `configure_storage_signing`, `section_image_paths`; `get_section_state` imzalı URL'ler
+- [x] T013 `scripts/slice-painting.ts` (sharp), `scripts/lib/supabase-target.ts` (import ile ortak)
+- [x] T014 Achievement coin (25 / 50); `private.on_tile_opened` (ilk karede `guess_unlocked`)
+- [x] T015 Eşleştirme: Türkçe ekler, içerme, Levenshtein /6, Double Metaphone
+- [x] T016 Testler (205), uçtan uca imzalı URL kontrolü (lokal)
+
 ## Sonraki
-- [ ] Açık sorular (spec.md), özellikle görselin kare kare sunulması (Storage tasarımı)
+- [ ] Yıldızlı Gece kaynak görseli → `npm run slice:painting -- --image ... --section 00000000-0000-4000-8000-000000000102`
+- [ ] Açık sorular (spec.md)

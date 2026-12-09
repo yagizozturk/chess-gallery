@@ -12,3 +12,11 @@ supabase/.branches/
 
 # macOS
 .DS_Store
+
+# Source images for scripts/slice-painting.ts
+scripts/data/*.jpg
+scripts/data/*.jpeg
+scripts/data/*.png
+scripts/data/*.webp
+scripts/data/*.tif
+scripts/data/*.tiff

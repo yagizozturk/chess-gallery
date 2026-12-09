@@ -28,16 +28,16 @@
  * part of the seed (paintings, sections, chapters) stays. Ids are UUIDv5 of the Lichess id, so re-running the
  * script gives the same rows.
  */
-import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { Chess } from "chess.js";
 
 import { readLichessCsv, type LichessCsvRow } from "./lichess/csv.ts";
 import { resolveThemes, type ResolvedTheme } from "./lichess/themes.ts";
+import { connect, parseTarget } from "./lib/supabase-target.ts";
 
 const BEGIN_MARKER = "-- BEGIN GENERATED PUZZLES";
 const END_MARKER = "-- END GENERATED PUZZLES";
@@ -244,31 +244,6 @@ function writeIntoSeed(path: string, block: string): void {
 // --------------------------------------------------------------------------------------------------------------------
 // Database targets
 // --------------------------------------------------------------------------------------------------------------------
-function connect(target: "local" | "remote"): SupabaseClient {
-  let url: string | undefined;
-  let key: string | undefined;
-
-  if (target === "local") {
-    const status = spawnSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8" });
-    const json = status.stdout.slice(status.stdout.indexOf("{"), status.stdout.lastIndexOf("}") + 1);
-    if (status.status !== 0 || !json) throw new Error("Could not read `supabase status`; is the local stack running (npm run db:start)?");
-    const info = JSON.parse(json) as Record<string, string>;
-    url = info.API_URL;
-    key = info.SERVICE_ROLE_KEY ?? info.SECRET_KEY;
-  } else {
-    if (existsSync(".env")) process.loadEnvFile(".env");
-    url = process.env.SUPABASE_URL;
-    key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  }
-
-  if (!url || !key) {
-    throw new Error(
-      target === "local" ? "supabase status did not give API_URL and SERVICE_ROLE_KEY" : "Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env (see .env.example)",
-    );
-  }
-  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-}
-
 function chunks<T>(items: T[], size: number): T[][] {
   const result: T[][] = [];
   for (let i = 0; i < items.length; i += size) result.push(items.slice(i, i + size));
@@ -345,10 +320,9 @@ async function writeToDatabase(client: SupabaseClient, puzzles: PreparedPuzzle[]
 async function main(): Promise<void> {
   const csvPath = args.csv;
   if (!csvPath) throw new Error("--csv <path to lichess_db_puzzle.csv or .csv.zst> is required");
-  const target = args.target;
-  if (target !== undefined && target !== "local" && target !== "remote") throw new Error("--target must be local or remote");
+  const target = args.target === undefined ? undefined : parseTarget(args.target);
   // Fail on missing credentials before scanning millions of rows.
-  const client = target ? connect(target) : null;
+  const client = target ? connect(target).client : null;
 
   const limit = intArg("limit");
   const minRating = intArg("min-rating");

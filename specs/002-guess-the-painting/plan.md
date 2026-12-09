@@ -25,7 +25,11 @@ supabase/migrations/
                                                 chapter_playable, current_chapter_id, next_chapter_id, assign_puzzle,
                                                 section_state_json; public: get_section_state, guess_painting,
                                                 save_puzzle_attempt
+  20261209140000_guess_the_painting_revisions.sql  http extension, tiles bucket, Vault signing, section_image_paths,
+                                                section_state_json (signed URLs), achievement coins, on_tile_opened,
+                                                save_puzzle_attempt, normalize_answer / text_similar / answer_matches
 supabase/tests/database/002_guess_the_painting.test.sql
+scripts/slice-painting.ts, scripts/lib/supabase-target.ts
 ```
 
 ## Kararlar
@@ -34,3 +38,5 @@ supabase/tests/database/002_guess_the_painting.test.sql
 - **Hak geri gelmesi**: `save` kare açtığında `guesses_left = 0` ve `tiles_open − tiles_opened_at_last_wrong_guess >= guess_cooldown_tiles` (ve kapalı kare kaldıysa) → `guesses_left = 1`, `guess_unlocked = true`.
 - **Sanatçı adı**: sanatçı adıyla eşleşen girdi reddedilir; ayrıca sanatçı adı kelimeleri atılmış girdi de cevaplarla denenir, boş kalırsa yanlış.
 - **Gizlilik**: `paintings` için `select` sadece `(id, storage_path, width, height)`; başlık vs. `get_section_state` içinde `revealed` olunca.
+- **Görseller**: `tiles` bucket private, `storage.objects`'ta istemci policy'si yok; dosyalara sadece imzalı URL'le erişilir. `section_state_json` açık karelerin (ve açıldıysa full.webp) yollarını tek istekte imzalatır (`POST /object/sign/tiles`, 3600 sn). İmzalama başarısızsa URL'ler `null` döner, RPC hata vermez.
+- **Remote kurulum**: `.env` → `supabase link` → `supabase db push` → `npm run slice:painting -- --image <dosya> --section <uuid> --target remote` (Vault secret'larını da yazar) → `npm run import:lichess -- --csv ... --target remote --limit 50000`.

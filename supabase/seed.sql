@@ -7,10 +7,23 @@
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
+-- Tile URL signing for the local stack: the database reaches Storage through
+-- the Kong container; the app gets URLs on 127.0.0.1. The key is the local
+-- stack's well-known development service key, not a secret.
+-- Tile images are not part of the reset: re-run scripts/slice-painting.ts
+-- (see scripts/data/README.md) after `supabase db reset`.
+-- -----------------------------------------------------------------------------
+select public.configure_storage_signing(
+  'http://127.0.0.1:55321/storage/v1',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU',
+  'http://supabase_kong_art-of-chess:8000/storage/v1'
+);
+
+-- -----------------------------------------------------------------------------
 -- Paintings (public domain; metadata from Wikimedia Commons / Wikidata)
--- storage_path is opaque on purpose: clients can read it before guessing.
--- width/height are for the image as stored (resized from the Commons original;
--- originals: 12285x14550 and 44567x35291). Upload the files at these sizes.
+-- storage_path, width and height are placeholders until scripts/slice-painting.ts
+-- uploads the tiles and sets them (long side 1600 px; Commons originals are
+-- 12285x14550 and 44567x35291).
 -- -----------------------------------------------------------------------------
 insert into public.paintings (id, title, artist, year, museum, license, source_url, storage_path, width, height) values
   ('00000000-0000-4000-8000-000000000001', 'Girl with a Pearl Earring', 'Johannes Vermeer', '1665', 'Mauritshuis, The Hague',

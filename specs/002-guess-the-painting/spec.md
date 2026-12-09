@@ -2,7 +2,7 @@
 
 **Feature Branch**: `002-guess-the-painting`
 **Created**: 2026-12-09
-**Status**: Implemented (DB + RPC; ekran yok)
+**Status**: Implemented (DB + RPC; ekran yok). Revize: 2026-12-09 (görseller, achievement coin, eşleştirme)
 **Input**: "Kareler oyuncu başına rastgele sırada açılır. En az 1 kare açıldıktan sonra oyuncu tablonun adını serbest metinle tahmin eder; yanlışta hak gider, 3 kare sonra geri gelir; doğruda bonus coin + achievement, tablo açılır, sonraki section açılır."
 
 ## User Scenarios & Testing
@@ -49,17 +49,24 @@ Oyuncu section'a ilk girdiğinde (puzzle istemek, başlatmak veya section durumu
 ## Success Criteria
 - **SC-001**: `supabase db reset`, `supabase test db` (179 test), `supabase db lint` temiz.
 
+## Revizyon kararları (2026-12-09)
+
+1. **Görseller**: Tam görsel istemciye açılmaz. `scripts/slice-painting.ts` görseli uzun kenarı 1600 px olacak şekilde küçültür, section'ın ızgarasına böler, private `tiles` bucket'ına `{section_id}/{tile_index}.webp` ve `{section_id}/full.webp` yükler, `paintings.width/height/storage_path`'i günceller (`--target local|remote`). `get_section_state` sadece açılmış karelerin imzalı URL'lerini (60 dk) döner (`tiles: [{tile_index, url}]`); `painting.full_image_url` sadece tablo bilinince veya section bitince. `open_tiles` artık sadece kazanılan kareler (tablo açılınca tam görsel geri kalanını kapsar).
+2. **Achievement coin**: oyuncu başına bir kez; `painting_guessed` 25, `sharp_eye` 50 (reason `achievement`).
+3. **İlk kare** açıldığında da `guess_unlocked: true`.
+4. **Tüm kareler açıkken tahmin kapalı** (`painting_already_revealed`).
+5. **Eşleştirme gevşedi**: Levenshtein ≤ max(1, uzunluk/6); kelime sonundaki Türkçe ekler (-ı -i -u -ü -sı -si -su -sü -nın -nin -in -ın, kökte en az 3 harf kalırsa) normalize'da düşer; girdide bir cevabın tamamı geçiyorsa kabul.
+
 ## Açık Sorular (seçilen varsayılanla)
 
-1. **Achievement'lar oyuncu başına bir kez** verilir (`player_achievements` PK). İkinci bir tabloyu bilmek `painting_guessed`'i tekrar vermez ve `achievements` listesinde görünmez. `coin_reward` 0. Section başına mı olmalı, coin ödülü olsun mu?
-2. **İlk kare** tahmin hakkını kullanılabilir yapar ama `guess_unlocked` sadece yanlış tahminden sonra GERİ gelen hakta true. İlk karede de "Tahmin edebilirsin!" bildirimi istenir mi?
-3. **Tüm kareler açıldıktan sonra tahmin yok** (bonus 0 olurdu ve achievement bedavaya gelirdi).
-4. **Hak birikmez**: en fazla 1.
-5. **Doğru tahminden sonra `next_chapter_id`**, harita sırasındaki ilk oynanabilir chapter'dır, yani tahmin edilen section'ın kalan chapter'ı. İstemci sonraki section'a geçmeyi önermek isterse `get_section_state` ile bakabilir.
-6. **Türkçe ekler**: "Vermeer'in İnci Küpeli Kızı" yanlış sayılıyor ("vermeerin" sanatçı adı olarak atılamıyor). Ek toleransı istenir mi?
-7. **Eşikler katı**: "Starry Nite" yanlış (Levenshtein 3 > 1, similarity < 0.8). Bilinçli mi?
-8. **Görsel sızıntısı**: Tam görsel Storage'dan indirilebiliyorsa istemci kapalı kareleri görebilir veya görseli tersine arayabilir. Kareler ayrı dosyalar veya kare başına imzalı URL olarak mı sunulmalı? (Ekran dilimiyle karar.) Şimdilik `storage_path` adı içermiyor.
-9. **`paintings` sütun yetkisi**: istemci sadece `id, storage_path, width, height` okuyabilir; `select *` hata verir.
-10. **Görsel boyutları** (1200x1421, 1600x1267) Commons orijinallerinin küçültülmüş hali varsayıldı; yüklenecek dosyalar bu boyutta olmalı.
-11. **"Girl with a Turban" (en)** Wikidata'da İngilizce alias değil; nl/fr/it "türbanlı kız" aliaslarının karşılığı olarak eklendi.
-12. **`section_completed`** artık "bu chapter ile tüm kareler kazanıldı" demek (eskiden "final chapter çözüldü"; sıralı olduğu için aynı sonuç).
+1. **"Starry Nite" için ek kural**: `uzunluk/6` tek başına yetmiyor (Levenshtein 3, eşik 2; trigram 0.56). Kelime kelime Double Metaphone eklendi: kelime sayısı aynı, her kelime aynı harfle başlıyor ve aynı sesleniyor. Double Metaphone İngilizce odaklı; başka dillerde de gevşek davranabilir. Uygun mu?
+2. **Türkçe ekler her dilde düşüyor** (cevaplar da aynı normalize'dan geçtiği için iki taraf tutarlı; ör. "inci" → "inc"). Sadece `tr` cevaplarına mı uygulansın?
+3. **İmzalama yolu**: Postgres Storage URL'ini kendisi imzalayamadığı için veritabanı Storage'ın imzalama API'sini `http` uzantısıyla çağırıyor; service key Vault'ta (`storage_url`, `service_role_key`, lokalde `storage_internal_url`). Remote'ta bu secret'lar `slice-painting --target remote` çalışınca yazılıyor. Alternatif: imzalamayı bir Edge Function'a taşımak (RPC sadece yolları döner).
+4. **Lokal URL'ler 127.0.0.1**: fiziksel cihazda test için `storage_url` LAN IP'siyle ayarlanmalı (`configure_storage_signing`).
+5. **`supabase db reset` görselleri silmez ama kayıtlarını siler**: reset'ten sonra `slice-painting` tekrar çalıştırılmalı.
+6. **Küçük görseller büyütülmüyor**: uzun kenarı 1600'den kısa kaynak olduğu gibi kalır.
+7. **Yıldızlı Gece görseli indirilemedi** (Wikimedia, 44567 px'lik orijinalden küçük boyut üretmiyor, 422). Section 2 için kaynak görsel gerekli.
+8. **İkinci bir tablo bilmek** `painting_guessed`'i tekrar vermez (oyuncu başına bir kez).
+9. **Hak birikmez**: en fazla 1.
+10. **Doğru tahminden sonra `next_chapter_id`**: harita sırasındaki ilk oynanabilir chapter (tahmin edilen section'ın kalan chapter'ı).
+11. **"Girl with a Turban" (en)**: Wikidata'da İngilizce alias değil; nl/fr/it aliaslarının karşılığı.
