@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, StyleSheet, View } from "react-native";
+import { Alert, StyleSheet, Switch, View } from "react-native";
 
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
@@ -16,6 +16,7 @@ import {
   type LinkProvider,
   type LinkResult,
 } from "@/features/auth/link-identity";
+import { setSoundEnabled, useSoundEnabled } from "@/features/settings/sound-setting";
 import { colors, radius, spacing } from "@/theme";
 
 const PROVIDER_NAMES: Record<LinkProvider, string> = { apple: "Apple", google: "Google" };
@@ -26,6 +27,7 @@ export default function SettingsScreen() {
   const user = auth.status === "signed-in" ? auth.session.user : null;
   const linked = linkedProviders(user?.identities);
   const [appleAvailable, setAppleAvailable] = useState(false);
+  const soundOn = useSoundEnabled();
 
   useEffect(() => {
     void isAppleLinkAvailable().then(setAppleAvailable);
@@ -77,6 +79,22 @@ export default function SettingsScreen() {
           {renderProvider("google")}
         </View>
       </View>
+
+      <View style={styles.section}>
+        <AppText variant="label">{t("settings.soundSection")}</AppText>
+        <View style={styles.switchRow}>
+          <View style={styles.switchText}>
+            <AppText>{t("settings.soundLabel")}</AppText>
+            <AppText variant="caption">{t("settings.soundHint")}</AppText>
+          </View>
+          <Switch
+            value={soundOn}
+            onValueChange={setSoundEnabled}
+            trackColor={{ true: colors.gold, false: colors.surfaceSunken }}
+            accessibilityLabel={t("settings.soundLabel")}
+          />
+        </View>
+      </View>
     </Screen>
   );
 }
@@ -92,4 +110,6 @@ const styles = StyleSheet.create({
   },
   buttons: { gap: spacing.md, marginTop: spacing.sm },
   linkedRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 },
+  switchRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  switchText: { flex: 1, gap: 2 },
 });

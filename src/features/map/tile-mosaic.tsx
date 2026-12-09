@@ -1,14 +1,23 @@
 import { Image } from "expo-image";
+import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeOut,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 
+import { imageCacheKey } from "@/api/signed-urls";
 import { ClothCover } from "@/features/map/art";
 
 export type MosaicTile = { tile_index: number; url: string | null };
 
 type TileMosaicProps = {
-  /** Stable id for the image cache (section id): signed URLs change on every fetch, the images do not. */
-  cacheKeyPrefix: string;
   rows: number;
   cols: number;
   width: number;
@@ -19,6 +28,9 @@ type TileMosaicProps = {
   revealed?: boolean;
   /** An image failed to load (most likely an expired signed URL): ask for fresh URLs. */
   onUrlExpired?: () => void;
+  /** A tile that just opened: its cloth lifts off once (after a puzzle). */
+  liftTileIndex?: number | null;
+  onLiftDone?: () => void;
 };
 
 /**
@@ -26,7 +38,6 @@ type TileMosaicProps = {
  * (tile 0 top left), cut from the painting exactly like scripts/slice-painting.ts does.
  */
 export function TileMosaic({
-  cacheKeyPrefix,
   rows,
   cols,
   width,
@@ -35,6 +46,8 @@ export function TileMosaic({
   fullImageUrl,
   revealed = false,
   onUrlExpired,
+  liftTileIndex = null,
+  onLiftDone,
 }: TileMosaicProps) {
   const urls = new Map(tiles.map((tile) => [tile.tile_index, tile.url]));
   const showFull = revealed && !!fullImageUrl;
@@ -56,12 +69,15 @@ export function TileMosaic({
       cells.push(
         <Animated.View key={`tile-${index}`} entering={FadeIn.duration(350)} style={[styles.cell, position]}>
           <Image
-            source={{ uri: url, cacheKey: `${cacheKeyPrefix}/${index}` }}
+            source={{ uri: url, cacheKey: imageCacheKey(url) }}
             style={StyleSheet.absoluteFill}
             contentFit="fill"
             transition={200}
             onError={onUrlExpired}
           />
+          {index === liftTileIndex ? (
+            <LiftingCover width={cellWidth} height={cellHeight} seed={index} onDone={onLiftDone} />
+          ) : null}
         </Animated.View>,
       );
     } else {
@@ -81,7 +97,7 @@ export function TileMosaic({
     <View style={{ width, height }}>
       {showFull ? (
         <Image
-          source={{ uri: fullImageUrl, cacheKey: `${cacheKeyPrefix}/full` }}
+          source={{ uri: fullImageUrl, cacheKey: imageCacheKey(fullImageUrl) }}
           style={StyleSheet.absoluteFill}
           contentFit="fill"
           transition={400}
@@ -90,6 +106,35 @@ export function TileMosaic({
       ) : null}
       {cells}
     </View>
+  );
+}
+
+/** The cloth over a freshly opened tile: it holds a moment, then lifts up and away. */
+function LiftingCover({ width, height, seed, onDone }: { width: number; height: number; seed: number; onDone?: () => void }) {
+  const progress = useSharedValue(0);
+
+  useEffect(() => {
+    progress.value = withDelay(
+      450,
+      withTiming(1, { duration: 750, easing: Easing.in(Easing.cubic) }, (finished) => {
+        if (finished && onDone) scheduleOnRN(onDone);
+      }),
+    );
+  }, [onDone, progress]);
+
+  const animated = useAnimatedStyle(() => ({
+    opacity: 1 - progress.value,
+    transform: [
+      { translateY: -height * 0.9 * progress.value },
+      { rotate: `${-8 * progress.value}deg` },
+      { scale: 1 + 0.08 * progress.value },
+    ],
+  }));
+
+  return (
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, animated]}>
+      <ClothCover width={width} height={height} seed={seed} />
+    </Animated.View>
   );
 }
 

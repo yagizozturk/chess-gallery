@@ -108,6 +108,8 @@ export type SaveAttemptResult = {
     total: number;
     puzzle: number;
     final_bonus: number;
+    /** Coins of the achievements this save granted. */
+    achievements: number;
     breakdown: { coins: number; difficulty: number; accuracy: number; time: number; streak: number } | null;
   };
   streak: { current: number; best: number };
@@ -116,6 +118,8 @@ export type SaveAttemptResult = {
   revealed_tile_index: number | null;
   guess_unlocked: boolean;
   next_chapter_id: string | null;
+  /** Achievement slugs this save granted (full_collection). */
+  achievements: string[];
 };
 
 export type SaveAttemptInput = {

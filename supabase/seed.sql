@@ -58,6 +58,13 @@ insert into public.painting_answers (painting_id, answer, locale) values
   ('00000000-0000-4000-8000-000000000002', 'Notte stellata', 'it'),
   ('00000000-0000-4000-8000-000000000002', 'La noche estrellada', 'es');
 
+-- Display titles (shown once the painting is revealed; other languages fall back to en).
+insert into public.painting_titles (painting_id, locale, title, artist_display) values
+  ('00000000-0000-4000-8000-000000000001', 'en', 'Girl with a Pearl Earring', 'Johannes Vermeer'),
+  ('00000000-0000-4000-8000-000000000001', 'tr', 'İnci Küpeli Kız', 'Johannes Vermeer'),
+  ('00000000-0000-4000-8000-000000000002', 'en', 'The Starry Night', 'Vincent van Gogh'),
+  ('00000000-0000-4000-8000-000000000002', 'tr', 'Yıldızlı Gece', 'Vincent van Gogh');
+
 -- -----------------------------------------------------------------------------
 -- Sections: inserted inactive, chapters added, then activated, so the
 -- chapter check (count = rows*cols, last one final) sees the finished section.

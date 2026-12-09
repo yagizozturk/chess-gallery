@@ -1,0 +1,215 @@
+import { describe, expect, it } from "@jest/globals";
+
+import {
+  applyReply,
+  applySetup,
+  attemptCounters,
+  createPuzzle,
+  currentHint,
+  expectedMove,
+  playerMoveCount,
+  playMove,
+  type PuzzleState,
+  requestHint,
+} from "@/features/puzzle/engine/puzzle-engine";
+import { parseUci } from "@/features/puzzle/engine/uci";
+
+// A seed puzzle (Lichess): black's f6xg5 is the setup move, then white plays Ne7+ Kf7 Nxf5.
+const FORK = {
+  startFen: "6k1/6pp/p1N2p2/1pP2bP1/5P2/8/PPP5/3K4 b - - 1 28",
+  setupMove: "f6g5",
+  moves: "c6e7 g8f7 e7f5",
+};
+
+// Back-rank mate in one, two ways: Re8# (expected) and Rd8#.
+const BACK_RANK = {
+  startFen: "6k1/p4ppp/8/8/8/8/8/3RR1K1 b - - 0 1",
+  setupMove: "a7a6",
+  moves: "e1e8",
+};
+
+// Promotion with no setup move: e8=Q is expected; e8=R also mates, e8=N does not.
+const PROMOTION_MATE = { startFen: "k7/4P3/1K6/8/8/8/8/8 w - - 0 1", setupMove: null, moves: "e7e8q" };
+// Promotion that is not a mate: only e8=Q counts.
+const PROMOTION = { startFen: "8/4P3/8/8/8/k7/8/K7 w - - 0 1", setupMove: null, moves: "e7e8q" };
+
+function started(spec: Parameters<typeof createPuzzle>[0]): PuzzleState {
+  return applySetup(createPuzzle(spec));
+}
+
+describe("setup", () => {
+  it("starts before the setup move and gives the turn to the player after it", () => {
+    const initial = createPuzzle(FORK);
+    expect(initial.phase).toBe("setup");
+    expect(initial.fen).toBe(FORK.startFen);
+    expect(initial.playerSide).toBe("w");
+
+    const after = applySetup(initial);
+    expect(after.phase).toBe("player");
+    expect(after.lastMove).toEqual({ from: "f6", to: "g5" });
+    expect(after.fen.split(" ")[1]).toBe("w");
+    expect(expectedMove(after)).toBe("c6e7");
+  });
+
+  it("starts on the player's turn without a setup move", () => {
+    const state = createPuzzle(PROMOTION);
+    expect(state.phase).toBe("player");
+    expect(state.playerSide).toBe("w");
+    expect(state.lastMove).toBeNull();
+  });
+
+  it("refuses broken puzzle data", () => {
+    expect(() => createPuzzle({ ...FORK, moves: "c6e7 g8f7" })).toThrow(/odd number/);
+    expect(() => createPuzzle({ ...FORK, moves: "c6e8 g8f7 e7f5" })).toThrow(/Illegal move/);
+    expect(() => createPuzzle({ ...FORK, setupMove: "a1a2" })).toThrow(/Illegal move/);
+  });
+
+  it("counts the player's moves", () => {
+    expect(playerMoveCount(createPuzzle(FORK))).toBe(2);
+    expect(playerMoveCount(createPuzzle(BACK_RANK))).toBe(1);
+  });
+});
+
+describe("a correct series", () => {
+  it("plays the opponent's reply and solves on the last move", () => {
+    let state = started(FORK);
+
+    const first = playMove(state, "c6e7");
+    expect(first.kind).toBe("correct");
+    if (first.kind !== "correct") return;
+    expect(first.reply).toBe("g8f7");
+    expect(first.state.phase).toBe("opponent");
+    expect(playMove(first.state, "g8f7").kind).toBe("illegal"); // not the player's turn
+
+    state = applyReply(first.state);
+    expect(state.phase).toBe("player");
+    expect(state.lastMove).toEqual({ from: "g8", to: "f7" });
+    expect(expectedMove(state)).toBe("e7f5");
+
+    const last = playMove(state, "e7f5");
+    expect(last.kind).toBe("solved");
+    if (last.kind !== "solved") return;
+    expect(last.alternative).toBe(false);
+    expect(last.state.phase).toBe("solved");
+    expect(attemptCounters(last.state)).toEqual({ correctMoveCount: 2, wrongMoveCount: 0, hintCount: 0, maxCorrectStreak: 2 });
+  });
+});
+
+describe("a wrong move", () => {
+  it("keeps the position, counts the mistake and breaks the streak", () => {
+    let state = started(FORK);
+    const correct = playMove(state, "c6e7");
+    if (correct.kind !== "correct") throw new Error("expected correct");
+    state = applyReply(correct.state);
+    const before = state.fen;
+
+    const wrong = playMove(state, "e7c6");
+    expect(wrong.kind).toBe("wrong");
+    expect(wrong.state.fen).toBe(before);
+    expect(wrong.state.phase).toBe("player");
+    expect(wrong.state.wrongMoveCount).toBe(1);
+    expect(wrong.state.streak).toBe(0);
+    expect(wrong.state.maxStreak).toBe(1);
+
+    const solved = playMove(wrong.state, "e7f5");
+    expect(solved.kind).toBe("solved");
+    expect(attemptCounters(solved.state)).toEqual({ correctMoveCount: 2, wrongMoveCount: 1, hintCount: 0, maxCorrectStreak: 1 });
+  });
+
+  it("ignores illegal moves", () => {
+    const state = started(FORK);
+    const outcome = playMove(state, "a1a8");
+    expect(outcome.kind).toBe("illegal");
+    expect(outcome.state).toBe(state);
+  });
+
+  it("does not accept a non-mating move on the last move", () => {
+    expect(playMove(started(BACK_RANK), "d1d7").kind).toBe("wrong");
+  });
+});
+
+describe("hints", () => {
+  it("shows the piece, then the target square, at most twice per move", () => {
+    let state = started(FORK);
+
+    const first = requestHint(state);
+    expect(first?.hint).toEqual({ level: 1, from: "c6" });
+    state = first!.state;
+    expect(currentHint(state)).toEqual({ level: 1, from: "c6" });
+
+    const second = requestHint(state);
+    expect(second?.hint).toEqual({ level: 2, from: "c6", to: "e7" });
+    state = second!.state;
+    expect(requestHint(state)).toBeNull();
+    expect(state.hintCount).toBe(2);
+
+    // The next move starts with no hint shown; the total keeps counting.
+    const correct = playMove(state, "c6e7");
+    if (correct.kind !== "correct") throw new Error("expected correct");
+    state = applyReply(correct.state);
+    expect(state.hintLevel).toBe(0);
+    expect(currentHint(state)).toBeNull();
+    state = requestHint(state)!.state;
+    expect(state.hintCount).toBe(3);
+  });
+
+  it("gives no hint outside the player's turn", () => {
+    expect(requestHint(createPuzzle(FORK))).toBeNull(); // before the setup move
+    const correct = playMove(started(FORK), "c6e7");
+    expect(requestHint(correct.state)).toBeNull(); // waiting for the reply
+  });
+
+  it("keeps the hint shown after a wrong move", () => {
+    const hinted = requestHint(started(FORK))!.state;
+    const wrong = playMove(hinted, "c6d8");
+    expect(wrong.kind).toBe("wrong");
+    expect(currentHint(wrong.state)).toEqual({ level: 1, from: "c6" });
+  });
+});
+
+describe("alternative checkmate", () => {
+  it("accepts another mate on the last move", () => {
+    const outcome = playMove(started(BACK_RANK), "d1d8");
+    expect(outcome.kind).toBe("solved");
+    if (outcome.kind !== "solved") return;
+    expect(outcome.alternative).toBe(true);
+    expect(outcome.state.solvedByAlternative).toBe(true);
+    expect(outcome.state.correctMoveCount).toBe(1);
+  });
+
+  it("solves normally with the expected mate", () => {
+    const outcome = playMove(started(BACK_RANK), "e1e8");
+    expect(outcome.kind).toBe("solved");
+    if (outcome.kind === "solved") expect(outcome.alternative).toBe(false);
+  });
+
+  it("allows no other move before the last one", () => {
+    // Only the last move may differ from the expected one (and only with a mate).
+    expect(playMove(started(FORK), "c6d8").kind).toBe("wrong");
+  });
+});
+
+describe("promotion", () => {
+  it("needs the expected piece", () => {
+    expect(playMove(started(PROMOTION), "e7e8q").kind).toBe("solved");
+    expect(playMove(started(PROMOTION), "e7e8r").kind).toBe("wrong");
+    expect(playMove(started(PROMOTION), "e7e8n").kind).toBe("wrong");
+  });
+
+  it("accepts an underpromotion that also mates on the last move", () => {
+    const rook = playMove(started(PROMOTION_MATE), "e7e8r");
+    expect(rook.kind).toBe("solved");
+    if (rook.kind === "solved") expect(rook.alternative).toBe(true);
+    expect(playMove(started(PROMOTION_MATE), "e7e8n").kind).toBe("wrong");
+  });
+
+  it("reads the promotion piece from UCI", () => {
+    expect(parseUci("e7e8q")).toEqual({ from: "e7", to: "e8", promotion: "q" });
+    expect(parseUci("E2E4")).toEqual({ from: "e2", to: "e4" });
+    expect(() => parseUci("e9e8")).toThrow();
+  });
+
+  it("matches the expected promotion case-insensitively", () => {
+    expect(playMove(started(PROMOTION), "E7E8Q").kind).toBe("solved");
+  });
+});

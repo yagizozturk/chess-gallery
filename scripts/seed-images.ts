@@ -23,8 +23,8 @@ async function main(): Promise<void> {
       missing++;
       continue;
     }
-    const { rows, cols, width, height } = await slicePainting(client, { image: file, sectionId });
-    console.error(`sliced ${file} → tiles/${sectionId}/ (${rows}x${cols}, ${width}x${height})`);
+    const { rows, cols, width, height, version } = await slicePainting(client, { image: file, sectionId });
+    console.error(`sliced ${file} → tiles/${sectionId}/v${version}/ (${rows}x${cols}, ${width}x${height})`);
   }
   if (missing > 0) console.error(`${missing} seed image(s) missing; those sections show no tiles.`);
 }

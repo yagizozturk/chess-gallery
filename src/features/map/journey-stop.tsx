@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { JourneySection } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { LockGlyph, PaintingFrame, Rosette } from "@/features/map/art";
+import { CollectionBadge, isFullCollection } from "@/features/map/collection-badge";
 import { frameThickness, paintingBox } from "@/features/map/layout";
 import { PulseHalo } from "@/features/map/pulse-halo";
 import { TileMosaic } from "@/features/map/tile-mosaic";
@@ -45,7 +46,6 @@ export function JourneyStop({ section, number, width, onPress, onUrlExpired }: J
         {section.status === "active" ? <PulseHalo radius={8} style={styles.halo} /> : null}
         <PaintingFrame variant={section.status} thickness={thickness}>
           <TileMosaic
-            cacheKeyPrefix={section.section_id}
             rows={section.grid_rows}
             cols={section.grid_cols}
             width={box.width}
@@ -77,6 +77,11 @@ export function JourneyStop({ section, number, width, onPress, onUrlExpired }: J
         <AppText variant="caption" style={[styles.plaqueSubtitle, locked && styles.mutedText]} numberOfLines={1}>
           {subtitle}
         </AppText>
+        {isFullCollection(section) ? (
+          <View style={styles.badge}>
+            <CollectionBadge />
+          </View>
+        ) : null}
       </View>
     </Pressable>
   );
@@ -118,4 +123,5 @@ const styles = StyleSheet.create({
   plaqueTitle: { fontFamily: fonts.display, fontSize: 19, lineHeight: 22, color: colors.navy, textAlign: "center" },
   plaqueSubtitle: { color: mapColors.ink, textAlign: "center" },
   mutedText: { color: "#7D766B" },
+  badge: { marginTop: spacing.xs },
 });

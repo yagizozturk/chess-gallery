@@ -71,7 +71,11 @@ function RootNavigator() {
           options={{ headerShown: true, title: t("settings.title"), headerBackTitle: t("tabs.profile") }}
         />
         <Stack.Screen name="section/[sectionId]" options={{ animation: "slide_from_right" }} />
-        <Stack.Screen name="puzzle/[chapterId]" options={{ animation: "slide_from_bottom" }} />
+        <Stack.Screen
+          name="puzzle/[chapterId]"
+          // No swipe back: leaving a puzzle goes through "Give up" (saved as abandoned).
+          options={{ animation: "slide_from_bottom", gestureEnabled: false }}
+        />
       </Stack.Protected>
 
       <Stack.Protected guard={state === "onboarding"}>

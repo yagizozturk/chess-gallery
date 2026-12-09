@@ -7,3 +7,14 @@ export function msUntilUrlRefresh(expiresAt: string | undefined): number | false
   if (!expiresAt) return false;
   return Math.max(MIN_INTERVAL_MS, new Date(expiresAt).getTime() - Date.now() - REFRESH_MARGIN_MS);
 }
+
+/**
+ * Image cache key of a signed URL: the object path without the token. Paths carry the slicing version
+ * (tiles/{section}/v{n}/…), so a re-sliced painting gets new keys while a refreshed token keeps the cache.
+ */
+export function imageCacheKey(url: string): string {
+  const path = url.split("?")[0] ?? url;
+  const marker = "/object/sign/";
+  const at = path.indexOf(marker);
+  return at >= 0 ? path.slice(at + marker.length) : path;
+}

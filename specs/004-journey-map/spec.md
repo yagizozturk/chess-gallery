@@ -59,11 +59,29 @@ Parşömen / galeri planı üzerinde dikey, kıvrımlı bir yol çizilir; her ak
 1. **Görsel referanslar**: mesajda sözü edilen referanslar bana ulaşmadı. "Sıcak, el çizimi" yorumum:
    - parşömen zemin, mürekkep noktalı yol, altın varak;
    - kadife örtü, ceviz / altın çerçeve.
-   Referansları paylaşırsan `art/` altındaki bileşenleri onlara göre ayarlarım.
-2. **"Tamamlandı" tanımı**: section, doğru tahmin edilince ya da tüm kareler açılınca "completed" sayılır (altın çerçeve). Tahmin edilip bitirilmemiş section'da oyuncu oynamaya devam edebilir. Sonraki section tahminle açılır.
+   → *Güncelleme*: referansların `docs/design/` altında olduğu söylendi ama klasör projede yok. Gözden geçirme henüz yapılamadı.
+2. **"Tamamlandı" tanımı**: section, doğru tahmin edilince ya da tüm kareler açılınca "completed" sayılır (altın çerçeve). Tahmin edilip bitirilmemiş section'da oyuncu oynamaya devam edebilir. Sonraki section tahminle açılır. → *Karar*: kalsın. Tüm kareleri açılmış section'lar ayrıca "Tam koleksiyon" rozeti alır (bkz. FR-009).
 3. **`focus_section_id`**: açık olup bitmemiş ilk section. Hepsi bittiyse son tamamlanan, hiçbiri yoksa ilki. Haritanın otomatik kaydırdığı durak budur.
-4. **Final Reveal'ın Türkçesi**: "Büyük Açılış". Başka bir ifade istersen değiştiririm.
-5. **Tablo adları**: `paintings.title` ve `artist` tek dilde (İngilizce) gösteriliyor. Kabul edilen cevaplar çok dilli ama gösterilen ad değil. Gösterim için locale'li başlık gerekir mi?
+4. **Final Reveal'ın Türkçesi**: "Büyük Açılış". → *Karar*: kalsın.
+5. **Tablo adları** → *Karar*: `painting_titles` ile dile göre gösterilir, yoksa en'e düşer (FR-010).
 6. **Sıradaki tabloya geç**: journey'de bu section'dan sonra gelen ilk kilitsiz section'a gider (bitmiş olsa bile). Yoksa düğme gizlenir.
-7. **Önbellek**: `cacheKey` token'sız yol olduğu için aynı section yeniden dilimlenirse (lokal `db:reset`) eski kareler önbellekte kalabilir. Gerçek ortamda kare yolları değişmediği sürece sorun değil; gerekirse yola sürüm eklenir.
-8. **Uzun section'larda kaydırma**: bölüm haritası açılınca aktif adım ekrana sığacak kadar kaydırılır. 4×4 gibi büyük ızgaralarda ilk adımlarda tablo ekranın üstünde kalır; oyuncu yukarı kaydırarak görür.
+7. **Önbellek** → *Karar*: kare yolları sürümlü (FR-011), yeniden dilimlemede önbellek anahtarı değişir.
+8. **Uzun section'larda kaydırma** → *Karar*: tablo üstte küçük ve yapışkan durur (FR-012).
+
+## Güncelleme (005 dilimiyle uygulandı)
+- FR-009 **Tam koleksiyon**:
+  - tüm kareleri açılan section ana harita etiketinde ve bölüm başlığında altın "Tam koleksiyon" rozeti gösterir;
+  - `save_puzzle_attempt` section'ı bitiren çözümde `full_collection` başarımını (30 coin) verir.
+  Başarım modeli gereği coin oyuncu başına bir kez verilir; rozet ise her tam section'da görünür.
+- FR-010 **Dile göre başlık**:
+  - `painting_titles(painting_id, locale, title, artist_display)` tablosu, RLS açık, istemciye kapalı;
+  - `get_journey`, `get_section_state` ve `guess_painting` `p_locale` alır (varsayılan en);
+  - sıra: tam locale → dil kısmı → en → `paintings.title/artist`;
+  - seed'de tr ve en var.
+- FR-011 **Sürümlü kare yolları**:
+  - yol `{section_id}/v{n}/{tile}.webp`, sürüm `sections.tile_version`'da;
+  - dilimleme scripti sürümü artırır, yükler, sonra `tile_version`'ı günceller ve eski sürümleri siler.
+- FR-012 **Yapışkan tablo**:
+  - en üstte tablo tam boyuttadır;
+  - kaydırdıkça 104 pt yüksekliğe küçülür ve üstte sabit kalır, arkasında parşömen geçişi olur;
+  - küçükken dokununca büyür (arka plan kararır); tekrar dokunmak veya kaydırmaya başlamak küçültür.

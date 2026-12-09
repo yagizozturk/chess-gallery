@@ -131,6 +131,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"painting_titles": {
+                  Row: {
+                    "artist_display": string,"locale": string,"painting_id": string,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "artist_display": string,"locale": string,"painting_id": string,"title": string
+                  }
+                  Update: {
+                    "artist_display"?: string,"locale"?: string,"painting_id"?: string,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "painting_titles_painting_id_fkey"
+      columns: ["painting_id"]
+isOneToOne: false
+      referencedRelation: "paintings"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"paintings": {
                   Row: {
                     "artist": string,"created_at": string,"height": number,"id": string,"license": string,"museum": string | null,"source_url": string | null,"storage_path": string,"title": string,"width": number,"year": string | null
@@ -363,14 +383,14 @@ isOneToOne: true
                   ]
                 },"sections": {
                   Row: {
-                    "created_at": string,"final_bonus": number,"grid_cols": number,"grid_rows": number,"guess_bonus_per_tile": number,"guess_cooldown_tiles": number,"id": string,"is_active": boolean,"order_index": number,"painting_id": string
+                    "created_at": string,"final_bonus": number,"grid_cols": number,"grid_rows": number,"guess_bonus_per_tile": number,"guess_cooldown_tiles": number,"id": string,"is_active": boolean,"order_index": number,"painting_id": string,"tile_version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"final_bonus"?: number,"grid_cols": number,"grid_rows": number,"guess_bonus_per_tile"?: number,"guess_cooldown_tiles"?: number,"id"?: string,"is_active"?: boolean,"order_index": number,"painting_id": string
+                    "created_at"?: string,"final_bonus"?: number,"grid_cols": number,"grid_rows": number,"guess_bonus_per_tile"?: number,"guess_cooldown_tiles"?: number,"id"?: string,"is_active"?: boolean,"order_index": number,"painting_id": string,"tile_version"?: number
                   }
                   Update: {
-                    "created_at"?: string,"final_bonus"?: number,"grid_cols"?: number,"grid_rows"?: number,"guess_bonus_per_tile"?: number,"guess_cooldown_tiles"?: number,"id"?: string,"is_active"?: boolean,"order_index"?: number,"painting_id"?: string
+                    "created_at"?: string,"final_bonus"?: number,"grid_cols"?: number,"grid_rows"?: number,"guess_bonus_per_tile"?: number,"guess_cooldown_tiles"?: number,"id"?: string,"is_active"?: boolean,"order_index"?: number,"painting_id"?: string,"tile_version"?: number
                   }
                   Relationships: [
                     {
@@ -436,13 +456,13 @@ isOneToOne: false
 { Args: { "p_service_role_key": string,"p_storage_internal_url"?: string,"p_storage_url": string }; Returns: undefined
                            },
 "get_journey":
-{ Args: Record<PropertyKey, never>; Returns: Json
+{ Args: { "p_locale"?: string }; Returns: Json
                            },
 "get_section_state":
-{ Args: { "p_section_id": string }; Returns: Json
+{ Args: { "p_locale"?: string,"p_section_id": string }; Returns: Json
                            },
 "guess_painting":
-{ Args: { "p_section_id": string,"p_text": string }; Returns: Json
+{ Args: { "p_locale"?: string,"p_section_id": string,"p_text": string }; Returns: Json
                            },
 "next_puzzle_for_chapter":
 { Args: { "p_chapter_id": string }; Returns: {

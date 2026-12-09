@@ -5,9 +5,10 @@
  *
  *   1. Resizes the image so its long side is --max-side px (default 1600; smaller images are not enlarged).
  *   2. Cuts it into the section's grid_rows x grid_cols tiles, row-major (tile 0 = top left).
- *   3. Uploads tiles/{section_id}/{tile_index}.webp and tiles/{section_id}/full.webp (overwriting),
- *      and removes tiles left over from a larger grid.
- *   4. Sets the painting's width, height and storage_path ({section_id}/full.webp).
+ *   3. Uploads a new version: tiles/{section_id}/v{n}/{tile_index}.webp and .../v{n}/full.webp,
+ *      n = sections.tile_version + 1.
+ *   4. Sets the section's tile_version and the painting's width, height and storage_path, then
+ *      removes older versions (devices cache by path, so a new version is never shown stale).
  *   5. remote only: stores the storage URL and service key in Vault, so get_section_state can sign URLs
  *      (configure_storage_signing). The local stack gets them from supabase/seed.sql.
  *
@@ -40,7 +41,7 @@ async function main(): Promise<void> {
   const { client, url, serviceKey } = connect(target);
   const sectionId = args.section.toLowerCase();
 
-  const { rows, cols, width, height, stale } = await slicePainting(client, {
+  const { rows, cols, width, height, version, stale } = await slicePainting(client, {
     image: args.image,
     sectionId: args.section,
     maxSide,
@@ -56,7 +57,7 @@ async function main(): Promise<void> {
   }
 
   console.error(
-    `Uploaded ${rows * cols} tiles + full.webp (${width}x${height}) to ${TILES_BUCKET}/${sectionId}/ on ${target}` +
+    `Uploaded ${rows * cols} tiles + full.webp (${width}x${height}) to ${TILES_BUCKET}/${sectionId}/v${version}/ on ${target}` +
       (stale > 0 ? `; removed ${stale} stale file(s)` : ""),
   );
 }

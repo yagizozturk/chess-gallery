@@ -4,13 +4,15 @@ import { unwrap } from "@/api/errors";
 import { queryKeys } from "@/api/keys";
 import { msUntilUrlRefresh } from "@/api/signed-urls";
 import type { Journey } from "@/api/types";
+import { currentLanguage } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 
-/** get_journey: every active section for the main map, with signed URLs of the opened tiles. */
+/** get_journey: every active section for the main map, with signed URLs of the opened tiles. Names in the UI language. */
 export function useJourney() {
+  const locale = currentLanguage();
   return useQuery({
-    queryKey: queryKeys.journey,
-    queryFn: async () => unwrap(await supabase.rpc("get_journey")) as unknown as Journey,
+    queryKey: queryKeys.journey(locale),
+    queryFn: async () => unwrap(await supabase.rpc("get_journey", { p_locale: locale })) as unknown as Journey,
     refetchInterval: (query) => msUntilUrlRefresh(query.state.data?.urls_expire_at),
   });
 }

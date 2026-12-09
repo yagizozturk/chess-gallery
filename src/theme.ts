@@ -38,6 +38,21 @@ export const mapColors = {
   glow: "rgba(232, 207, 138, 0.55)",
 } as const;
 
+/** Chess board: walnut and linen squares, gilt for the last move, colour marks for feedback. */
+export const boardColors = {
+  light: "#F1E6CF",
+  dark: "#B0895A",
+  lastMove: "rgba(201, 162, 75, 0.55)",
+  check: "#C0504D",
+  promotionButton: "#D9BF7A",
+  selected: "rgba(20, 33, 61, 0.22)",
+  // Hints in blue, so they never read as the gilt last-move highlight.
+  hint: "rgba(64, 108, 168, 0.6)",
+  hintTarget: "rgba(64, 108, 168, 0.38)",
+  correct: "rgba(47, 107, 59, 0.5)",
+  wrong: "rgba(155, 44, 44, 0.55)",
+} as const;
+
 export const fonts = {
   // Cormorant Garamond: museum-label serif for titles. Body text uses the system font.
   display: "CormorantGaramond_600SemiBold",
@@ -60,4 +75,4 @@ export const typography = {
   button: { fontFamily: fonts.body, fontSize: 17, fontWeight: "600" },
 } satisfies Record<string, TextStyle>;
 
-export const theme = { colors, mapColors, fonts, spacing, radius, typography };
+export const theme = { colors, mapColors, boardColors, fonts, spacing, radius, typography };

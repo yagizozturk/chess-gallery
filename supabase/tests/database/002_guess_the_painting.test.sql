@@ -3,6 +3,9 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
+-- Tile paths carry the slicing version; pin it so the expected paths do not depend on how often the images were sliced.
+update public.sections set tile_version = 7 where id = '00000000-0000-4000-8000-000000000101';
+
 -- =============================================================================
 -- Matching (private functions, as postgres)
 -- =============================================================================
@@ -146,7 +149,7 @@ reset role;
 select is(private.section_image_paths('33333333-3333-4333-8333-333333333333', '00000000-0000-4000-8000-000000000101'),
   jsonb_build_object('tiles', jsonb_build_array(jsonb_build_object(
     'tile_index', (select tile_order[1] from public.player_section_state where user_id = '33333333-3333-4333-8333-333333333333' and section_id = '00000000-0000-4000-8000-000000000101'),
-    'path', '00000000-0000-4000-8000-000000000101/' || (select tile_order[1] from public.player_section_state where user_id = '33333333-3333-4333-8333-333333333333' and section_id = '00000000-0000-4000-8000-000000000101') || '.webp')),
+    'path', '00000000-0000-4000-8000-000000000101/v7/' || (select tile_order[1] from public.player_section_state where user_id = '33333333-3333-4333-8333-333333333333' and section_id = '00000000-0000-4000-8000-000000000101') || '.webp')),
     'full', null),
   'only the open tile may be signed, not the full image');
 set local role authenticated;
@@ -195,7 +198,7 @@ select is((select (v ->> 'can_guess')::boolean from t where k = 'st5'), false, '
 select is((select v -> 'painting' ? 'full_image_url' from t where k = 'st5'), true, 'full image offered once guessed');
 reset role;
 select is(private.section_image_paths('33333333-3333-4333-8333-333333333333', '00000000-0000-4000-8000-000000000101') ->> 'full',
-  '00000000-0000-4000-8000-000000000101/full.webp', 'full image may be signed once guessed');
+  '00000000-0000-4000-8000-000000000101/v7/full.webp', 'full image may be signed once guessed');
 select is(jsonb_array_length(private.section_image_paths('33333333-3333-4333-8333-333333333333', '00000000-0000-4000-8000-000000000101') -> 'tiles'), 4,
   'tile images: only the four earned tiles');
 set local role authenticated;

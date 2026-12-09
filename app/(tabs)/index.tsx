@@ -56,7 +56,7 @@ export default function MapScreen() {
     setScrolledTo(focusId);
   }, [focusId, scrolledTo, stops, screenHeight]);
 
-  const refreshUrls = () => void queryClient.invalidateQueries({ queryKey: queryKeys.journey });
+  const refreshUrls = () => void queryClient.invalidateQueries({ queryKey: queryKeys.journeyAll });
 
   return (
     <View style={styles.root}>

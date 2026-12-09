@@ -18,7 +18,7 @@
 - [x] T009 Adımlar (tamamlandı / aktif / kilitli / final), yol, üstte tablo
 - [x] T010 Tahmin düğmesi durumları, tahmin modalı, sonuç animasyonu, örtü kalkışı
 - [x] T011 "Yeni tahmin hakkın var!", "Sıradaki tabloya geç"
-- [x] T012 Yer tutucu puzzle ekranı (+ `__DEV__` çözüldü / başarısız)
+- [x] T012 Yer tutucu puzzle ekranı (+ `__DEV__` çözüldü / başarısız; 005'te gerçek oynatıcıyla değişti)
 
 ## Phase 5: Doğrulama
 - [x] T013 `npm run typecheck`, `npx expo-doctor`, `supabase db lint`, `supabase test db` (248)
@@ -27,4 +27,5 @@
 
 ## Sonraki
 - [ ] Gerçek illüstrasyonlar (`src/features/map/art/`)
-- [ ] Puzzle ekranı (tahta, move sequence) → sonraki dilim
+- [x] Puzzle ekranı (tahta, move sequence) → `specs/005-puzzle-player`
+- [x] Tam koleksiyon, dile göre başlık, sürümlü yollar, yapışkan tablo → 005 dilimiyle

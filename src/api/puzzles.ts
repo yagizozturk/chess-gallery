@@ -48,9 +48,10 @@ export function useSavePuzzleAttempt() {
         }),
       ) as unknown as SaveAttemptResult,
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["next-puzzle"] });
+      // A finished attempt: the next visit to the chapter gets a new one.
+      queryClient.removeQueries({ queryKey: ["next-puzzle"] });
       void queryClient.invalidateQueries({ queryKey: queryKeys.sectionStates });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.journey });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.journeyAll });
     },
   });
 }
