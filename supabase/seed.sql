@@ -1,29 +1,62 @@
 -- =============================================================================
 -- Local seed: run by `supabase db reset` after the migrations.
 --
--- Hand-written: placeholder paintings, two sections (3x3 and 4x4) and their
--- chapters. Generated: the puzzles between the BEGIN/END markers, written by
--- scripts/import-lichess.ts (npm run import:lichess -- --csv ...).
+-- Hand-written: two public-domain paintings with their accepted answers, two
+-- sections (3x3 and 4x4) and their chapters. Generated: the puzzles between
+-- the BEGIN/END markers, written by scripts/import-lichess.ts.
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
--- Paintings (placeholders until the real images and licences are chosen)
+-- Paintings (public domain; metadata from Wikimedia Commons / Wikidata)
+-- storage_path is opaque on purpose: clients can read it before guessing.
+-- width/height are for the image as stored (resized from the Commons original;
+-- originals: 12285x14550 and 44567x35291). Upload the files at these sizes.
 -- -----------------------------------------------------------------------------
 insert into public.paintings (id, title, artist, year, museum, license, source_url, storage_path, width, height) values
-  ('00000000-0000-4000-8000-000000000001', 'Placeholder Painting 1', 'Unknown artist', null, null, 'TBD', null, 'paintings/placeholder-1.jpg', 1200, 1200),
-  ('00000000-0000-4000-8000-000000000002', 'Placeholder Painting 2', 'Unknown artist', null, null, 'TBD', null, 'paintings/placeholder-2.jpg', 1600, 1600);
+  ('00000000-0000-4000-8000-000000000001', 'Girl with a Pearl Earring', 'Johannes Vermeer', '1665', 'Mauritshuis, The Hague',
+   'Public domain', 'https://commons.wikimedia.org/wiki/File:1665_Girl_with_a_Pearl_Earring.jpg',
+   'paintings/00000000-0000-4000-8000-000000000001.jpg', 1200, 1421),
+  ('00000000-0000-4000-8000-000000000002', 'The Starry Night', 'Vincent van Gogh', '1889', 'Museum of Modern Art, New York',
+   'Public domain', 'https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg',
+   'paintings/00000000-0000-4000-8000-000000000002.jpg', 1600, 1267);
+
+-- Accepted names: labels and aliases from Wikidata (Q185372, Q45585).
+insert into public.painting_answers (painting_id, answer, locale) values
+  ('00000000-0000-4000-8000-000000000001', 'Meisje met de parel', 'nl'),
+  ('00000000-0000-4000-8000-000000000001', 'Het meisje met de parel', 'nl'),
+  ('00000000-0000-4000-8000-000000000001', 'Meisje met de tulband', 'nl'),
+  ('00000000-0000-4000-8000-000000000001', 'Girl with a Pearl Earring', 'en'),
+  ('00000000-0000-4000-8000-000000000001', 'Girl with a Turban', 'en'),
+  ('00000000-0000-4000-8000-000000000001', 'İnci Küpeli Kız', 'tr'),
+  ('00000000-0000-4000-8000-000000000001', 'La Jeune Fille à la perle', 'fr'),
+  ('00000000-0000-4000-8000-000000000001', 'La Jeune Fille au turban', 'fr'),
+  ('00000000-0000-4000-8000-000000000001', 'Das Mädchen mit dem Perlenohrring', 'de'),
+  ('00000000-0000-4000-8000-000000000001', 'Das Mädchen mit der Perle', 'de'),
+  ('00000000-0000-4000-8000-000000000001', 'Ragazza con l''orecchino di perla', 'it'),
+  ('00000000-0000-4000-8000-000000000001', 'Ragazza col turbante', 'it'),
+  ('00000000-0000-4000-8000-000000000001', 'La joven de la perla', 'es'),
+  ('00000000-0000-4000-8000-000000000002', 'De sterrennacht', 'nl'),
+  ('00000000-0000-4000-8000-000000000002', 'Sterrennacht', 'nl'),
+  ('00000000-0000-4000-8000-000000000002', 'The Starry Night', 'en'),
+  ('00000000-0000-4000-8000-000000000002', 'Starry Night', 'en'),
+  ('00000000-0000-4000-8000-000000000002', 'Yıldızlı Gece', 'tr'),
+  ('00000000-0000-4000-8000-000000000002', 'La Nuit étoilée', 'fr'),
+  ('00000000-0000-4000-8000-000000000002', 'Sternennacht', 'de'),
+  ('00000000-0000-4000-8000-000000000002', 'Notte stellata', 'it'),
+  ('00000000-0000-4000-8000-000000000002', 'La noche estrellada', 'es');
 
 -- -----------------------------------------------------------------------------
 -- Sections: inserted inactive, chapters added, then activated, so the
 -- chapter check (count = rows*cols, last one final) sees the finished section.
+-- guess_cooldown_tiles and guess_bonus_per_tile keep their defaults (3, 5).
 -- -----------------------------------------------------------------------------
 insert into public.sections (id, painting_id, order_index, grid_rows, grid_cols, is_active, final_bonus) values
   ('00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000001', 1, 3, 3, false, 50),
   ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000002', 2, 4, 4, false, 100);
 
--- One chapter per tile, revealed in row-major order; the last one is final.
-insert into public.chapters (section_id, order_index, tile_index, is_final)
-select s.id, n, n - 1, n = s.grid_rows * s.grid_cols
+-- One chapter per tile; which tile each chapter opens is shuffled per player. The last chapter is final.
+insert into public.chapters (section_id, order_index, is_final)
+select s.id, n, n = s.grid_rows * s.grid_cols
 from public.sections s
 cross join lateral generate_series(1, s.grid_rows * s.grid_cols) as n
 where s.id in ('00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000102');

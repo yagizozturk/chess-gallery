@@ -51,8 +51,8 @@ select throws_ok(
 select lives_ok($$
   insert into public.sections (id, painting_id, order_index, grid_rows, grid_cols)
   values ('00000000-0000-4000-8000-0000000009a1', '00000000-0000-4000-8000-000000000001', 91, 2, 2);
-  insert into public.chapters (section_id, order_index, tile_index, is_final)
-  select '00000000-0000-4000-8000-0000000009a1', n, n - 1, n = 4 from generate_series(1, 4) n;
+  insert into public.chapters (section_id, order_index, is_final)
+  select '00000000-0000-4000-8000-0000000009a1', n, n = 4 from generate_series(1, 4) n;
   update public.sections set is_active = true where id = '00000000-0000-4000-8000-0000000009a1';
 $$, 'section with rows*cols chapters and a final last chapter can be activated');
 
