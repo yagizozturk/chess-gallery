@@ -17,6 +17,9 @@ React Native (Expo, TypeScript) satranç puzzle oyunu. Oyuncu puzzle çözdükç
 - TypeScript strict, Expo Router.
 - Spec Kit hafif kullanılır: specify → plan → tasks → implement. clarify/analyze sadece büyük özelliklerde.
 - Emin olmadığın tasarım kararlarını uydurma, soru olarak işaretle.
+- Remote: https://github.com/yagizozturk/chess-gallery (origin, main branch). Yoksa ekle.
+- Her dilim veya karar seti bittiğinde, testler geçtikten sonra commit'le ve origin/main'e push'la.
+- .env, scripts/data/ ve büyük veri dosyaları asla push'lanmaz.
 
 ## Referans projeler (SADECE OKUMA)
 - ../chessvolt.com: Supabase şeması ve migration'lar, Lichess import (app/(admin)/admin/puzzles/lib/lichess/), move-sequence oynatıcı (features/move-sequence/hooks/use-move-sequence-controller.ts), attempt güvenlik modeli (save_sequence_attempt RPC), accuracy ve süre hesapları (components/calculator/).
