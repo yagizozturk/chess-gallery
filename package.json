@@ -5,11 +5,13 @@
   "type": "module",
   "scripts": {
     "db:start": "supabase start",
-    "db:reset": "supabase db reset",
+    "db:reset": "supabase db reset && tsx scripts/seed-images.ts",
     "db:push": "supabase db push",
     "import:lichess": "tsx scripts/import-lichess.ts",
     "typecheck": "tsc --noEmit",
-    "slice:painting": "tsx scripts/slice-painting.ts"
+    "slice:painting": "tsx scripts/slice-painting.ts",
+    "seed:images": "tsx scripts/seed-images.ts",
+    "dev:device-signing": "tsx scripts/device-signing.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

@@ -24,6 +24,11 @@
 - [x] T015 Eşleştirme: Türkçe ekler, içerme, Levenshtein /6, Double Metaphone
 - [x] T016 Testler (205), uçtan uca imzalı URL kontrolü (lokal)
 
+## Phase 5: Revizyon 2
+- [x] T017 `20261209150000_locale_aware_matching.sql`: `normalize_answer(text, locale)`, `text_similar`/`answer_matches` locale'li, `strip_artist`
+- [x] T018 `scripts/lib/slice.ts`, `scripts/seed-images.ts` (`db:reset` sonrası), `scripts/device-signing.ts`
+- [x] T019 Testler (217)
+
 ## Sonraki
-- [ ] Yıldızlı Gece kaynak görseli → `npm run slice:painting -- --image ... --section 00000000-0000-4000-8000-000000000102`
+- [ ] Yıldızlı Gece kaynak görseli (`scripts/data/starry-night.jpg`, `npm run db:reset` dilimler)
 - [ ] Açık sorular (spec.md)

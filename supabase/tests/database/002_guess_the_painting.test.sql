@@ -6,7 +6,7 @@ select no_plan();
 -- =============================================================================
 -- Matching (private functions, as postgres)
 -- =============================================================================
-select is(private.normalize_answer('  İnci Küpeli Kız! '), 'inc kupel kiz', 'normalize: Turkish letters, case, punctuation (and the -i ending)');
+select is(private.normalize_answer('  İnci Küpeli Kız! '), 'inci kupeli kiz', 'normalize: Turkish letters, case, punctuation');
 select is(private.normalize_answer('The Starry Night'), 'starry night', 'normalize: leading article');
 select is(private.normalize_answer('La Jeune Fille à la perle'), 'jeune fille a la perle', 'normalize: accents, only the leading article');
 select is(private.normalize_answer('Ragazza con l''orecchino di perla'), 'ragazza con lorecchino di perla', 'normalize: apostrophe dropped');
@@ -25,10 +25,18 @@ select ok(not private.guess_matches_painting('00000000-0000-4000-8000-0000000000
 select ok(not private.guess_matches_painting('00000000-0000-4000-8000-000000000001', 'The Starry Night'), 'another painting''s name');
 
 -- Looser matching (revision)
-select is(private.normalize_answer('Vermeer''in İnci Küpeli Kızı'), 'vermeer inc kupel kiz', 'normalize: Turkish endings dropped');
-select is(private.normalize_answer('Yıldızlı Gecesi'), 'yildizl gece', 'normalize: -si dropped');
-select is(private.normalize_answer('Rembrandt''ın'), 'rembrandt', 'normalize: -ın dropped');
-select is(private.normalize_answer('di in su'), 'di in su', 'normalize: short words keep their letters');
+select is(private.normalize_answer('Vermeer''in İnci Küpeli Kızı', 'tr'), 'vermeer inc kupel kiz', 'normalize tr: Turkish endings dropped');
+select is(private.normalize_answer('Vermeer''in İnci Küpeli Kızı'), 'vermeerin inci kupeli kizi', 'normalize (base): no endings dropped');
+select is(private.normalize_answer('Vermeer''in İnci Küpeli Kızı', 'en'), 'vermeerin inci kupeli kizi', 'normalize en: no endings dropped');
+select is(private.normalize_answer('Ragazza con l''orecchino di perla', 'it'), 'ragazza con lorecchino di perla', 'normalize it: words kept as typed');
+select is(private.normalize_answer('Kızı', 'tr-TR'), 'kiz', 'normalize: tr region tag counts as Turkish');
+select is(private.normalize_answer('Yıldızlı Gecesi', 'tr'), 'yildizl gece', 'normalize tr: -si dropped');
+select is(private.normalize_answer('Rembrandt''ın', 'tr'), 'rembrandt', 'normalize tr: -ın dropped');
+select is(private.normalize_answer('di in su', 'tr'), 'di in su', 'normalize tr: short words keep their letters');
+select ok(private.text_similar('starry nite', 'starry night', 'en'), 'sounds alike: applied for en');
+select ok(not private.text_similar('starry nite', 'starry night', 'tr'), 'sounds alike: not applied for tr');
+select ok(not private.text_similar('starry nite', 'starry night', 'nl'), 'sounds alike: not applied for nl');
+select ok(private.text_similar('starry nite', 'starry night', 'en-GB'), 'sounds alike: en region tag counts as English');
 select ok(private.guess_matches_painting('00000000-0000-4000-8000-000000000001', 'Vermeer''in İnci Küpeli Kızı'), 'Turkish possessive with the artist''s name');
 select ok(private.guess_matches_painting('00000000-0000-4000-8000-000000000001', 'İnci Küpeli Kızı'), 'Turkish possessive');
 select ok(private.guess_matches_painting('00000000-0000-4000-8000-000000000002', 'Starry Nite'), 'spelled by ear');
@@ -40,6 +48,11 @@ select ok(not private.guess_matches_painting('00000000-0000-4000-8000-0000000000
 select ok(not private.guess_matches_painting('00000000-0000-4000-8000-000000000002', 'Van Gogh'), 'still: artist alone');
 select ok(not private.guess_matches_painting('00000000-0000-4000-8000-000000000002', 'Starry'), 'still: one word of the title');
 select ok(not private.guess_matches_painting('00000000-0000-4000-8000-000000000002', 'Girl with a Pearl Earring'), 'still: another painting''s name');
+-- Locale-aware matching
+select ok(not private.guess_matches_painting('00000000-0000-4000-8000-000000000001', 'Meisjesi meti de pareli'), 'nl answer: Turkish endings not dropped');
+select ok(not private.guess_matches_painting('00000000-0000-4000-8000-000000000002', 'Yildizzli Gegi'), 'tr answer: no sounds-alike rule');
+select ok(private.guess_matches_painting('00000000-0000-4000-8000-000000000002', 'Yıldızlı Gecesi'), 'tr answer: Turkish ending dropped');
+select ok(private.guess_matches_painting('00000000-0000-4000-8000-000000000001', 'Gurl with a Pearl Earing'), 'en answer: typos and sounds-alike');
 
 -- =============================================================================
 -- Setup

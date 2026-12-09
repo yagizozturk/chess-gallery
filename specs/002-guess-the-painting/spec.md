@@ -57,16 +57,21 @@ Oyuncu section'a ilk girdiğinde (puzzle istemek, başlatmak veya section durumu
 4. **Tüm kareler açıkken tahmin kapalı** (`painting_already_revealed`).
 5. **Eşleştirme gevşedi**: Levenshtein ≤ max(1, uzunluk/6); kelime sonundaki Türkçe ekler (-ı -i -u -ü -sı -si -su -sü -nın -nin -in -ın, kökte en az 3 harf kalırsa) normalize'da düşer; girdide bir cevabın tamamı geçiyorsa kabul.
 
+## Revizyon 2 kararları (2026-12-09)
+
+- Türkçe ek düşürme sadece `tr` cevaplarla karşılaştırırken (girdi o karşılaştırma için aynı işlemden geçer); diğer dillerde yok.
+- Ses benzerliği (kelime kelime Double Metaphone) sadece `en` cevaplarla karşılaştırırken.
+- Sanatçı adı kontrolü her cevap dilinin normalizasyonunda yapılır ("Vermeer'in" `tr` için "vermeer").
+- İmzalama Vault + Storage API ile kalır (Edge Function yok).
+- `npm run dev:device-signing`: imzalı URL'ler Mac'in LAN IP'sini kullanır (fiziksel cihaz).
+- `npm run db:reset` = reset + seed görsellerinin dilimlenmesi (`scripts/seed-images.ts`).
+
 ## Açık Sorular (seçilen varsayılanla)
 
-1. **"Starry Nite" için ek kural**: `uzunluk/6` tek başına yetmiyor (Levenshtein 3, eşik 2; trigram 0.56). Kelime kelime Double Metaphone eklendi: kelime sayısı aynı, her kelime aynı harfle başlıyor ve aynı sesleniyor. Double Metaphone İngilizce odaklı; başka dillerde de gevşek davranabilir. Uygun mu?
-2. **Türkçe ekler her dilde düşüyor** (cevaplar da aynı normalize'dan geçtiği için iki taraf tutarlı; ör. "inci" → "inc"). Sadece `tr` cevaplarına mı uygulansın?
-3. **İmzalama yolu**: Postgres Storage URL'ini kendisi imzalayamadığı için veritabanı Storage'ın imzalama API'sini `http` uzantısıyla çağırıyor; service key Vault'ta (`storage_url`, `service_role_key`, lokalde `storage_internal_url`). Remote'ta bu secret'lar `slice-painting --target remote` çalışınca yazılıyor. Alternatif: imzalamayı bir Edge Function'a taşımak (RPC sadece yolları döner).
-4. **Lokal URL'ler 127.0.0.1**: fiziksel cihazda test için `storage_url` LAN IP'siyle ayarlanmalı (`configure_storage_signing`).
-5. **`supabase db reset` görselleri silmez ama kayıtlarını siler**: reset'ten sonra `slice-painting` tekrar çalıştırılmalı.
-6. **Küçük görseller büyütülmüyor**: uzun kenarı 1600'den kısa kaynak olduğu gibi kalır.
-7. **Yıldızlı Gece görseli indirilemedi** (Wikimedia, 44567 px'lik orijinalden küçük boyut üretmiyor, 422). Section 2 için kaynak görsel gerekli.
-8. **İkinci bir tablo bilmek** `painting_guessed`'i tekrar vermez (oyuncu başına bir kez).
-9. **Hak birikmez**: en fazla 1.
-10. **Doğru tahminden sonra `next_chapter_id`**: harita sırasındaki ilk oynanabilir chapter (tahmin edilen section'ın kalan chapter'ı).
-11. **"Girl with a Turban" (en)**: Wikidata'da İngilizce alias değil; nl/fr/it aliaslarının karşılığı.
+1. **Küçük görseller büyütülmüyor**: uzun kenarı 1600'den kısa kaynak olduğu gibi kalır.
+2. **Yıldızlı Gece görseli**: kullanıcı `scripts/data/starry-night.jpg` olarak ekleyecek; yoksa `db:reset` o section'ı atlar.
+3. **İkinci bir tablo bilmek** `painting_guessed`'i tekrar vermez (oyuncu başına bir kez).
+4. **Hak birikmez**: en fazla 1.
+5. **Doğru tahminden sonra `next_chapter_id`**: harita sırasındaki ilk oynanabilir chapter (tahmin edilen section'ın kalan chapter'ı).
+6. **"Girl with a Turban" (en)**: Wikidata'da İngilizce alias değil; nl/fr/it aliaslarının karşılığı.
+7. **`db reset` cihaz ayarını sıfırlar**: seed 127.0.0.1'i yazar; cihaz testinde `dev:device-signing` tekrar çalıştırılmalı.
