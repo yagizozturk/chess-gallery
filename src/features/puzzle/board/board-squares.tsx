@@ -1,0 +1,74 @@
+import type { Square } from "chess.js";
+import { memo } from "react";
+import { StyleSheet, View } from "react-native";
+
+import type { LegalTarget } from "@/features/puzzle/board/board-rules";
+import { type Orientation, squareToCell } from "@/features/puzzle/board/geometry";
+import { boardColors } from "@/theme";
+
+const INDEXES = [0, 1, 2, 3, 4, 5, 6, 7];
+
+/** The 8x8 grid. The top left square is light from either side. */
+export const BoardSquares = memo(function BoardSquares() {
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {INDEXES.map((row) => (
+        <View key={row} style={styles.row}>
+          {INDEXES.map((column) => (
+            <View key={column} style={[styles.square, (row + column) % 2 === 0 ? styles.light : styles.dark]} />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+});
+
+export type SquareTint = { key: string; square: Square; color: string };
+
+type LayerProps = { squareSize: number; orientation: Orientation };
+
+/** Coloured squares, drawn in order over the grid and under the pieces. */
+export function SquareTints({ tints, squareSize, orientation }: LayerProps & { tints: SquareTint[] }) {
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {tints.map(({ key, square, color }) => (
+        <View key={key} style={[cellStyle(square, squareSize, orientation), { backgroundColor: color }]} />
+      ))}
+    </View>
+  );
+}
+
+/** Where the selected piece can go: a dot, or a ring around a piece it can take. */
+export function LegalTargets({ targets, squareSize, orientation }: LayerProps & { targets: LegalTarget[] }) {
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {targets.map(({ square, capture }) => {
+        const size = squareSize * (capture ? 0.94 : 0.3);
+        return (
+          <View key={square} style={[cellStyle(square, squareSize, orientation), styles.center]}>
+            <View
+              style={[
+                { width: size, height: size, borderRadius: size / 2 },
+                capture ? { borderWidth: squareSize * 0.08, borderColor: boardColors.legalTarget } : styles.dot,
+              ]}
+            />
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function cellStyle(square: Square, squareSize: number, orientation: Orientation) {
+  const { column, row } = squareToCell(square, orientation);
+  return { position: "absolute", left: column * squareSize, top: row * squareSize, width: squareSize, height: squareSize } as const;
+}
+
+const styles = StyleSheet.create({
+  row: { flex: 1, flexDirection: "row" },
+  square: { flex: 1 },
+  light: { backgroundColor: boardColors.light },
+  dark: { backgroundColor: boardColors.dark },
+  center: { alignItems: "center", justifyContent: "center" },
+  dot: { backgroundColor: boardColors.legalTarget },
+});

@@ -44,13 +44,20 @@ export const boardColors = {
   dark: "#B0895A",
   lastMove: "rgba(201, 162, 75, 0.55)",
   check: "#C0504D",
-  promotionButton: "#D9BF7A",
   selected: "rgba(20, 33, 61, 0.22)",
   // Hints in blue, so they never read as the gilt last-move highlight.
   hint: "rgba(64, 108, 168, 0.6)",
   hintTarget: "rgba(64, 108, 168, 0.38)",
   correct: "rgba(47, 107, 59, 0.5)",
   wrong: "rgba(155, 44, 44, 0.55)",
+  // Squares the selected piece can move to: a dot, or a ring around a piece it can take.
+  legalTarget: "rgba(20, 33, 61, 0.3)",
+  // Pieces: ivory and ink.
+  whitePiece: "#FDFAF3",
+  whitePieceLine: "#14213D",
+  blackPiece: "#2B3040",
+  blackPieceLine: "#0E1526",
+  blackPieceDetail: "#EADFC6",
 } as const;
 
 export const fonts = {

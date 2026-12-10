@@ -159,6 +159,13 @@ export const tr: Translation = {
     hintsLeft_one: "{{count}} kaldı",
     hintsLeft_other: "{{count}} kaldı",
     noHints: "İpucu kalmadı",
+    promotion: {
+      title: "Piyon ne olsun?",
+      q: "Vezir",
+      r: "Kale",
+      b: "Fil",
+      n: "At",
+    },
     abandon: "Vazgeç",
     abandonTitle: "Bu puzzle'dan vazgeçilsin mi?",
     abandonBody: "Vazgeçildi olarak kaydedilir. Bu adımı başka bir puzzle ile yeniden oynayabilirsin.",

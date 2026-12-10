@@ -5,7 +5,7 @@
 ## Technical Context
 - Expo SDK 58, Expo Router 58, TypeScript 6 strict, React Compiler.
 - Yeni bağımlılıklar:
-  - tahta: `react-native-chessboard` ^0.2.0, `chess.js` 1.4, `@shopify/react-native-skia` 2.14, `react-native-gesture-handler` 3.3;
+  - tahta: `chess.js` 1.4, `react-native-gesture-handler` 3.3 (`react-native-chessboard` ve Skia 007'de kaldırıldı);
   - geri bildirim: `expo-haptics`, `expo-audio`;
   - test: `jest` 30 + `jest-expo` 58.
 - DB: yeni migration `20261209170000_titles_collection_tile_versions.sql` (004 kararları + `save_puzzle_attempt` sarmalayıcısı, `full_collection`); pgTAP `004_titles_collection_versions.test.sql`.
@@ -31,7 +31,7 @@ src/features/puzzle/
     puzzle-engine.ts          saf durum makinesi (chess.js), React yok
     __tests__/puzzle-engine.test.ts
   board/
-    gallery-board.tsx         react-native-chessboard sarmalayıcısı: reset(fen, lastMove), playMove(uci), işaretler
+    gallery-board.tsx         tahta (007-custom-board): reset(fen, lastMove), playMove(uci), işaretler
     use-board-feedback.ts     expo-audio + expo-haptics, ses ayarına bağlı
     use-board-size.ts         ekran genişliğine göre kare boyutu
   use-puzzle-player.ts        atama → başlat → setup → hamleler → kayıt; ekran durumu
@@ -60,7 +60,7 @@ assets/audio/                            move-correct, move-wrong, hint, solved
 - **Alternatif mat**: sadece son oyuncu hamlesinde. Hamle chess.js'te oynanır, `isCheckmate()` true ise `solved{alternative:true}` döner. Terfide taş harfi küçük harfe çevrilerek karşılaştırılır.
 - **İpucu**: hamle başına 2 kademe, puzzle başına toplam 2. `hintLevel` her doğru hamlede sıfırlanır, `hintCount` toplam sayıdır ve sınırı belirler.
 - **Expire**: sunucu kuralı tek yerde (`private.attempt_is_idle`). Expire işlemi tembeldir: zamanlanmış iş yok, bir sonraki atamada yapılır. `record_puzzle_move` ve kayıt reddederken yazmaz (exception transaction'ı geri alır). İstemci 10 dk + 5 sn eşiğiyle ön plana dönüşte baştan başlatır; geç gelen "expired" cevabı attempt id'si eşleşmezse yok sayılır.
-- **Tahta `fen` prop'u** `start_fen`'e sabitlenir; motorun FEN'i geçirilirse her hamlede tahta sıfırlanır ve son hamle vurgusu kaybolur. Tahta `key={attempt_id}` ile yeni attempt'te yeniden kurulur.
+- **Tahta `fen` prop'u** `start_fen`'dir; sonraki pozisyonlar tahtanın kendi hamleleriyle gelir. Tahta `key={attempt_id}` ile yeni attempt'te yeniden kurulur.
 - **Kayıt sonrası önbellek**: `next-puzzle` sorguları silinir (aynı attempt tekrar kullanılmasın). `sectionStates` ve `journeyAll` geçersiz kılınır.
 - **Örtü kalkışı**: `pending-reveal` bellek içi tek değişkendir. Bölüm haritası açılış animasyonunu şu üç koşul sağlanınca başlatır:
   - ekran odakta;

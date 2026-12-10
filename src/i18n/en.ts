@@ -158,6 +158,13 @@ export const en = {
     hintsLeft_one: "{{count}} left",
     hintsLeft_other: "{{count}} left",
     noHints: "No hints left",
+    promotion: {
+      title: "Promote to",
+      q: "Queen",
+      r: "Rook",
+      b: "Bishop",
+      n: "Knight",
+    },
     abandon: "Give up",
     abandonTitle: "Give up this puzzle?",
     abandonBody: "It is saved as given up. You can play this step again with another puzzle.",

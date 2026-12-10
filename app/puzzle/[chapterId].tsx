@@ -171,8 +171,7 @@ export default function PuzzleScreen() {
                   <GalleryBoard
                     key={player.assignment?.attempt_id}
                     ref={player.boardRef}
-                    // The starting position only: later positions come through the board's own moves
-                    // (a changed fen prop would reset the board and lose the last-move highlight).
+                    // The starting position only: later positions come through the board's own moves.
                     fen={player.assignment?.start_fen ?? engine.fen}
                     orientation={side === "w" ? "white" : "black"}
                     size={boardSize}
@@ -252,6 +251,8 @@ const styles = StyleSheet.create({
   promptText: { fontFamily: fonts.displayBold, fontSize: 20, color: colors.navy },
   status: { fontSize: 15, fontWeight: "600", minHeight: 20 },
   frame: {
+    // A piece dragged off the board passes over what follows it.
+    zIndex: 1,
     padding: FRAME,
     borderRadius: radius.sm,
     backgroundColor: mapColors.walnut,

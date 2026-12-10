@@ -91,10 +91,8 @@ Aynı dilimde 004 kararları da uygulandı (ayrıntılar 004 spec'inde):
   - süre (ms);
   - `max_streak`: ardışık hatasız hamle.
   Coin ve rating sunucuda hesaplanır, istemci sadece gösterir.
-- FR-005 Tahta `react-native-chessboard` + Skia + Gesture Handler üzerine kurulu (chessvolt-mobile `volt-board.tsx`'ten uyarlandı).
-  - Programatik hamleler `onMove`'u tetiklediği için `autoMoveRef` ile süzülür.
-  - `fen` prop'u sabit tutulur (`start_fen`); değişirse tahta sıfırlanıp vurgu kaybolur.
-- FR-006 Vurgu önceliği: yanlış > doğru > seçili > ipucu (taş) > ipucu (hedef). Son hamle ve şah vurguları kütüphanenin kendi katmanlarındadır.
+- FR-005 Tahta kendi bileşenimizdir, bkz. [007-custom-board](../007-custom-board/spec.md) (önceden `react-native-chessboard` idi). `playMove` ile oynanan hamleler `onMove`'u tetiklemez. `fen` prop'u yalnızca ilk pozisyondur.
+- FR-006 Vurgu önceliği: yanlış > doğru > seçili > ipucu (taş) > ipucu (hedef). Son hamle ve mat vurguları ayrı katmandadır (007).
 - FR-007 Kayıttan sonra `next-puzzle` sorguları silinir, `sectionStates` ve `journey` geçersiz kılınır. Böylece aynı adıma tekrar girilirse yeni atama gelir.
 - FR-008 Bekleyen açılış (`pending-reveal.ts`) bellek içidir: `{sectionId, tileIndex, guessUnlocked}`.
   - Bölüm haritası odaklanınca, kare veride göründüğünde alınır ve animasyon oynar.
@@ -118,6 +116,6 @@ Aynı dilimde 004 kararları da uygulandı (ayrıntılar 004 spec'inde):
    - Varsayılan: uygulama açıkken 10 dakika düşünüp sonra oynanan hamle de reddedilir ve puzzle baştan başlar.
 6. **Pes edince** → *Karar*: farklı puzzle gelmesi kalsın.
 7. **Sesler** → *Karar*: şimdilik ChessVolt seti kalsın.
-8. **Terfi seçicisi** renkleri tema altınına ayarlandı. Tasarım referansı gelince gözden geçirilecek.
+8. **Terfi seçicisi** artık kendi penceremiz (007). Tasarım referansı gelince gözden geçirilecek.
 9. **Tam koleksiyon tutarı**: section başına `full_collection_bonus` sütunu (varsayılan 30) eklendi, `final_bonus` gibi. Sabit bir tutar mı tercih edilir?
 10. **Kayıt öncesi uzun ara + pes et**: 10 dakikadan uzun aradan sonra pes edilirse kayıt `attempt_expired` ile reddedilir ve ekran yine haritaya döner. Attempt sonra `expired` olur, bu yüzden adıma girilince farklı değil *aynı* puzzle gelir. Bu durumda da farklı puzzle mı istenir?
