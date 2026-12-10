@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import { SQUARES } from "chess.js";
 
-import { cellAt, clampCell, dropSquare, isInsideBoard, squareAt, squareToCell } from "@/features/puzzle/board/geometry";
+import { cellAt, clampCell, dropSquare, edgeLabels, isInsideBoard, squareAt, squareToCell } from "@/features/puzzle/board/geometry";
 
 const SIZE = 360; // squares of 45
 
@@ -37,6 +37,13 @@ describe("squareAt", () => {
       const white = squareToCell(square, "white");
       expect(squareToCell(square, "black")).toEqual({ column: 7 - white.column, row: 7 - white.row });
     }
+  });
+});
+
+describe("edgeLabels", () => {
+  it("follows the orientation", () => {
+    expect(edgeLabels("white")).toEqual({ files: [..."abcdefgh"], ranks: [..."87654321"] });
+    expect(edgeLabels("black")).toEqual({ files: [..."hgfedcba"], ranks: [..."12345678"] });
   });
 });
 

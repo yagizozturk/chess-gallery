@@ -1,8 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
+import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, StyleSheet, Switch, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Switch, View } from "react-native";
 
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
@@ -16,6 +17,7 @@ import {
   type LinkProvider,
   type LinkResult,
 } from "@/features/auth/link-identity";
+import { setCoordinatesShown, useCoordinatesShown } from "@/features/settings/coordinates-setting";
 import { setSoundEnabled, useSoundEnabled } from "@/features/settings/sound-setting";
 import { colors, radius, spacing } from "@/theme";
 
@@ -28,6 +30,7 @@ export default function SettingsScreen() {
   const linked = linkedProviders(user?.identities);
   const [appleAvailable, setAppleAvailable] = useState(false);
   const soundOn = useSoundEnabled();
+  const coordinatesShown = useCoordinatesShown();
 
   useEffect(() => {
     void isAppleLinkAvailable().then(setAppleAvailable);
@@ -82,20 +85,46 @@ export default function SettingsScreen() {
 
       <View style={styles.section}>
         <AppText variant="label">{t("settings.soundSection")}</AppText>
-        <View style={styles.switchRow}>
-          <View style={styles.switchText}>
-            <AppText>{t("settings.soundLabel")}</AppText>
-            <AppText variant="caption">{t("settings.soundHint")}</AppText>
-          </View>
-          <Switch
-            value={soundOn}
-            onValueChange={setSoundEnabled}
-            trackColor={{ true: colors.gold, false: colors.surfaceSunken }}
-            accessibilityLabel={t("settings.soundLabel")}
-          />
-        </View>
+        <SwitchRow label={t("settings.soundLabel")} hint={t("settings.soundHint")} value={soundOn} onChange={setSoundEnabled} />
       </View>
+
+      <View style={styles.section}>
+        <AppText variant="label">{t("settings.boardSection")}</AppText>
+        <SwitchRow
+          label={t("settings.coordinatesLabel")}
+          hint={t("settings.coordinatesHint")}
+          value={coordinatesShown}
+          onChange={setCoordinatesShown}
+        />
+      </View>
+
+      <Pressable
+        style={({ pressed }) => [styles.section, styles.linkRow, pressed && styles.pressed]}
+        onPress={() => router.push("/licenses")}
+        accessibilityRole="button"
+        accessibilityLabel={t("licenses.title")}
+      >
+        <AppText style={styles.linkText}>{t("licenses.title")}</AppText>
+        <SymbolView name={{ ios: "chevron.right", android: "chevron_right" }} size={14} tintColor={colors.textMuted} />
+      </Pressable>
     </Screen>
+  );
+}
+
+function SwitchRow({ label, hint, value, onChange }: { label: string; hint: string; value: boolean; onChange: (next: boolean) => void }) {
+  return (
+    <View style={styles.switchRow}>
+      <View style={styles.switchText}>
+        <AppText>{label}</AppText>
+        <AppText variant="caption">{hint}</AppText>
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ true: colors.gold, false: colors.surfaceSunken }}
+        accessibilityLabel={label}
+      />
+    </View>
   );
 }
 
@@ -112,4 +141,7 @@ const styles = StyleSheet.create({
   linkedRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 },
   switchRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   switchText: { flex: 1, gap: 2 },
+  linkRow: { flexDirection: "row", alignItems: "center" },
+  linkText: { flex: 1 },
+  pressed: { backgroundColor: colors.surfaceSunken },
 });

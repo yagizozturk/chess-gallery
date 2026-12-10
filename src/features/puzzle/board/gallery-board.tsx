@@ -13,7 +13,7 @@ import {
   type PromotionPiece,
   trackPieces,
 } from "@/features/puzzle/board/board-rules";
-import { BoardSquares, LegalTargets, SquareTints, type SquareTint } from "@/features/puzzle/board/board-squares";
+import { BoardCoordinates, BoardSquares, LegalTargets, SquareTints, type SquareTint } from "@/features/puzzle/board/board-squares";
 import { dropSquare, type Orientation, squareAt, squareToCell } from "@/features/puzzle/board/geometry";
 import { PieceView, SLIDE_MS } from "@/features/puzzle/board/piece-view";
 import { PromotionPicker } from "@/features/puzzle/board/promotion-picker";
@@ -59,6 +59,8 @@ type GalleryBoardProps = {
   size: number;
   interactive: boolean;
   marks?: BoardMark[];
+  /** Square names on the edge (a–h, 1–8). */
+  coordinates?: boolean;
   onMove?: (move: BoardMove) => void;
 };
 
@@ -78,7 +80,7 @@ const MARK_PRIORITY: (MarkTone | "selected")[] = ["wrong", "correct", "selected"
 const NO_MARKS: BoardMark[] = [];
 
 export const GalleryBoard = forwardRef<GalleryBoardHandle, GalleryBoardProps>(
-  ({ fen, orientation, size, interactive, marks = NO_MARKS, onMove }, ref) => {
+  ({ fen, orientation, size, interactive, marks = NO_MARKS, coordinates = false, onMove }, ref) => {
     const squareSize = size / 8;
     const [view, setView] = useState<BoardView>(() => ({
       fen,
@@ -282,6 +284,7 @@ export const GalleryBoard = forwardRef<GalleryBoardHandle, GalleryBoardProps>(
           <View testID="chess-board" style={{ width: size, height: size }} onTouchStart={handleTouchStart}>
             <BoardSquares />
             <SquareTints tints={tints} squareSize={squareSize} orientation={orientation} />
+            {coordinates ? <BoardCoordinates squareSize={squareSize} orientation={orientation} /> : null}
             <LegalTargets targets={targets} squareSize={squareSize} orientation={orientation} />
             <View style={{ width: size, height: size }} pointerEvents="none">
               {view.pieces.map((piece) => (

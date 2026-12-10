@@ -90,6 +90,15 @@ export const en = {
     soundSection: "Sounds",
     soundLabel: "Board sounds",
     soundHint: "Move, hint and success sounds.",
+    boardSection: "Board",
+    coordinatesLabel: "Square names",
+    coordinatesHint: "a–h and 1–8 on the edge of the board.",
+  },
+  licenses: {
+    title: "Licences",
+    intro: "Chess Gallery is made with the work of these people and projects. Tap one to read its licence.",
+    art: "Artwork and fonts",
+    libraries: "Open-source software",
   },
   map: {
     eyebrow: "Journey",

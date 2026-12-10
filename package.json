@@ -17,6 +17,7 @@
     "dev:device-signing": "tsx scripts/device-signing.ts",
     "db:types:remote": "supabase gen types --lang typescript --schema public --remote > src/lib/database.types.ts",
     "icons:tabs": "tsx scripts/generate-tab-icons.ts",
+    "licenses": "tsx scripts/generate-licenses.ts",
     "test": "jest"
   },
   "devDependencies": {
@@ -27,6 +28,7 @@
     "jest": "^30.5.2",
     "jest-expo": "^58.0.16",
     "supabase": "^3.5.0",
+    "test-renderer": "^1.3.3",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3"
   },

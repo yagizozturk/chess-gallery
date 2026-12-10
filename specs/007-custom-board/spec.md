@@ -21,6 +21,14 @@
 - Piyon son sıraya gelince kendi penceremiz açılır: vezir, kale, fil, at. Otomatik vezir yok.
 - Pencere seçim yapmadan kapatılırsa piyon geri döner ve hamle sayılmaz.
 
+### US4: Kare adları (P2)
+- a–h alt sıranın, 1–8 sol sütunun karelerinin köşesinde görünür. Küçük ve soluktur, taşların altında kalır, tahta çevrilince onlar da çevrilir.
+- Ayarlar → Tahta → Kare adları (AsyncStorage `settings.coordinates-shown`, varsayılan açık).
+
+### US5: Lisanslar (P2)
+- Ayarlar → Lisanslar: önce görseller ve yazı tipleri (Cburnett telif notu ve BSD metni, Cormorant Garamond, Material Symbols), sonra açık kaynak yazılımlar.
+- Satıra dokununca bağlantı ve lisansın tam metni açılır.
+
 ## Gereksinimler
 - FR-001 Kurallar yalnızca chess.js'ten gelir (`board-rules.ts`, saf fonksiyonlar, JS thread'i).
 - FR-002 Worklet'lerde yalnızca konum animasyonu bulunur. Hamle kararı JS'te verilir. Tahtada `scheduleOnRN` tek yerdedir (`use-board-gestures.ts`, `release`) ve her dokunuşta bir kez, parmak kalkınca çağrılır.
@@ -32,6 +40,8 @@
   3. kare başına tek işaret. Öncelik: yanlış (kırmızı) > doğru (yeşil) > seçili > ipucu taşı (mavi) > ipucu hedefi (açık mavi);
   4. yasal hedefler: boş karede nokta, alınacak taşın çevresinde halka.
 - FR-006 Tüm renkler `theme.ts` → `boardColors`'tan gelir.
+- FR-007 Lisans verisi `npm run licenses` ile üretilir (`src/features/licenses/notices.json`). Liste, üretim paketlerinin source map'lerinden ve Expo native modüllerinden çıkar; dolaylı bağımlılıklar dahildir. Eksik bir bağımlılık olursa Jest testi düşer.
+- FR-008 `AppText`, varyantından büyük bir `fontSize` verilince satır yüksekliğini de büyütür. Yoksa iOS rakamların üstünü kesiyordu (sonuç ekranı).
 
 ## Doğrulama
 - Jest: kare hesabı, clamp, çevirme, tahta dışı, terfi, taş takibi (rok, en passant, geri alma).
@@ -41,7 +51,11 @@
   - iki puzzle baştan sona çözüldü (dokunarak ve sürükleyerek, biri terfili).
 - Görüntüler: `screenshots/`.
 
+## Kararlar
+1. **Taş seti** → Cburnett kalıyor (BSD lisansı, tema renkleriyle). ChessVolt'taki Merida (GPL) ve Cardinal (ticari kullanıma kapalı) lisansları yüzünden alınmadı.
+2. **Lisanslar** → Ayarlar → Lisanslar sayfası (US5).
+3. **Kare adları** → kenarda, küçük ve soluk; Ayarlar'dan kapatılabilir, varsayılan açık (US4).
+
 ## Açık Sorular
-1. **Taş seti**: Cburnett çizimleri tema renkleriyle kullanıldı (BSD lisansı). ChessVolt'taki Merida (GPL) ve Cardinal (ticari kullanıma kapalı) lisansları yüzünden alınmadı. Sanat yönüne özel bir set istenir mi?
-2. **Lisans ekranı**: BSD, telif notunun uygulamada gösterilmesini ister. Uygulamada henüz lisans ekranı yok; yayından önce gerekli.
-3. **Kare adları (a–h, 1–8)**: eski tahtada da kapalıydı, eklenmedi. İstenir mi?
+1. **Android native kütüphaneleri** (Glide, OkHttp, Media3…) lisans listesinde yok. İlk Android sürümünden önce eklenmeli.
+2. **Tahta sesleri** ChessVolt'tan geldi; kaynakları ve lisansları belli değil. Yayından önce netleşmeli.

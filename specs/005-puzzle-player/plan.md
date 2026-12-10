@@ -61,7 +61,8 @@ assets/audio/                            move-correct, move-wrong, hint, solved
 - **İpucu**: hamle başına 2 kademe, puzzle başına toplam 2. `hintLevel` her doğru hamlede sıfırlanır, `hintCount` toplam sayıdır ve sınırı belirler.
 - **Expire**: sunucu kuralı tek yerde (`private.attempt_is_idle`). Expire işlemi tembeldir: zamanlanmış iş yok, bir sonraki atamada yapılır. `record_puzzle_move` ve kayıt reddederken yazmaz (exception transaction'ı geri alır). İstemci 10 dk + 5 sn eşiğiyle ön plana dönüşte baştan başlatır; geç gelen "expired" cevabı attempt id'si eşleşmezse yok sayılır.
 - **Tahta `fen` prop'u** `start_fen`'dir; sonraki pozisyonlar tahtanın kendi hamleleriyle gelir. Tahta `key={attempt_id}` ile yeni attempt'te yeniden kurulur.
-- **Kayıt sonrası önbellek**: `next-puzzle` sorguları silinir (aynı attempt tekrar kullanılmasın). `sectionStates` ve `journeyAll` geçersiz kılınır.
+- **Kayıt sonrası önbellek**: `sectionStates` ve `journeyAll` geçersiz kılınır.
+- **Fazladan attempt hatası (düzeltildi)**: `next_puzzle_for_chapter` bir `useQuery` içindeydi ve kayıttan sonra önbellekten siliniyordu. Puzzle ekranı o sırada açık olduğu için TanStack Query sorguyu hemen yeniden çalıştırıyor, RPC de biten adıma yeni bir attempt atıyordu (`started`, `started_at` boş). Sorgu kaldırıldı; `start_puzzle_attempt` atamayı zaten kendisi yapıyor.
 - **Örtü kalkışı**: `pending-reveal` bellek içi tek değişkendir. Bölüm haritası açılış animasyonunu şu üç koşul sağlanınca başlatır:
   - ekran odakta;
   - kare veride var;

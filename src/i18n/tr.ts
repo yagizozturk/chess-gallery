@@ -91,6 +91,15 @@ export const tr: Translation = {
     soundSection: "Sesler",
     soundLabel: "Tahta sesleri",
     soundHint: "Hamle, ipucu ve başarı sesleri.",
+    boardSection: "Tahta",
+    coordinatesLabel: "Kare adları",
+    coordinatesHint: "Tahtanın kenarında a–h ve 1–8.",
+  },
+  licenses: {
+    title: "Lisanslar",
+    intro: "Chess Gallery bu kişilerin ve projelerin emeğiyle yapıldı. Lisansını okumak için birine dokun.",
+    art: "Görseller ve yazı tipleri",
+    libraries: "Açık kaynak yazılımlar",
   },
   map: {
     eyebrow: "Yolculuk",

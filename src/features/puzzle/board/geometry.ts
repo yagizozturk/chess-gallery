@@ -44,6 +44,15 @@ export function squareToCell(square: Square, orientation: Orientation): Cell {
   return orientation === "white" ? { column: file, row: 8 - rank } : { column: 7 - file, row: rank - 1 };
 }
 
+/** Square names for the edge of the board: files left to right, ranks top to bottom. */
+export function edgeLabels(orientation: Orientation): { files: string[]; ranks: string[] } {
+  const cells = [0, 1, 2, 3, 4, 5, 6, 7];
+  return {
+    files: cells.map((column) => cellToSquare({ column, row: 7 }, orientation).charAt(0)),
+    ranks: cells.map((row) => cellToSquare({ column: 0, row }, orientation).charAt(1)),
+  };
+}
+
 /** The square under a point; a point off the board gives the nearest edge square. */
 export function squareAt(x: number, y: number, boardSize: number, orientation: Orientation): Square {
   return cellToSquare(cellAt(x, y, boardSize), orientation);

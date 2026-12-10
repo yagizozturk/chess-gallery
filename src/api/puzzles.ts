@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { unwrap } from "@/api/errors";
 import { queryKeys } from "@/api/keys";
@@ -11,23 +11,17 @@ function single(rows: PuzzleAssignment[] | null): PuzzleAssignment {
   return row;
 }
 
-/** next_puzzle_for_chapter: the chapter's assigned puzzle (assigns one if needed; does not start the clock). */
-export function useNextPuzzle(chapterId: string | null) {
-  return useQuery({
-    queryKey: queryKeys.nextPuzzle(chapterId ?? "none"),
-    enabled: chapterId !== null,
-    staleTime: Infinity,
-    queryFn: async () => single(unwrap(await supabase.rpc("next_puzzle_for_chapter", { p_chapter_id: chapterId! }))),
-  });
-}
-
-/** start_puzzle_attempt: starts the server clock (once) when the puzzle is shown. */
+/**
+ * start_puzzle_attempt: assigns the chapter's puzzle and starts the server clock (once: calling it again
+ * returns the same attempt, so a retry is safe).
+ * It can open an attempt, so it is a mutation, called once per visit. Never wrap an assigning RPC in a
+ * query: any refetch would open an attempt nobody asked for.
+ */
 export function useStartPuzzleAttempt() {
-  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (chapterId: string) =>
       single(unwrap(await supabase.rpc("start_puzzle_attempt", { p_chapter_id: chapterId }))),
-    onSuccess: (assignment, chapterId) => queryClient.setQueryData(queryKeys.nextPuzzle(chapterId), assignment),
+    retry: 1,
   });
 }
 
@@ -56,8 +50,6 @@ export function useSavePuzzleAttempt() {
         }),
       ) as unknown as SaveAttemptResult,
     onSuccess: () => {
-      // A finished attempt: the next visit to the chapter gets a new one.
-      queryClient.removeQueries({ queryKey: ["next-puzzle"] });
       void queryClient.invalidateQueries({ queryKey: queryKeys.sectionStates });
       void queryClient.invalidateQueries({ queryKey: queryKeys.journeyAll });
     },

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
 import { RpcError } from "@/api/errors";
-import { recordPuzzleMove, useNextPuzzle, useSavePuzzleAttempt, useStartPuzzleAttempt } from "@/api/puzzles";
+import { recordPuzzleMove, useSavePuzzleAttempt, useStartPuzzleAttempt } from "@/api/puzzles";
 import type { PuzzleAssignment, SaveAttemptResult } from "@/api/types";
 import type { BoardMark, BoardMove, GalleryBoardHandle } from "@/features/puzzle/board/gallery-board";
 import { useBoardFeedback } from "@/features/puzzle/board/use-board-feedback";
@@ -20,8 +20,8 @@ import {
 } from "@/features/puzzle/engine/puzzle-engine";
 
 // Connects the puzzle engine to the board, the server and the feedback. Flow:
-//   next_puzzle_for_chapter → start_puzzle_attempt (the server clock starts) → a short pause and the
-//   setup move (≤ 1 s in all) → the player's turn → … → save_puzzle_attempt → result.
+//   start_puzzle_attempt (assigns the puzzle, the server clock starts) → a short pause and the setup
+//   move (≤ 1 s in all) → the player's turn → … → save_puzzle_attempt → result.
 // Each player move is reported (record_puzzle_move). After 10 minutes without a move the server expires
 // the attempt; the puzzle then starts over on a new attempt (same puzzle, new clock), when the app comes
 // back to the foreground or when the server refuses a move or the save.
@@ -64,7 +64,6 @@ function hintMarks(state: PuzzleState | null): BoardMark[] {
 }
 
 export function usePuzzlePlayer(chapterId: string | undefined) {
-  const puzzle = useNextPuzzle(chapterId ?? null);
   const start = useStartPuzzleAttempt();
   const save = useSavePuzzleAttempt();
   const feedback = useBoardFeedback();
@@ -127,12 +126,12 @@ export function usePuzzlePlayer(chapterId: string | undefined) {
     [setEngine, start],
   );
 
-  // Start the attempt once the puzzle is known.
+  // One attempt per visit.
   useEffect(() => {
-    if (!chapterId || !puzzle.data || startRequested.current) return;
+    if (!chapterId || startRequested.current) return;
     startRequested.current = true;
     begin(chapterId);
-  }, [begin, chapterId, puzzle.data]);
+  }, [begin, chapterId]);
 
   /** The attempt expired: the same puzzle from the start, on the new attempt the server opens. */
   const restart = useCallback((expiredAttemptId: string | null) => {
@@ -301,7 +300,7 @@ export function usePuzzlePlayer(chapterId: string | undefined) {
     ? "result"
     : save.isPending
       ? "saving"
-      : puzzle.isError || start.isError || setupError
+      : start.isError || setupError
         ? "error"
         : !engine
           ? "loading"
@@ -311,7 +310,7 @@ export function usePuzzlePlayer(chapterId: string | undefined) {
 
   return {
     status,
-    error: puzzle.error ?? start.error ?? setupError ?? save.error,
+    error: start.error ?? setupError ?? save.error,
     assignment,
     engine,
     boardRef,

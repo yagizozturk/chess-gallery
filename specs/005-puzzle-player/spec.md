@@ -14,7 +14,7 @@ Aynı dilimde 004 kararları da uygulandı (ayrıntılar 004 spec'inde):
 ## User Stories
 
 ### US1: Puzzle'ı başlat ve setup hamlesini gör (P1)
-- Aktif adım `next_puzzle_for_chapter` → `start_puzzle_attempt` çağırır.
+- Aktif adım `start_puzzle_attempt` çağırır (puzzle'ı atar ve saati başlatır). Her ziyarette bir kez çağrılır.
 - Tahta `start_fen` ile açılır. 300 ms sonra setup_move kayarak oynanır ve son hamle vurgulanır (from / to altın). Toplam süre ≤ 1 sn.
 - Tahta oyuncunun rengine göre döner. Üstte "Beyaz oynar ve kazanır" / "Siyah oynar ve kazanır" satırı var (puzzle tipine göre metin).
 - **Kabul**: ekran görüntüsü `01-opening-setup-move.png` (siyah, tahta çevrilmiş, c4→c2 vurgulu).
@@ -93,7 +93,8 @@ Aynı dilimde 004 kararları da uygulandı (ayrıntılar 004 spec'inde):
   Coin ve rating sunucuda hesaplanır, istemci sadece gösterir.
 - FR-005 Tahta kendi bileşenimizdir, bkz. [007-custom-board](../007-custom-board/spec.md) (önceden `react-native-chessboard` idi). `playMove` ile oynanan hamleler `onMove`'u tetiklemez. `fen` prop'u yalnızca ilk pozisyondur.
 - FR-006 Vurgu önceliği: yanlış > doğru > seçili > ipucu (taş) > ipucu (hedef). Son hamle ve mat vurguları ayrı katmandadır (007).
-- FR-007 Kayıttan sonra `next-puzzle` sorguları silinir, `sectionStates` ve `journey` geçersiz kılınır. Böylece aynı adıma tekrar girilirse yeni atama gelir.
+- FR-007 Kayıttan sonra `sectionStates` ve `journey` geçersiz kılınır. Çözülen veya pes edilen puzzle geride `started` attempt bırakmaz; yeni attempt ancak oyuncu adıma tekrar girince açılır.
+  - Atama yapan RPC'ler (`start_puzzle_attempt`, `next_puzzle_for_chapter`) sorgu (`useQuery`) olarak çağrılmaz, çünkü her yeniden okuma attempt açabilir. Test: `use-puzzle-player.test.tsx`.
 - FR-008 Bekleyen açılış (`pending-reveal.ts`) bellek içidir: `{sectionId, tileIndex, guessUnlocked}`.
   - Bölüm haritası odaklanınca, kare veride göründüğünde alınır ve animasyon oynar.
   - Uygulama kapanırsa animasyon kaybolur, kare yine açık görünür.

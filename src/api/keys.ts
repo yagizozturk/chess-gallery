@@ -10,5 +10,4 @@ export const queryKeys = {
   /** Prefix of one section's queries (all locales). */
   sectionStateAll: (sectionId: string) => ["section-state", sectionId] as const,
   sectionState: (sectionId: string, locale: Language) => ["section-state", sectionId, locale] as const,
-  nextPuzzle: (chapterId: string) => ["next-puzzle", chapterId] as const,
 };

@@ -10,4 +10,9 @@
 - [x] T008 `npm run typecheck`, `npm test` (63)
 - [x] T009 Simülatörde tahta dışına hızlı sürükleme, yanlış hamle, ipucu, terfi, iki tam çözüm
 - [ ] T010 Gerçek iPhone'da ve Android'de deneme
-- [ ] T011 Lisans ekranı (Cburnett BSD notu), yayından önce
+- [x] T011 Lisanslar sayfası, `scripts/generate-licenses.ts`, `scripts/licenses/`
+- [x] T012 Kare adları ve ayarı
+- [x] T013 Sonuç ekranında kesilen rakamlar (`AppText` satır yüksekliği)
+- [x] T014 Puzzle bitince açılan fazladan attempt (005 FR-007) ve testi
+- [ ] T015 Android native kütüphanelerinin lisansları, ilk Android sürümünden önce
+- [ ] T016 Tahta seslerinin kaynağı ve lisansı, yayından önce

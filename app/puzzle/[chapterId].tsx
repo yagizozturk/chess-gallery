@@ -20,6 +20,7 @@ import { useBoardSize } from "@/features/puzzle/board/use-board-size";
 import { setPendingReveal } from "@/features/puzzle/pending-reveal";
 import { PuzzleResult } from "@/features/puzzle/puzzle-result";
 import { usePuzzlePlayer } from "@/features/puzzle/use-puzzle-player";
+import { useCoordinatesShown } from "@/features/settings/coordinates-setting";
 import { colors, fonts, mapColors, radius, spacing } from "@/theme";
 
 const FRAME = 8;
@@ -35,6 +36,7 @@ export default function PuzzleScreen() {
   const step = Number(n ?? 1);
   const steps = Number(total ?? 1);
   const player = usePuzzlePlayer(chapterId);
+  const coordinates = useCoordinatesShown();
   const boardSize = useBoardSize({ horizontalPadding: spacing.lg + FRAME });
 
   // A wrong move shakes the board.
@@ -177,6 +179,7 @@ export default function PuzzleScreen() {
                     size={boardSize}
                     interactive={player.interactive}
                     marks={player.marks}
+                    coordinates={coordinates}
                     onMove={player.onMove}
                   />
                 </View>

@@ -1,9 +1,9 @@
 import type { Square } from "chess.js";
 import { memo } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import type { LegalTarget } from "@/features/puzzle/board/board-rules";
-import { type Orientation, squareToCell } from "@/features/puzzle/board/geometry";
+import { edgeLabels, type Orientation, squareToCell } from "@/features/puzzle/board/geometry";
 import { boardColors } from "@/theme";
 
 const INDEXES = [0, 1, 2, 3, 4, 5, 6, 7];
@@ -18,6 +18,40 @@ export const BoardSquares = memo(function BoardSquares() {
             <View key={column} style={[styles.square, (row + column) % 2 === 0 ? styles.light : styles.dark]} />
           ))}
         </View>
+      ))}
+    </View>
+  );
+});
+
+/** a–h along the bottom, 1–8 down the left side, small and faint in the corners of the edge squares. */
+export const BoardCoordinates = memo(function BoardCoordinates({ squareSize, orientation }: LayerProps) {
+  const { files, ranks } = edgeLabels(orientation);
+  const size = { fontSize: squareSize * 0.23, lineHeight: squareSize * 0.28 };
+  // The bottom left square is dark, the top left one light.
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {files.map((file, column) => (
+        <Text
+          key={file}
+          allowFontScaling={false}
+          style={[
+            styles.coordinate,
+            size,
+            column % 2 === 0 ? styles.onDark : styles.onLight,
+            { right: (7 - column) * squareSize + 2, bottom: 1 },
+          ]}
+        >
+          {file}
+        </Text>
+      ))}
+      {ranks.map((rank, row) => (
+        <Text
+          key={rank}
+          allowFontScaling={false}
+          style={[styles.coordinate, size, row % 2 === 0 ? styles.onLight : styles.onDark, { left: 2, top: row * squareSize + 1 }]}
+        >
+          {rank}
+        </Text>
       ))}
     </View>
   );
@@ -70,5 +104,8 @@ const styles = StyleSheet.create({
   light: { backgroundColor: boardColors.light },
   dark: { backgroundColor: boardColors.dark },
   center: { alignItems: "center", justifyContent: "center" },
+  coordinate: { position: "absolute", fontWeight: "600" },
+  onLight: { color: boardColors.coordinateOnLight },
+  onDark: { color: boardColors.coordinateOnDark },
   dot: { backgroundColor: boardColors.legalTarget },
 });

@@ -74,6 +74,10 @@ function RootNavigator() {
           name="settings"
           options={{ headerShown: true, title: t("settings.title"), headerBackTitle: t("tabs.profile") }}
         />
+        <Stack.Screen
+          name="licenses"
+          options={{ headerShown: true, title: t("licenses.title"), headerBackTitle: t("settings.title") }}
+        />
         <Stack.Screen name="section/[sectionId]" options={{ animation: "slide_from_right" }} />
         <Stack.Screen
           name="puzzle/[chapterId]"

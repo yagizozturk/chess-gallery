@@ -9,7 +9,7 @@ export type AttemptStatus = PublicSchema["Enums"]["attempt_status"];
 export type PuzzleType = PublicSchema["Enums"]["puzzle_type"];
 export type Profile = Pick<PublicSchema["Tables"]["profiles"]["Row"], "id" | "display_name" | "start_level">;
 
-/** next_puzzle_for_chapter / start_puzzle_attempt row. */
+/** start_puzzle_attempt row. */
 export type PuzzleAssignment = PublicSchema["Functions"]["start_puzzle_attempt"]["Returns"][number];
 
 export type OnboardingResult = {

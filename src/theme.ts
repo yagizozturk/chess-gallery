@@ -52,6 +52,9 @@ export const boardColors = {
   wrong: "rgba(155, 44, 44, 0.55)",
   // Squares the selected piece can move to: a dot, or a ring around a piece it can take.
   legalTarget: "rgba(20, 33, 61, 0.3)",
+  // Square names on the edge: each square's opposite colour, faint.
+  coordinateOnLight: "rgba(140, 100, 55, 0.75)",
+  coordinateOnDark: "rgba(241, 230, 207, 0.75)",
   // Pieces: ivory and ink.
   whitePiece: "#FDFAF3",
   whitePieceLine: "#14213D",
