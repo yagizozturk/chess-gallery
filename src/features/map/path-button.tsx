@@ -24,14 +24,12 @@ type PathButtonProps = Omit<PressableProps, "children" | "style"> & {
   icon: LucideIcon;
   colors: PathButtonColors;
   size: number;
-  /** Fill the icon's shape instead of only its outline. */
-  filledIcon?: boolean;
   /** The band of light across the face. */
   gloss?: boolean;
 };
 
 /** A thick oval button whose face sinks when pressed. */
-export function PathButton({ icon: Icon, colors, size, filledIcon = false, gloss = true, ...props }: PathButtonProps) {
+export function PathButton({ icon: Icon, colors, size, gloss = true, ...props }: PathButtonProps) {
   const pressed = useSharedValue(0);
   const clipId = `path-button-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 
@@ -76,7 +74,7 @@ export function PathButton({ icon: Icon, colors, size, filledIcon = false, gloss
             </G>
           ) : null}
         </Svg>
-        <Icon size={size * 0.4} strokeWidth={3} color={colors.icon} fill={filledIcon ? colors.icon : "none"} />
+        <Icon size={size * 0.4} strokeWidth={3} color={colors.icon} />
       </Animated.View>
     </Pressable>
   );

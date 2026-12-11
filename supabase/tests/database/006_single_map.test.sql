@@ -51,6 +51,9 @@ insert into t select 'a2', pg_temp.sec(2);
 select is((select jsonb_array_length(v -> 'chapters') from t where k = 'a1'), 9, '3x3 section lists 9 steps');
 select is((select v -> 'chapters' -> 0 ->> 'chapter_id' from t where k = 'a1'), pg_temp.ch('ch1_1')::text, 'steps come in order');
 select is((select v -> 'chapters' -> 8 ->> 'is_final' from t where k = 'a1'), 'true', 'the last step is the final');
+select is((select jsonb_agg(c -> 'type' order by (c ->> 'order_index')::int) from t, jsonb_array_elements(v -> 'chapters') c where k = 'a1'),
+          (select jsonb_agg(to_jsonb(c.type) order by c.order_index) from public.chapters c
+           where c.section_id = '00000000-0000-4000-8000-000000000101'), 'every step has its type');
 select is((select v ->> 'next_chapter_id' from t where k = 'a1'), pg_temp.ch('ch1_1')::text, 'the first step is next');
 select is((select v ->> 'can_guess' from t where k = 'a1'), 'false', 'no guess before the first tile');
 select is((select (v ->> 'guesses_left')::int from t where k = 'a1'), 1, 'the starting guess is there');
@@ -59,6 +62,8 @@ select is(pg_temp.shared(1, true), pg_temp.shared(1, false), 'fresh section: sam
 -- Locked section: its steps, and nothing else
 select is((select v ->> 'status' from t where k = 'a2'), 'locked', 'second section is locked');
 select is((select jsonb_array_length(v -> 'chapters') from t where k = 'a2'), 16, 'a locked section still lists its steps');
+select is((select count(*)::int from t, jsonb_array_elements(v -> 'chapters') c where k = 'a2' and c ->> 'type' is not null), 16,
+          'a locked section shows the types of its steps');
 select is((select pg_temp.done(v) from t where k = 'a2'), 0, 'a locked section has no completed step');
 select is((select v -> 'next_chapter_id' from t where k = 'a2'), 'null'::jsonb, 'a locked section has no playable step');
 select is((select v ->> 'can_guess' from t where k = 'a2'), 'false', 'a locked section cannot be guessed');

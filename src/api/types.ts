@@ -35,6 +35,8 @@ export type PaintingInfo = {
 export type SectionChapter = {
   chapter_id: string;
   order_index: number;
+  /** Picks the icon on the map. Says nothing about the puzzle the step gets. */
+  type: PuzzleType;
   is_final: boolean;
   completed: boolean;
 };

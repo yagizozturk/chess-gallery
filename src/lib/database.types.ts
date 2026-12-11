@@ -21,14 +21,14 @@ export type Database = {
                   ]
                 },"chapters": {
                   Row: {
-                    "created_at": string,"id": string,"is_final": boolean,"order_index": number,"section_id": string
+                    "created_at": string,"id": string,"is_final": boolean,"order_index": number,"section_id": string,"type": Database["public"]['Enums']["puzzle_type"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"is_final"?: boolean,"order_index": number,"section_id": string
+                    "created_at"?: string,"id"?: string,"is_final"?: boolean,"order_index": number,"section_id": string,"type"?: Database["public"]['Enums']["puzzle_type"]
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"is_final"?: boolean,"order_index"?: number,"section_id"?: string
+                    "created_at"?: string,"id"?: string,"is_final"?: boolean,"order_index"?: number,"section_id"?: string,"type"?: Database["public"]['Enums']["puzzle_type"]
                   }
                   Relationships: [
                     {

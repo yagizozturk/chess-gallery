@@ -2,6 +2,8 @@
 
 **Feature Branch**: `009-map-buttons` | **Created**: 2026-12-11 | **Status**: Implemented
 
+> Düğmelerin ikonları [010](../010-step-types/spec.md) ile değişti: tik, yıldız ve kilit yerine adımın türü.
+
 ## Özet
 008 haritasının adımları kalın, oval, basınca çöken SVG düğmelere döndü. Adımlar düzgün bir S çizer, S'nin boş kalan yanlarına animasyon veya görsel konabilir. Liste, bant ve tam ekran tablo 008'deki gibi.
 

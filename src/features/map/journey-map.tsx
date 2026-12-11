@@ -257,6 +257,7 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
         >
           <StepNode
             number={chapter.order_index}
+            type={chapter.type}
             state={state}
             isFinal={chapter.is_final}
             theme={theme}

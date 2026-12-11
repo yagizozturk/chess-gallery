@@ -75,8 +75,13 @@ insert into public.sections (id, painting_id, order_index, grid_rows, grid_cols,
   ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000002', 2, 4, 4, false, 100);
 
 -- One chapter per tile; which tile each chapter opens is shuffled per player. The last chapter is final.
-insert into public.chapters (section_id, order_index, is_final)
-select s.id, n, n = s.grid_rows * s.grid_cols
+-- The types are a sample mix, to see every icon on the map.
+insert into public.chapters (section_id, order_index, type, is_final)
+select
+  s.id,
+  n,
+  (case n % 4 when 3 then 'opening' when 0 then 'famous_game' else 'tactic' end)::public.puzzle_type,
+  n = s.grid_rows * s.grid_cols
 from public.sections s
 cross join lateral generate_series(1, s.grid_rows * s.grid_cols) as n
 where s.id in ('00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000102');

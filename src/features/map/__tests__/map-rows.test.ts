@@ -33,6 +33,7 @@ function section(id: string, total: number, done: number, overrides: Partial<Jou
     chapters: Array.from({ length: total }, (_, i) => ({
       chapter_id: `${id}${i + 1}`,
       order_index: i + 1,
+      type: "tactic",
       is_final: i === total - 1,
       completed: i < done,
     })),
