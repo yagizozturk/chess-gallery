@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-// What the section map shows when the player comes back from a solved puzzle: the tile whose cloth
-// lifts, and the "new guess" notice. Set by the result screen's Continue, consumed by the section map.
+// What the map shows when the player comes back from a solved puzzle: the tile whose cloth
+// lifts, and the "new guess" notice. Set by the result screen's Continue, consumed by the map.
 export type PendingReveal = { sectionId: string; tileIndex: number | null; guessUnlocked: boolean };
 
 let pending: PendingReveal | null = null;
@@ -16,9 +16,9 @@ export function setPendingReveal(next: PendingReveal | null) {
   emit();
 }
 
-/** Takes the pending reveal for a section (once). */
-export function takePendingReveal(sectionId: string): PendingReveal | null {
-  if (!pending || pending.sectionId !== sectionId) return null;
+/** Takes the pending reveal (once). */
+export function takePendingReveal(): PendingReveal | null {
+  if (!pending) return null;
   const taken = pending;
   pending = null;
   emit();
@@ -30,6 +30,6 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-export function usePendingReveal(sectionId: string | undefined): PendingReveal | null {
-  return useSyncExternalStore(subscribe, () => (pending && pending.sectionId === sectionId ? pending : null));
+export function usePendingReveal(): PendingReveal | null {
+  return useSyncExternalStore(subscribe, () => pending);
 }

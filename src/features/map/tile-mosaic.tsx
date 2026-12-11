@@ -1,10 +1,8 @@
 import { Image } from "expo-image";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
-  FadeIn,
-  FadeOut,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -36,6 +34,9 @@ type TileMosaicProps = {
 /**
  * The painting as the player has it: opened tiles as images, the rest under cloth. Tiles are row-major
  * (tile 0 top left), cut from the painting exactly like scripts/slice-painting.ts does.
+ *
+ * Covers animate themselves rather than through entering/exiting: those also run when a list drops the
+ * whole mosaic, which left it hanging over the map.
  */
 export function TileMosaic({
   rows,
@@ -51,6 +52,9 @@ export function TileMosaic({
 }: TileMosaicProps) {
   const urls = new Map(tiles.map((tile) => [tile.tile_index, tile.url]));
   const showFull = revealed && !!fullImageUrl;
+  // Revealed while on screen: tiles and covers stay until the full image is there.
+  const [fullReady, setFullReady] = useState(showFull);
+  const uncovered = showFull && fullReady;
 
   const cells = [];
   for (let index = 0; index < rows * cols; index++) {
@@ -61,13 +65,10 @@ export function TileMosaic({
     const cellWidth = Math.round(((c + 1) * width) / cols) - left;
     const cellHeight = Math.round(((r + 1) * height) / rows) - top;
     const url = urls.get(index);
-    const position = { left, top, width: cellWidth, height: cellHeight };
 
-    if (showFull) continue; // the full image covers every cell
-
-    if (url) {
-      cells.push(
-        <Animated.View key={`tile-${index}`} entering={FadeIn.duration(350)} style={[styles.cell, position]}>
+    cells.push(
+      <View key={index} style={[styles.cell, { left, top, width: cellWidth, height: cellHeight }]}>
+        {url && !uncovered ? (
           <Image
             source={{ uri: url, cacheKey: imageCacheKey(url) }}
             style={StyleSheet.absoluteFill}
@@ -75,22 +76,14 @@ export function TileMosaic({
             transition={200}
             onError={onUrlExpired}
           />
-          {index === liftTileIndex ? (
-            <LiftingCover width={cellWidth} height={cellHeight} seed={index} onDone={onLiftDone} />
-          ) : null}
-        </Animated.View>,
-      );
-    } else {
-      cells.push(
-        <Animated.View
-          key={`cover-${index}`}
-          exiting={FadeOut.delay(index * 45).duration(450)}
-          style={[styles.cell, position]}
-        >
-          <ClothCover width={cellWidth} height={cellHeight} seed={index} />
-        </Animated.View>,
-      );
-    }
+        ) : null}
+        {url && index === liftTileIndex ? (
+          <LiftingCover width={cellWidth} height={cellHeight} seed={index} onDone={onLiftDone} />
+        ) : (
+          <Cover width={cellWidth} height={cellHeight} seed={index} on={!url && !uncovered} />
+        )}
+      </View>,
+    );
   }
 
   return (
@@ -101,6 +94,7 @@ export function TileMosaic({
           style={StyleSheet.absoluteFill}
           contentFit="fill"
           transition={400}
+          onLoad={() => setFullReady(true)}
           onError={onUrlExpired}
         />
       ) : null}
@@ -109,18 +103,52 @@ export function TileMosaic({
   );
 }
 
+/** The cloth over a closed tile. Taken off, it fades, each tile a little after the one before. */
+function Cover({ width, height, seed, on }: { width: number; height: number; seed: number; on: boolean }) {
+  const [gone, setGone] = useState(!on);
+  const opacity = useSharedValue(on ? 1 : 0);
+
+  useEffect(() => {
+    if (on) {
+      setGone(false);
+      opacity.value = 1;
+    } else {
+      opacity.value = withDelay(
+        seed * 45,
+        withTiming(0, { duration: 450 }, (finished) => {
+          if (finished) scheduleOnRN(setGone, true);
+        }),
+      );
+    }
+  }, [on, opacity, seed]);
+
+  const animated = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  if (gone) return null;
+  return (
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, animated]}>
+      <ClothCover width={width} height={height} seed={seed} />
+    </Animated.View>
+  );
+}
+
 /** The cloth over a freshly opened tile: it holds a moment, then lifts up and away. */
 function LiftingCover({ width, height, seed, onDone }: { width: number; height: number; seed: number; onDone?: () => void }) {
   const progress = useSharedValue(0);
+  // The latest onDone, without starting the lift over when the parent renders again.
+  const done = useRef(onDone);
+  useEffect(() => {
+    done.current = onDone;
+  }, [onDone]);
 
   useEffect(() => {
+    const finish = () => done.current?.();
     progress.value = withDelay(
       450,
       withTiming(1, { duration: 750, easing: Easing.in(Easing.cubic) }, (finished) => {
-        if (finished && onDone) scheduleOnRN(onDone);
+        if (finished) scheduleOnRN(finish);
       }),
     );
-  }, [onDone, progress]);
+  }, [progress]);
 
   const animated = useAnimatedStyle(() => ({
     opacity: 1 - progress.value,

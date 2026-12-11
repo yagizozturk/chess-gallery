@@ -13,10 +13,7 @@ const FRAME = {
 
 type PaintingFrameProps = { variant: FrameVariant; thickness?: number; children: ReactNode };
 
-/**
- * A picture frame: outer moulding, inner bevel, then the canvas.
- * Placeholder art: replace with a nine-slice frame image per variant; keep the same props.
- */
+/** A picture frame: outer moulding, inner bevel, then the canvas. */
 export function PaintingFrame({ variant, thickness = 10, children }: PaintingFrameProps) {
   const c = FRAME[variant];
   return (

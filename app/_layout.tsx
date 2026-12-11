@@ -78,7 +78,6 @@ function RootNavigator() {
           name="licenses"
           options={{ headerShown: true, title: t("licenses.title"), headerBackTitle: t("settings.title") }}
         />
-        <Stack.Screen name="section/[sectionId]" options={{ animation: "slide_from_right" }} />
         <Stack.Screen
           name="puzzle/[chapterId]"
           // No swipe back: leaving a puzzle goes through "Give up" (saved as abandoned).

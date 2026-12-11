@@ -9,7 +9,7 @@ export const queryClient = new QueryClient({
 });
 
 // React Native has no window focus: treat "app came to the foreground" as focus, so stale queries
-// (profile, section state and its signed tile URLs) refetch when the player returns.
+// (profile, the journey and its signed tile URLs) refetch when the player returns.
 if (Platform.OS !== "web") {
   AppState.addEventListener("change", (state) => focusManager.setFocused(state === "active"));
 }

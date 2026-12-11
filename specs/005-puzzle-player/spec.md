@@ -2,6 +2,8 @@
 
 **Feature Branch**: `005-puzzle-player` | **Created**: 2026-12-09 | **Status**: Implemented
 
+> "Bölüm haritası" artık tek haritadır ([008](../008-single-map/spec.md)); örtü başlık bandındaki resimde kalkar.
+
 ## Özet
 Bölüm haritasındaki aktif adıma dokununca gerçek puzzle ekranı açılır. Tahta, rakibin ilk hamlesini (setup_move) animasyonla oynar ve oyuncu çözümü hamle hamle bulur. Doğru hamleye rakip otomatik cevap verir. Yanlış hamle geri alınır. En fazla iki kademeli ipucu var. Bitince `save_puzzle_attempt` çağrılır ve sonuç ekranı coin dökümünü, rating değişimini ve başarımları gösterir. "Devam" bölüm haritasına döner ve açılan karenin örtüsü kalkar. Bu dilimde 004'ün yer tutucu ekranı ve `__DEV__` "çözüldü / başarısız" düğmeleri kaldırıldı.
 

@@ -26,6 +26,6 @@
 - [ ] T015 Tahmin modalı ve toast'lar gerçek dokunuşla denenmedi (simülatörde dokunma otomasyonu yok); durumlar RPC ile sürüldü
 
 ## Sonraki
-- [ ] Gerçek illüstrasyonlar (`src/features/map/art/`)
+- [x] Gerçek illüstrasyonlar: iptal (006), yerini 008'deki renk temaları aldı
 - [x] Puzzle ekranı (tahta, move sequence) → `specs/005-puzzle-player`
 - [x] Tam koleksiyon, dile göre başlık, sürümlü yollar, yapışkan tablo → 005 dilimiyle

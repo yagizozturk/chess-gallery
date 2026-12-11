@@ -1,6 +1,8 @@
 # Feature Specification: Yolculuk haritası
 
-**Feature Branch**: `004-journey-map` | **Created**: 2026-12-09 | **Status**: Implemented
+**Feature Branch**: `004-journey-map` | **Created**: 2026-12-09 | **Status**: Implemented, ekranları [008](../008-single-map/spec.md) ile değişti
+
+> Ana harita ve bölüm haritası ekranları (US1, US2, FR-007, FR-012) artık yok; yerlerini tek harita aldı. Tahmin akışı (US3), `get_journey`, imzalı URL ve başlık kuralları geçerli.
 
 ## Özet
 İki seviyeli harita. Ana harita (Harita tab'ı) her tablo için bir durak gösterir. Bölüm haritası tek tablonun adımlarını (chapter) ve üstte çerçeveli tabloyu gösterir. Tahmin modalı ve yer tutucu puzzle ekranı da bu dilimde. Veri tek RPC'den gelir: `get_journey()`. Bölüm haritası için `get_section_state` genişletildi.

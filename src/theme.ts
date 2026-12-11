@@ -18,7 +18,7 @@ export const colors = {
   success: "#2F6B3B",
 } as const;
 
-/** Journey map palette: an old parchment floor plan, walnut and gilt frames, velvet covers. */
+/** Journey palette: parchment, walnut and gilt frames, velvet covers. */
 export const mapColors = {
   parchment: "#EFE3C8",
   parchmentShade: "#E2D1AC",
@@ -37,6 +37,20 @@ export const mapColors = {
   velvetDark: "#5A1F26",
   glow: "rgba(232, 207, 138, 0.55)",
 } as const;
+
+/**
+ * One colour theme per section of the map, given out in map order (features/map/section-theme.ts) and
+ * repeated when the sections run out. The only place section colours are defined: to move them to the
+ * database, return these fields with each section instead.
+ */
+export const sectionPalettes = [
+  { name: "terracotta", background: "#F6E7DA", path: "#E9CDB6", accent: "#A5482F", accentDark: "#7A3220" },
+  { name: "cobalt", background: "#E1EAF1", path: "#C3D4E1", accent: "#2F5F8A", accentDark: "#1F4263" },
+  { name: "olive", background: "#E8EDDC", path: "#CDD8B6", accent: "#566B2F", accentDark: "#3B4B1F" },
+  { name: "plum", background: "#EFE3EE", path: "#DBC4D9", accent: "#7A4277", accentDark: "#562C54" },
+  { name: "ochre", background: "#F5EACB", path: "#E5D199", accent: "#8A651A", accentDark: "#634810" },
+  { name: "verdigris", background: "#DCECE9", path: "#B9D6D0", accent: "#27706A", accentDark: "#194D49" },
+] as const;
 
 /** Chess board: walnut and linen squares, gilt for the last move, colour marks for feedback. */
 export const boardColors = {
@@ -85,4 +99,4 @@ export const typography = {
   button: { fontFamily: fonts.body, fontSize: 17, fontWeight: "600" },
 } satisfies Record<string, TextStyle>;
 
-export const theme = { colors, mapColors, boardColors, fonts, spacing, radius, typography };
+export const theme = { colors, mapColors, sectionPalettes, boardColors, fonts, spacing, radius, typography };

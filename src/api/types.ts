@@ -1,5 +1,5 @@
 // Shapes of the jsonb the RPCs return (the generated types only say `Json`).
-// Keep in step with supabase/migrations/*: complete_onboarding, section_state_json, guess_painting,
+// Keep in step with supabase/migrations/*: complete_onboarding, get_journey, guess_painting,
 // save_puzzle_attempt.
 import type { Database } from "@/lib/database.types";
 
@@ -31,31 +31,7 @@ export type PaintingInfo = {
   full_image_url?: string | null;
 };
 
-export type SectionState = {
-  section_id: string;
-  order_index: number;
-  grid_rows: number;
-  grid_cols: number;
-  total_tiles: number;
-  unlocked: boolean;
-  completed: boolean;
-  revealed: boolean;
-  guessed_correctly: boolean;
-  tiles_open: number;
-  /** Tiles the player earned, in the order they opened. */
-  open_tiles: number[];
-  /** Signed URLs (null if signing failed) of the open tiles. */
-  tiles: { tile_index: number; url: string | null }[];
-  urls_expire_at: string;
-  can_guess: boolean;
-  guesses_left: number;
-  tiles_until_next_guess: number;
-  next_chapter_id: string | null;
-  painting: PaintingInfo;
-  /** The section's steps, in order (from get_section_state). */
-  chapters: SectionChapter[];
-};
-
+/** A step of a section: one chapter, one puzzle, one tile. */
 export type SectionChapter = {
   chapter_id: string;
   order_index: number;
@@ -65,7 +41,7 @@ export type SectionChapter = {
 
 export type JourneySectionStatus = "locked" | "active" | "completed";
 
-/** One stop of the main map (get_journey). A locked section has no tiles and no painting name. */
+/** One section of the map (get_journey). A locked section has steps, but no tiles, progress or painting name. */
 export type JourneySection = {
   section_id: string;
   order_index: number;
@@ -76,7 +52,16 @@ export type JourneySection = {
   tiles_open: number;
   guessed_correctly: boolean;
   revealed: boolean;
+  /** Signed URLs (null if signing failed) of the open tiles. */
   tiles: { tile_index: number; url: string | null }[];
+  /** The section's steps, in order. */
+  chapters: SectionChapter[];
+  /** The step the player can play here; null when the section is locked or every step is done. */
+  next_chapter_id: string | null;
+  can_guess: boolean;
+  guesses_left: number;
+  /** null once revealed. */
+  tiles_until_next_guess: number | null;
   painting: Pick<PaintingInfo, "id" | "width" | "height" | "title" | "artist" | "year" | "museum" | "full_image_url">;
 };
 

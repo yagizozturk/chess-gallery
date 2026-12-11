@@ -7,7 +7,10 @@ import type { Journey } from "@/api/types";
 import { currentLanguage } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 
-/** get_journey: every active section for the main map, with signed URLs of the opened tiles. Names in the UI language. */
+/**
+ * get_journey: every active section for the map: steps, guess state, signed URLs of the opened tiles.
+ * Names in the UI language.
+ */
 export function useJourney() {
   const locale = currentLanguage();
   return useQuery({

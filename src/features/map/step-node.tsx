@@ -2,35 +2,36 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { AppText } from "@/components/app-text";
-import { CheckGlyph, KnightToken, LockGlyph, StarGlyph } from "@/features/map/art";
+import { CheckGlyph, FrameGlyph, KnightToken } from "@/features/map/art";
+import type { StepState } from "@/features/map/map-rows";
 import { PulseHalo } from "@/features/map/pulse-halo";
+import type { SectionTheme } from "@/features/map/section-theme";
 import { colors, fonts, mapColors } from "@/theme";
 
-const HALO_SPREAD = 12;
+// The halo of the current step stays inside its row (STEP_HEIGHT): the next row would paint over it.
+const HALO_SPREAD = 8;
 
-export type StepState = "completed" | "active" | "locked";
-
-export const STEP_SIZE = { normal: 58, active: 78, final: 96 } as const;
+const SIZE = { normal: 58, current: 72, final: 92 } as const;
 
 export function stepSize(state: StepState, isFinal: boolean): number {
-  if (isFinal) return STEP_SIZE.final;
-  return state === "active" ? STEP_SIZE.active : STEP_SIZE.normal;
+  if (isFinal) return SIZE.final;
+  return state === "current" ? SIZE.current : SIZE.normal;
 }
 
-type StepNodeProps = { number: number; state: StepState; isFinal: boolean; onPress: () => void };
+type StepNodeProps = { number: number; state: StepState; isFinal: boolean; theme: SectionTheme; onPress: () => void };
 
-/** A step on the section map. The final step is a larger framed "Final Reveal". */
-export function StepNode({ number, state, isFinal, onPress }: StepNodeProps) {
+/** A step on the map. The final step is a larger square with a framed picture on it. */
+export function StepNode({ number, state, isFinal, theme, onPress }: StepNodeProps) {
   const { t } = useTranslation();
   const size = stepSize(state, isFinal);
-  const shape = isFinal ? { borderRadius: 18 } : { borderRadius: size / 2 };
+  const borderRadius = isFinal ? 18 : size / 2;
 
-  const palette =
+  const look =
     state === "completed"
-      ? { fill: mapColors.gilt, ring: mapColors.giltDark }
-      : state === "active"
-        ? { fill: colors.surface, ring: mapColors.walnut }
-        : { fill: mapColors.stoneLight, ring: mapColors.stone };
+      ? { fill: theme.accent, ring: theme.accentDark, glyph: "#FFFFFF" }
+      : state === "locked"
+        ? { fill: mapColors.stoneLight, ring: mapColors.stone, glyph: "#6E675C" }
+        : { fill: colors.surface, ring: theme.accent, glyph: theme.accentDark };
 
   return (
     <View style={styles.wrapper}>
@@ -38,39 +39,42 @@ export function StepNode({ number, state, isFinal, onPress }: StepNodeProps) {
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={isFinal ? t("section.finalReveal") : t("section.step", { n: number })}
-        accessibilityState={{ disabled: state === "locked", selected: state === "active" }}
+        accessibilityState={{ disabled: state === "locked", selected: state === "current" }}
         style={({ pressed }) => [{ width: size, height: size }, pressed && styles.pressed]}
       >
-        {state === "active" ? <PulseHalo radius={isFinal ? 22 + HALO_SPREAD : size / 2 + HALO_SPREAD} style={styles.halo} /> : null}
+        {state === "current" ? (
+          <PulseHalo radius={borderRadius + HALO_SPREAD} color={theme.accent} style={styles.halo} />
+        ) : null}
         <View
           style={[
             styles.node,
-            shape,
-            { backgroundColor: palette.fill, borderColor: palette.ring, borderWidth: state === "active" ? 4 : 3 },
-            isFinal && styles.finalNode,
+            { borderRadius, backgroundColor: look.fill, borderColor: look.ring, borderWidth: isFinal ? 5 : state === "current" ? 4 : 3 },
           ]}
         >
-          {isFinal ? <View style={[styles.finalInner, { borderColor: palette.ring }]} /> : null}
-          {state === "active" ? (
-            <KnightToken size={size * 0.62} />
+          {isFinal ? (
+            <FrameGlyph size={size * 0.56} color={look.glyph} />
+          ) : state === "current" ? (
+            <KnightToken size={size * 0.62} color={theme.accentDark} />
           ) : state === "completed" ? (
-            isFinal ? <StarGlyph size={size * 0.45} color={colors.surface} /> : <CheckGlyph size={size * 0.42} />
-          ) : isFinal ? (
-            <LockGlyph size={size * 0.38} />
+            <CheckGlyph size={size * 0.42} color={look.glyph} />
           ) : (
-            <AppText style={styles.number}>{number}</AppText>
+            <AppText style={[styles.number, { color: look.glyph }]} maxFontSizeMultiplier={1.3}>
+              {number}
+            </AppText>
           )}
         </View>
       </Pressable>
       {isFinal ? (
-        <AppText style={[styles.finalLabel, state === "locked" && styles.mutedLabel]}>{t("section.finalReveal")}</AppText>
+        <AppText style={[styles.finalLabel, { color: theme.accentDark }]} maxFontSizeMultiplier={1.3}>
+          {t("section.finalReveal")}
+        </AppText>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrapper: { alignItems: "center", gap: 6 },
+  wrapper: { alignItems: "center", gap: 10 },
   pressed: { transform: [{ scale: 0.94 }] },
   halo: { margin: -HALO_SPREAD },
   node: {
@@ -82,9 +86,7 @@ const styles = StyleSheet.create({
     shadowRadius: 5,
     shadowOffset: { width: 0, height: 3 },
   },
-  finalNode: { borderWidth: 5 },
-  finalInner: { position: "absolute", top: 7, left: 7, right: 7, bottom: 7, borderWidth: 1.5, borderRadius: 11, opacity: 0.6 },
-  number: { fontFamily: fonts.display, fontSize: 22, color: "#6E675C" },
-  finalLabel: { fontFamily: fonts.displayBold, fontSize: 18, color: mapColors.ink, letterSpacing: 0.5 },
-  mutedLabel: { color: "#8A8378" },
+  // System font: the "1" of Cormorant's old-style figures reads as a letter.
+  number: { fontSize: 20, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  finalLabel: { fontFamily: fonts.displayBold, fontSize: 18, letterSpacing: 0.5 },
 });

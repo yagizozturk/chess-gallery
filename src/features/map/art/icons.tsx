@@ -2,7 +2,7 @@ import Svg, { Circle, Path, Rect } from "react-native-svg";
 
 import { mapColors } from "@/theme";
 
-// Small hand-drawn map glyphs. Placeholder art: swap any of these for illustrated images with the same props.
+// Small hand-drawn map glyphs.
 
 /** The player's piece on the active step. */
 export function KnightToken({ size = 40, color = mapColors.ink, fill = mapColors.giltLight }: { size?: number; color?: string; fill?: string }) {
@@ -32,7 +32,20 @@ export function LockGlyph({ size = 28, color = "#5E574C" }: { size?: number; col
   );
 }
 
-/** Award rosette on a completed painting. */
+/** A framed picture: the final step, where the whole painting opens. */
+export function FrameGlyph({ size = 44, color = "#FFFFFF" }: { size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 48 48">
+      <Path d="M17 9 24 3l7 6" stroke={color} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <Rect x="5" y="10" width="38" height="33" rx="2.5" stroke={color} strokeWidth={3.4} fill="none" />
+      <Rect x="11" y="16" width="26" height="21" stroke={color} strokeWidth={1.4} fill="none" opacity={0.7} />
+      <Circle cx="30" cy="22" r="2.8" fill={color} />
+      <Path d="m12 36 7.5-10 5.5 6.5 3.5-3.5 7.5 7z" fill={color} />
+    </Svg>
+  );
+}
+
+/** Award rosette of a solved puzzle or a guessed painting. */
 export function Rosette({ size = 40 }: { size?: number }) {
   return (
     <Svg width={size} height={size * 1.3} viewBox="0 0 40 52">

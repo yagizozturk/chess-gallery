@@ -4,10 +4,7 @@ import { mapColors } from "@/theme";
 
 type ClothCoverProps = { width: number; height: number; /** Varies the folds per tile. */ seed?: number };
 
-/**
- * Velvet cloth draped over a closed tile.
- * Placeholder art: replace with a cloth texture image; keep the same props.
- */
+/** Velvet cloth draped over a closed tile. */
 export function ClothCover({ width, height, seed = 0 }: ClothCoverProps) {
   const flip = seed % 2 === 0;
   const id = `velvet-${seed}`;

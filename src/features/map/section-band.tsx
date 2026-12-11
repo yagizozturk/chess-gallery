@@ -1,0 +1,173 @@
+import { SymbolView } from "expo-symbols";
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { Pressable, StyleSheet, View } from "react-native";
+
+import type { JourneySection } from "@/api/types";
+import { AppText } from "@/components/app-text";
+import { LockGlyph, PaintingFrame } from "@/features/map/art";
+import { CollectionBadge, isFullCollection } from "@/features/map/collection-badge";
+import { fitPainting } from "@/features/map/layout";
+import { HEADER_HEIGHT } from "@/features/map/map-rows";
+import type { SectionTheme } from "@/features/map/section-theme";
+import { TileMosaic } from "@/features/map/tile-mosaic";
+import { colors, fonts, mapColors, radius, spacing } from "@/theme";
+
+const THUMBNAIL = { maxWidth: 92, maxHeight: 78, frame: 6 };
+// The band's height is fixed (the list places rows by it), so its text may only grow so much.
+const MAX_FONT_SCALE = 1.15;
+
+type SectionBandProps = {
+  section: JourneySection;
+  /** 1-based position on the map ("Section 2"). */
+  number: number;
+  theme: SectionTheme;
+  /** Keep the covers on although the painting is revealed (the guess result is still open). */
+  holdReveal: boolean;
+  liftTileIndex: number | null;
+  onLiftDone: () => void;
+  onGuess: () => void;
+  onOpenPainting: () => void;
+  onUrlExpired: () => void;
+};
+
+/** Sticky band of a section: its number, the painting's name once known, the guess, and the painting so far. */
+export function SectionBand(props: SectionBandProps) {
+  const { section, number, theme, holdReveal, liftTileIndex, onLiftDone, onGuess, onOpenPainting, onUrlExpired } = props;
+  const { t } = useTranslation();
+  const locked = section.status === "locked";
+  const revealed = section.revealed && !holdReveal;
+  const box = fitPainting(section.painting, THUMBNAIL.maxWidth, THUMBNAIL.maxHeight);
+
+  return (
+    // Only the guess and the painting take touches: a drag on the rest of the sticky band scrolls the list.
+    <View style={[styles.band, { backgroundColor: theme.accent, borderBottomColor: theme.accentDark }]} pointerEvents="box-none">
+      <View style={styles.text} pointerEvents="box-none">
+        <View style={styles.names} pointerEvents="none">
+          <View style={styles.eyebrowRow}>
+            <AppText variant="label" style={styles.eyebrow} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+              {t("map.sectionN", { n: number })}
+            </AppText>
+            {isFullCollection(section) ? (
+              <CollectionBadge />
+            ) : locked ? null : (
+              <AppText variant="caption" style={styles.progress} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                {t("map.progress", { open: section.tiles_open, total: section.total_tiles })}
+              </AppText>
+            )}
+          </View>
+          <AppText style={styles.title} numberOfLines={1} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>
+            {(revealed && section.painting.title) || t("map.unknownPainting")}
+          </AppText>
+        </View>
+        <BandStatus section={section} revealed={revealed} onGuess={onGuess} />
+      </View>
+
+      <Pressable
+        onPress={onOpenPainting}
+        accessibilityRole="imagebutton"
+        accessibilityLabel={t("map.enlarge")}
+        hitSlop={8}
+        style={({ pressed }) => pressed && styles.pressed}
+      >
+        <PaintingFrame variant={locked ? "locked" : revealed ? "completed" : "active"} thickness={THUMBNAIL.frame}>
+          <TileMosaic
+            rows={section.grid_rows}
+            cols={section.grid_cols}
+            width={box.width}
+            height={box.height}
+            tiles={section.tiles}
+            fullImageUrl={section.painting.full_image_url}
+            revealed={revealed}
+            onUrlExpired={onUrlExpired}
+            liftTileIndex={liftTileIndex}
+            onLiftDone={onLiftDone}
+          />
+        </PaintingFrame>
+      </Pressable>
+    </View>
+  );
+}
+
+/** Under the name: the guess (or the wait for it), the artist once revealed, or the lock. */
+function BandStatus({ section, revealed, onGuess }: { section: JourneySection; revealed: boolean; onGuess: () => void }) {
+  const { t } = useTranslation();
+
+  if (section.status === "locked") {
+    return <Chip icon={<LockGlyph size={15} />}>{t("map.lockedTitle")}</Chip>;
+  }
+  if (section.revealed) {
+    return (
+      <View pointerEvents="none">
+        <AppText style={styles.artist} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+          {revealed ? section.painting.artist : ""}
+        </AppText>
+      </View>
+    );
+  }
+  if (section.can_guess) {
+    return (
+      <Pressable
+        onPress={onGuess}
+        accessibilityRole="button"
+        hitSlop={8}
+        style={({ pressed }) => [styles.chip, styles.guess, pressed && styles.pressed]}
+      >
+        <SymbolView name={{ ios: "paintpalette.fill", android: "palette" }} size={15} tintColor={colors.navy} />
+        <AppText style={[styles.chipText, styles.guessText]} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+          {t("section.guess")}
+        </AppText>
+      </Pressable>
+    );
+  }
+  return (
+    <Chip>
+      {section.tiles_open === 0
+        ? t("section.guessNeedsTile")
+        : t("section.guessIn", { count: section.tiles_until_next_guess ?? 0 })}
+    </Chip>
+  );
+}
+
+function Chip({ icon, children }: { icon?: ReactNode; children: string }) {
+  return (
+    <View style={[styles.chip, styles.quietChip]} pointerEvents="none">
+      {icon}
+      <AppText style={styles.chipText} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+        {children}
+      </AppText>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  band: {
+    height: HEADER_HEIGHT,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    borderBottomWidth: 2,
+  },
+  text: { flex: 1, gap: 2 },
+  names: { gap: 2 },
+  eyebrowRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 20 },
+  eyebrow: { color: "#FFFFFF" },
+  progress: { color: "#FFFFFF", fontVariant: ["tabular-nums"] },
+  title: { fontFamily: fonts.displayBold, fontSize: 25, lineHeight: 30, color: "#FFFFFF" },
+  artist: { fontFamily: fonts.displayItalic, fontSize: 18, lineHeight: 28, color: "#FFFFFF" },
+  chip: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    height: 30,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+  },
+  quietChip: { backgroundColor: "rgba(0, 0, 0, 0.22)" },
+  guess: { backgroundColor: mapColors.giltLight, borderWidth: 1, borderColor: mapColors.giltDark },
+  chipText: { fontSize: 13, lineHeight: 18, fontWeight: "600", color: "#FFFFFF" },
+  guessText: { color: colors.navy },
+  pressed: { transform: [{ scale: 0.97 }], opacity: 0.9 },
+});

@@ -3,10 +3,7 @@ import Svg, { Circle, Path } from "react-native-svg";
 
 import { mapColors } from "@/theme";
 
-/**
- * Warm parchment floor behind the maps: base colour plus a few faint stains and pen strokes.
- * Placeholder art: replace with an illustrated, tileable image (e.g. <Image source={parchment} contentFit="cover" />).
- */
+/** Warm parchment behind the puzzle: base colour plus a few faint stains and pen strokes. */
 export function ParchmentBackground() {
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: mapColors.parchment }]} pointerEvents="none">

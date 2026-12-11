@@ -1,10 +1,13 @@
 # Chess Gallery
 
-React Native (Expo, TypeScript) satranç puzzle oyunu. Oyuncu puzzle çözdükçe müzelerdeki gerçek bir tablonun ızgaraya bölünmüş kareleri tek tek açılır. Ana ekran Duolingo tarzı bir yolculuk haritası.
+React Native (Expo, TypeScript) satranç puzzle oyunu. Oyuncu puzzle çözdükçe müzelerdeki gerçek bir tablonun ızgaraya bölünmüş kareleri tek tek açılır. Ana ekran Duolingo tarzı, tek ve kesintisiz bir yolculuk haritası.
 
 ## Kavramlar
 - section = bir tablo. Izgara boyutu (grid_rows x grid_cols) section'a göre değişir, is_active ile açılıp kapanır.
 - chapter = haritadaki bir adım = bir kare = bir puzzle. Chapter sayısı = grid_rows*grid_cols. Son chapter is_final ve haritada farklı gösterilir.
+- Harita tek ekrandır (specs/008-single-map): tüm section'lar tek dikey listede, her biri yapışkan bir başlık bandıyla başlar. Ayrı bölüm ekranı, ada veya arka plan görseli yok (006 iptal). Veri tek RPC'den gelir: get_journey.
+- Tablonun adı tahmin edilene veya section bitene kadar "Tablo ?" görünür. Tablo tam ekran görüntüleyicide büyütülür.
+- Section renkleri haritadaki sıraya göre src/theme.ts içindeki sectionPalettes'ten gelir, başka yerde tanımlanmaz.
 - İlerleme sıralıdır, oyuncu tablo seçemez.
 - Puzzle'ların type'ı var (tactic, opening, famous_game) ama hepsi bir move sequence.
 - Rakibin ilk hamlesi (setup_move) ekranda otomatik oynanır, oyuncu son hamleyi görür. Bu yüzden start_fen bu hamleden ÖNCEKİ pozisyondur.

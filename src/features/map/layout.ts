@@ -1,12 +1,7 @@
-// Sizes shared by the map screens.
+type Size = { width: number; height: number };
 
-/** Painting box for a frame of the given width, keeping the painting's aspect (clamped for layout). */
-export function paintingBox(width: number, painting: { width: number; height: number }) {
-  const aspect = Math.min(1.4, Math.max(0.65, painting.height / painting.width));
-  return { width: Math.round(width), height: Math.round(width * aspect) };
-}
-
-/** Frame thickness used by PaintingFrame for a painting of this width. */
-export function frameThickness(width: number): number {
-  return Math.max(8, Math.round(width * 0.045));
+/** The largest box with the painting's proportions that fits in maxWidth × maxHeight. */
+export function fitPainting(painting: Size, maxWidth: number, maxHeight: number): Size {
+  const scale = Math.min(maxWidth / painting.width, maxHeight / painting.height);
+  return { width: Math.round(painting.width * scale), height: Math.round(painting.height * scale) };
 }
