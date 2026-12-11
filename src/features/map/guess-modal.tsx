@@ -21,10 +21,12 @@ type GuessModalProps = {
   visible: boolean;
   /** Called when the modal closes; `result` is the guess outcome if one was made. */
   onClose: (result: GuessResult | null) => void;
+  /** iOS only: the modal has left the screen (another one can open now). */
+  onDismissed?: () => void;
 };
 
 /** Free-text guess of the painting (guess_painting), with the outcome animated in place. */
-export function GuessModal({ sectionId, visible, onClose }: GuessModalProps) {
+export function GuessModal({ sectionId, visible, onClose, onDismissed }: GuessModalProps) {
   const { t } = useTranslation();
   const guess = useGuessPainting();
   const [text, setText] = useState("");
@@ -59,7 +61,7 @@ export function GuessModal({ sectionId, visible, onClose }: GuessModalProps) {
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={() => onClose(result)}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={() => onClose(result)} onDismiss={onDismissed}>
       <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <Pressable style={StyleSheet.absoluteFill} onPress={() => onClose(result)} accessibilityLabel={t("common.close")} />
         <Animated.View style={[styles.card, shakeStyle]}>

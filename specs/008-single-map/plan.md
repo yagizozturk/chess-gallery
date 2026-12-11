@@ -35,6 +35,7 @@ Silinenler: `app/section/[sectionId].tsx`, `journey-stop.tsx`, `winding-path.tsx
 - **Yapışkan bant bizim**: `stickyHeaderIndices` denendi. React Native, sonradan bağlanan başlığı ancak bir sonraki kaydırma olayında yerine koyuyor; uzun sıçramadan sonra bant kayboluyordu. Satır yerleri bilindiği için bant listenin üstünde, UI thread'inde konumlanır. Komşu section'ların bandı da hazır bekler, geçişte render beklenmez.
 - **Yol satır satır**: her satır komşularına giden eğrinin tamamını çizer, kendi alanı keser. Komşu satır aynı eğriyi çizdiği için çizgi ve noktalar kesintisizdir.
 - **Örtüler**: `exiting` animasyonu, liste bandı sökünce de çalışıyor ve resmi ekranda asılı bırakıyordu. Örtü artık kendi opaklığını yönetir.
+- **Tahminden tam ekrana geçiş**: iOS, kapanmakta olan bir modal varken ikincisini açamaz. Tam ekran bu yüzden tahmin modalının `onDismiss`'inde açılır; Android'de bu olay yok, orada hemen açılır.
 - **Bandın yüksekliği sabit** olduğu için içindeki yazı büyütmesi 1.15 ile sınırlıdır.
 
 ## Renkleri veritabanına taşımak

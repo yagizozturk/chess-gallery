@@ -6,7 +6,7 @@ React Native (Expo, TypeScript) satranç puzzle oyunu. Oyuncu puzzle çözdükç
 - section = bir tablo. Izgara boyutu (grid_rows x grid_cols) section'a göre değişir, is_active ile açılıp kapanır.
 - chapter = haritadaki bir adım = bir kare = bir puzzle. Chapter sayısı = grid_rows*grid_cols. Son chapter is_final ve haritada farklı gösterilir.
 - Harita tek ekrandır (specs/008-single-map): tüm section'lar tek dikey listede, her biri yapışkan bir başlık bandıyla başlar. Ayrı bölüm ekranı, ada veya arka plan görseli yok (006 iptal). Veri tek RPC'den gelir: get_journey.
-- Tablonun adı tahmin edilene veya section bitene kadar "Tablo ?" görünür. Tablo tam ekran görüntüleyicide büyütülür.
+- Tablonun adı tahmin edilene veya section bitene kadar "Tablo ?" görünür. Tablo tam ekran görüntüleyicide büyütülür; doğru tahminden ve son adımdan sonra kendiliğinden açılır. Yakınlaştırma yok.
 - Section renkleri haritadaki sıraya göre src/theme.ts içindeki sectionPalettes'ten gelir, başka yerde tanımlanmaz.
 - İlerleme sıralıdır, oyuncu tablo seçemez.
 - Puzzle'ların type'ı var (tactic, opening, famous_game) ama hepsi bir move sequence.

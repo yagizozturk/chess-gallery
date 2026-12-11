@@ -3,7 +3,7 @@ import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type FlatList, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { type FlatList, Platform, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { FadeInDown, FadeOutDown, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
@@ -25,7 +25,7 @@ import {
   type StepRow,
   type StepState,
 } from "@/features/map/map-rows";
-import { PaintingViewer } from "@/features/map/painting-viewer";
+import { PaintingViewer, type Unveiling } from "@/features/map/painting-viewer";
 import { SectionBand } from "@/features/map/section-band";
 import { sectionTheme } from "@/features/map/section-theme";
 import { StepNode, stepSize } from "@/features/map/step-node";
@@ -43,6 +43,8 @@ const FOCUS_AT = 0.48;
 /** A panel opened for a section. The id stays while the panel fades out. */
 type SectionPanel = { sectionId: string | null; open: boolean };
 const CLOSED: SectionPanel = { sectionId: null, open: false };
+/** The viewer, opened by a tap or (unveiling, coins) by the moment the painting is won. */
+type ViewerPanel = SectionPanel & { unveiling: Unveiling | null; coins: number };
 
 type JourneyMapProps = { journey: Journey; onUrlExpired: () => void };
 
@@ -80,7 +82,9 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
   const [topSection, setTopSection] = useState(() => sectionIndexAt(map, scrollY.current));
   const [direction, setDirection] = useState<"up" | "down" | null>(null);
   const [guess, setGuess] = useState<SectionPanel>(CLOSED);
-  const [viewer, setViewer] = useState<SectionPanel>(CLOSED);
+  const [viewer, setViewer] = useState<ViewerPanel>({ ...CLOSED, unveiling: null, coins: 0 });
+  /** The viewer to open once the guess modal is gone. */
+  const [nextViewer, setNextViewer] = useState<ViewerPanel | null>(null);
   const [lift, setLift] = useState<{ sectionId: string; tileIndex: number; guessUnlocked: boolean } | null>(null);
 
   // The glass tab bar floats over the list: what is under it does not count as visible.
@@ -132,6 +136,13 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
     const reveal = takePendingReveal();
     if (!reveal || !section) return;
     const { tileIndex, guessUnlocked } = reveal;
+    // The final step: the whole painting opens full screen, its last cloth lifting there unless the
+    // painting was guessed (and so uncovered) before.
+    if (tileIndex !== null && section.tiles_open >= section.total_tiles) {
+      const unveiling = section.guessed_correctly ? null : { tileIndex };
+      setViewer({ sectionId: section.section_id, open: true, unveiling, coins: 0 });
+      return;
+    }
     if (tileIndex !== null && !section.revealed) setLift({ sectionId: section.section_id, tileIndex, guessUnlocked });
     else if (guessUnlocked) announceGuess();
     const next = rows.find((row) => row.key === section.next_chapter_id);
@@ -144,7 +155,7 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
     if (lift?.guessUnlocked) announceGuess();
   };
 
-  const openPainting = (sectionId: string) => setViewer({ sectionId, open: true });
+  const openPainting = (sectionId: string) => setViewer({ sectionId, open: true, unveiling: null, coins: 0 });
 
   const onStepPress = (section: JourneySection, row: StepRow, state: StepState) => {
     const chapter = section.chapters[row.stepIndex]!;
@@ -169,9 +180,23 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
 
   const onGuessClosed = (result: GuessResult | null) => {
     setGuess((panel) => ({ ...panel, open: false }));
-    if (result?.is_correct && result.coins > 0) {
-      toast.show({ title: t("common.coins", { count: result.coins }), tone: "gold" });
-    }
+    if (!result?.is_correct || !guess.sectionId) return;
+    const next: ViewerPanel = { sectionId: guess.sectionId, open: true, unveiling: "all", coins: result.coins };
+    // iOS cannot present a modal while another one is leaving: onDismissed opens it there.
+    if (Platform.OS === "ios") setNextViewer(next);
+    else setViewer(next);
+  };
+
+  const onGuessDismissed = () => {
+    if (!nextViewer) return;
+    setViewer(nextViewer);
+    setNextViewer(null);
+  };
+
+  const onViewerClosed = () => {
+    setViewer((panel) => ({ ...panel, open: false, coins: 0 }));
+    // Held back until now: a toast would be under the viewer.
+    if (viewer.coins > 0) toast.show({ title: t("common.coins", { count: viewer.coins }), tone: "gold" });
   };
 
   // The top section has two bands, the one in the list and the sticky one over it: only the latter lifts.
@@ -183,7 +208,7 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
         section={section}
         number={index + 1}
         theme={sectionTheme(index)}
-        holdReveal={guess.open && guess.sectionId === id}
+        holdReveal={(guess.open && guess.sectionId === id) || nextViewer?.sectionId === id}
         liftTileIndex={lift?.sectionId === id && sticky === (index === topSection) ? lift.tileIndex : null}
         onLiftDone={onLiftDone}
         onGuess={() => setGuess({ sectionId: id, open: true })}
@@ -289,11 +314,12 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
         </Animated.View>
       ) : null}
 
-      {guess.sectionId ? <GuessModal sectionId={guess.sectionId} visible={guess.open} onClose={onGuessClosed} /> : null}
+      {guess.sectionId ? <GuessModal sectionId={guess.sectionId} visible={guess.open} onClose={onGuessClosed} onDismissed={onGuessDismissed} /> : null}
       <PaintingViewer
         section={sections.find((section) => section.section_id === viewer.sectionId)}
         visible={viewer.open}
-        onClose={() => setViewer((panel) => ({ ...panel, open: false }))}
+        unveiling={viewer.unveiling}
+        onClose={onViewerClosed}
         onUrlExpired={onUrlExpired}
       />
     </View>

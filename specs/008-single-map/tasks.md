@@ -8,5 +8,6 @@
 - [x] T006 Eski ekranlar, navigasyon, `useSectionState` ve kullanılmayan metinler silindi
 - [x] T007 006 iptal; `art/` içindeki "görselle değiştirilecek" notları temizlendi
 - [x] T008 Simülatörde uçtan uca deneme, ekran görüntüleri
+- [x] T011 Doğru tahminden ve Büyük Açılış'tan sonra tam ekran kendiliğinden açılır
 - [ ] T009 Gerçek iPhone'da parmakla kaydırma ve dokunma; Android'de deneme
 - [ ] T010 Migration'ın buluta gönderilmesi (`supabase db push`)

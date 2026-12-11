@@ -31,10 +31,14 @@
 ### US3: Sıradaki adım (P1)
 - Harita sıradaki adım ekranın ortalarındayken açılır.
 - Adım görünmüyorsa altta yön oklu "Sıradaki adım" düğmesi çıkar; dokununca oraya kaydırır.
-- Puzzle'dan dönünce yeni karenin örtüsü banttaki resimde kalkar, ardından varsa "Yeni tahmin hakkın var!" bildirimi gelir. Section'ın sıradaki adımı görünmüyorsa harita oraya kayar.
+- Puzzle'dan dönünce (Büyük Açılış dışında) yeni karenin örtüsü banttaki resimde kalkar, ardından varsa "Yeni tahmin hakkın var!" bildirimi gelir. Section'ın sıradaki adımı görünmüyorsa harita oraya kayar.
 
 ### US4: Tabloyu tam ekran gör (P1)
 - Banttaki resimden ya da çözülmüş Büyük Açılış adımından açılır.
+- İki anda kendiliğinden açılır:
+  - **doğru tahmin**: tahmin penceresi kapanınca tablo örtülü haliyle gelir, kalan örtüler sırayla kalkar;
+  - **Büyük Açılış çözülünce**: son karenin örtüsü tam ekranda kalkar. Tablo daha önce tahmin edildiyse doğrudan açık gelir.
+- Kendiliğinden açıldığında ad, örtüler kalktıktan sonra belirir.
 - Tablo kendi oranında, ekrana sığan en büyük boyda gösterilir. Altında ad, sanatçı, yıl ve müze; ad belli değilse "Tablo ?" ve açık kare sayısı.
 - Herhangi bir yere dokunmak kapatır.
 
@@ -45,14 +49,16 @@
 - FR-004 Section renkleri tek yerdedir: `src/theme.ts` → `sectionPalettes`. Haritadaki sıraya göre atanır, palet bitince başa döner. Her palette bant yazısı ve arka plan yazısı en az 4.5:1 kontrast verir (Jest).
 - FR-005 Sıradaki adım: `focus_section_id` section'ının `next_chapter_id`'si. Tüm section'lar bittiyse yarım kalan ilk section'ınki. O da yoksa düğme gösterilmez.
 - FR-006 Örtüler kendi animasyonunu yönetir; layout animasyonu (`entering` / `exiting`) kullanılmaz.
+- FR-007 Tahmin coin'inin bildirimi, tam ekranın altında kalmasın diye o kapanınca gösterilir.
 
 ## Doğrulama
 - pgTAP 375, Jest 95, typecheck, `supabase db lint`, `supabase db diff` (migration zinciri boş veritabanında kuruluyor, fark yok).
 - iOS simülatörü (iPhone 17 Pro, iOS 26.2, Expo Go), Türkçe, yeni bir misafir oyuncuyla: 9 adım çözüldü, 6. adımdan sonra tablo doğru tahmin edildi, Büyük Açılış tam ekran açıldı. Ayrıca 43 section'lık sahte listeyle uzun sıçramalar.
+- Kendiliğinden açılma üç durumda denendi: tahminsiz final, doğru tahmin, önceden tahmin edilmiş tablonun finali.
 - Düğmeler debugger üzerinden tetiklendi. **Gerçek parmak dokunuşu ve kaydırması denenmedi.**
 - Görüntüler: `screenshots/` (mavi çark Expo Go'nun düğmesidir).
 
-## Açık Sorular (seçilen varsayılanla)
-1. **Büyük an**: eskiden örtü büyük tabloda kalkardı, şimdi banttaki küçük resimde kalkıyor. Doğru tahminden ve Büyük Açılış'tan sonra tam ekran kendiliğinden açılsın mı? Varsayılan: hayır, oyuncu dokunur.
-2. **Yön**: ilk adım üstte, yol aşağı iner. Eski bölüm haritası aşağıdan yukarı çıkıyordu; section başındaki yapışkan bant yukarıdan aşağıyı gerektiriyor.
-3. **Tam ekranda yakınlaştırma** (iki parmakla) yok. İstenirse ayrı iş.
+## Kararlar
+1. **Büyük an** → tam ekran kendiliğinden açılır (US4, FR-007).
+2. **Yakınlaştırma** → tam ekranda iki parmakla yakınlaştırma olmayacak.
+3. **Yön**: ilk adım üstte, yol aşağı iner. Eski bölüm haritası aşağıdan yukarı çıkıyordu; section başındaki yapışkan bant yukarıdan aşağıyı gerektiriyor.
