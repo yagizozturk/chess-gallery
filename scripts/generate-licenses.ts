@@ -33,6 +33,7 @@ const LICENSE_FROM: Record<string, string> = {
   "@react-native/normalize-colors": "node_modules/react-native/LICENSE",
   "@react-native/virtualized-lists": "node_modules/react-native/LICENSE",
   "expo-router": "node_modules/expo/LICENSE",
+  "lottie-react-native": "scripts/licenses/lottie-react-native.txt",
   "standard-navigation": "scripts/licenses/standard-navigation.txt",
 };
 
@@ -70,6 +71,7 @@ const NATIVE = [
   ["hermes", "MIT", "https://github.com/facebook/hermes"],
   ["libavif", "BSD-2-Clause", "https://github.com/AOMediaCodec/libavif"],
   ["libwebp", "BSD-3-Clause", "https://chromium.googlesource.com/webm/libwebp"],
+  ["lottie-ios", "Apache-2.0", "https://github.com/airbnb/lottie-ios"],
   ["SDWebImage", "MIT", "https://github.com/SDWebImage/SDWebImage"],
   ["SDWebImageAVIFCoder", "MIT", "https://github.com/SDWebImage/SDWebImageAVIFCoder"],
   ["SDWebImageSVGCoder", "MIT", "https://github.com/SDWebImage/SDWebImageSVGCoder"],

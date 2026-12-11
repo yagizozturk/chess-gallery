@@ -11,14 +11,18 @@ import { scheduleOnRN } from "react-native-worklets";
 import type { GuessResult, Journey, JourneySection } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { useToast } from "@/components/toast";
+import { sectionDecorations } from "@/features/map/decorations";
 import { GuessModal } from "@/features/map/guess-modal";
 import {
   buildMapRows,
   currentChapterId,
+  FINAL_SIZE,
   HEADER_HEIGHT,
   type MapRow,
   sectionIndexAt,
+  sidePlaces,
   STEP_HEIGHT,
+  STEP_SIZE,
   stepCenterX,
   stepDirection,
   stepState,
@@ -26,15 +30,15 @@ import {
   type StepState,
 } from "@/features/map/map-rows";
 import { PaintingViewer, type Unveiling } from "@/features/map/painting-viewer";
+import { pathButtonHeight } from "@/features/map/path-button";
 import { SectionBand } from "@/features/map/section-band";
 import { sectionTheme } from "@/features/map/section-theme";
-import { StepNode, stepSize } from "@/features/map/step-node";
-import { StepPath } from "@/features/map/step-path";
+import { SideDecoration } from "@/features/map/side-decoration";
+import { StepNode } from "@/features/map/step-node";
 import { StickyBands } from "@/features/map/sticky-bands";
 import { takePendingReveal, usePendingReveal } from "@/features/puzzle/pending-reveal";
 import { colors, radius, spacing } from "@/theme";
 
-const NODE_CENTER = STEP_HEIGHT / 2;
 /** Room for the final step's label under its node. */
 const STEP_WIDTH = 180;
 /** Where on the screen the map puts the step it scrolls to, as a share of the height. */
@@ -119,7 +123,7 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
 
   const scrollToRow = useCallback(
     (row: MapRow) => {
-      const offset = row.offset + NODE_CENTER - visibleHeight * FOCUS_AT;
+      const offset = row.offset + row.centerY - visibleHeight * FOCUS_AT;
       listRef.current?.scrollToOffset({ offset: Math.max(0, offset), animated: true });
     },
     [visibleHeight],
@@ -232,25 +236,25 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
     }
 
     const chapter = section.chapters[row.stepIndex]!;
-    const previous = section.chapters[row.stepIndex - 1];
-    const next = section.chapters[row.stepIndex + 1];
+    const steps = section.chapters.length;
     const state = stepState(chapter, section, currentId);
-    const x = stepCenterX(row.stepIndex, chapter.is_final, width);
+    const decorations = sectionDecorations[section.section_id] ?? [];
     return (
       <View style={{ height: row.height, backgroundColor: theme.background }}>
-        <StepPath
-          width={width}
-          height={row.height}
-          centerY={NODE_CENTER}
-          spacing={STEP_HEIGHT}
-          previousX={previous ? stepCenterX(row.stepIndex - 1, previous.is_final, width) : null}
-          x={x}
-          nextX={next ? stepCenterX(row.stepIndex + 1, next.is_final, width) : null}
-          reached={previous?.completed ?? false}
-          passed={chapter.completed}
-          theme={theme}
-        />
-        <View style={[styles.step, { left: x - STEP_WIDTH / 2, top: NODE_CENTER - stepSize(state, chapter.is_final) / 2 }]}>
+        {sidePlaces(steps, width).map((place, bend) => {
+          const decoration = place.stepIndex === row.stepIndex ? decorations[bend] : null;
+          return decoration ? <SideDecoration key={bend} decoration={decoration} place={place} /> : null;
+        })}
+        <View
+          pointerEvents="box-none"
+          style={[
+            styles.step,
+            {
+              left: stepCenterX(row.stepIndex, steps, width) - STEP_WIDTH / 2,
+              top: row.centerY - pathButtonHeight(chapter.is_final ? FINAL_SIZE : STEP_SIZE) / 2,
+            },
+          ]}
+        >
           <StepNode
             number={chapter.order_index}
             state={state}
@@ -278,6 +282,8 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
           initialScrollIndex={firstRow}
           initialNumToRender={12}
           windowSize={7}
+          // A decoration reaches out of its row: clipped rows (Android's default) would make it pop in.
+          removeClippedSubviews={false}
           showsVerticalScrollIndicator={false}
           style={{ backgroundColor: topTheme.background }}
           ListFooterComponent={

@@ -44,13 +44,19 @@ export const mapColors = {
  * database, return these fields with each section instead.
  */
 export const sectionPalettes = [
-  { name: "terracotta", background: "#F6E7DA", path: "#E9CDB6", accent: "#A5482F", accentDark: "#7A3220" },
-  { name: "cobalt", background: "#E1EAF1", path: "#C3D4E1", accent: "#2F5F8A", accentDark: "#1F4263" },
-  { name: "olive", background: "#E8EDDC", path: "#CDD8B6", accent: "#566B2F", accentDark: "#3B4B1F" },
-  { name: "plum", background: "#EFE3EE", path: "#DBC4D9", accent: "#7A4277", accentDark: "#562C54" },
-  { name: "ochre", background: "#F5EACB", path: "#E5D199", accent: "#8A651A", accentDark: "#634810" },
-  { name: "verdigris", background: "#DCECE9", path: "#B9D6D0", accent: "#27706A", accentDark: "#194D49" },
+  { name: "terracotta", background: "#F6E7DA", accent: "#A5482F", accentDark: "#7A3220" },
+  { name: "cobalt", background: "#E1EAF1", accent: "#2F5F8A", accentDark: "#1F4263" },
+  { name: "olive", background: "#E8EDDC", accent: "#566B2F", accentDark: "#3B4B1F" },
+  { name: "plum", background: "#EFE3EE", accent: "#7A4277", accentDark: "#562C54" },
+  { name: "ochre", background: "#F5EACB", accent: "#8A651A", accentDark: "#634810" },
+  { name: "verdigris", background: "#DCECE9", accent: "#27706A", accentDark: "#194D49" },
 ] as const;
+
+/** Steps of the map that do not take their section's colour: solved ones and locked ones. */
+export const stepColors = {
+  completed: { top: "#EABC53", base: "#B68F35", icon: "#FFFFFF" },
+  locked: { top: "#E6E6E6", base: "#C7C7C7", icon: "#B3B3B3" },
+} as const;
 
 /** Chess board: walnut and linen squares, gilt for the last move, colour marks for feedback. */
 export const boardColors = {
@@ -99,4 +105,4 @@ export const typography = {
   button: { fontFamily: fonts.body, fontSize: 17, fontWeight: "600" },
 } satisfies Record<string, TextStyle>;
 
-export const theme = { colors, mapColors, sectionPalettes, boardColors, fonts, spacing, radius, typography };
+export const theme = { colors, mapColors, sectionPalettes, stepColors, boardColors, fonts, spacing, radius, typography };

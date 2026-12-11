@@ -3,11 +3,9 @@ import { sectionPalettes } from "@/theme";
 export type SectionTheme = {
   /** Behind the section's steps. */
   background: string;
-  /** The route, a shade darker than the background. */
-  path: string;
-  /** Header band and solved steps. Light text on it. */
+  /** Header band and playable steps. Light text on it. */
   accent: string;
-  /** Rings, edges and text on the background. */
+  /** Edges, and text on the background. */
   accentDark: string;
 };
 

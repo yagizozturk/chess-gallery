@@ -5,9 +5,12 @@ import {
   buildMapRows,
   currentChapterId,
   FINAL_HEIGHT,
+  FINAL_SIZE,
   HEADER_HEIGHT,
   sectionIndexAt,
+  sidePlaces,
   STEP_HEIGHT,
+  STEP_SIZE,
   stepCenterX,
   stepDirection,
   stepState,
@@ -130,15 +133,62 @@ describe("scroll position", () => {
   });
 });
 
+/** Sections from 2×2 to 6×6. */
+const stepCounts = [4, 6, 9, 12, 16, 20, 25, 30, 36];
+const widths = [320, 402, 440, 820];
+
 describe("stepCenterX", () => {
-  it("keeps every step on the screen and the final in the middle", () => {
-    for (const width of [320, 402, 440, 820]) {
-      for (let i = 0; i < 40; i++) {
-        const x = stepCenterX(i, false, width);
-        expect(x).toBeGreaterThan(48);
-        expect(x).toBeLessThan(width - 48);
+  it("draws an even S: left, back through the middle, right", () => {
+    const x = Array.from({ length: 9 }, (_, i) => stepCenterX(i, 9, 400) - 200);
+    expect(x[0]).toBeCloseTo(0);
+    expect(x[2]).toBeCloseTo(-64);
+    expect(x[4]).toBeCloseTo(0);
+    expect(x[6]).toBeCloseTo(64);
+    expect(x[1]).toBeCloseTo(x[3]!);
+    expect(x[5]).toBeCloseTo(-x[1]!);
+  });
+
+  it.each(stepCounts)("starts and ends %d steps in the middle, every step on the screen", (steps) => {
+    for (const width of widths) {
+      expect(stepCenterX(0, steps, width)).toBeCloseTo(width / 2);
+      expect(stepCenterX(steps - 1, steps, width)).toBeCloseTo(width / 2);
+      for (let i = 0; i < steps; i++) {
+        const x = stepCenterX(i, steps, width);
+        expect(x - STEP_SIZE / 2).toBeGreaterThan(16);
+        expect(x + STEP_SIZE / 2).toBeLessThan(width - 16);
       }
-      expect(stepCenterX(8, true, width)).toBe(width / 2);
+    }
+  });
+});
+
+describe("sidePlaces", () => {
+  it("gives every bend one place, on alternating sides", () => {
+    expect(sidePlaces(9, 402).map((place) => place.side)).toEqual(["right", "left"]);
+    expect(sidePlaces(16, 402).map((place) => place.side)).toEqual(["right", "left", "right", "left"]);
+  });
+
+  it.each(stepCounts)("keeps places of %d steps clear of the buttons, the edges and the rows below", (steps) => {
+    for (const width of widths) {
+      for (const { size, left, top, stepIndex } of sidePlaces(steps, width)) {
+        const placeTop = stepIndex * STEP_HEIGHT + top;
+        expect(size).toBeGreaterThanOrEqual(120);
+        expect(left).toBeGreaterThan(0);
+        expect(left + size).toBeLessThan(width);
+        expect(placeTop).toBeGreaterThanOrEqual(0);
+        // A later row would paint over anything hanging out of this one.
+        const rowHeight = stepIndex === steps - 1 ? FINAL_HEIGHT : STEP_HEIGHT;
+        expect(top + size).toBeLessThanOrEqual(rowHeight);
+
+        for (let i = 0; i < steps; i++) {
+          const isFinal = i === steps - 1;
+          const half = (isFinal ? FINAL_SIZE : STEP_SIZE) / 2;
+          const x = stepCenterX(i, steps, width);
+          const y = i * STEP_HEIGHT + (isFinal ? 56 : STEP_HEIGHT / 2);
+          const apart =
+            x + half <= left || x - half >= left + size || y + half <= placeTop || y - half >= placeTop + size;
+          expect(apart).toBe(true);
+        }
+      }
     }
   });
 });

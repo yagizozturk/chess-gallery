@@ -2,6 +2,8 @@
 
 **Feature Branch**: `008-single-map` | **Created**: 2026-12-11 | **Status**: Implemented
 
+> Düğmelerin görünümü ve yolun çizimi [009](../009-map-buttons/spec.md) ile değişti.
+
 ## Özet
 İki harita ekranı (yolculuk haritası ve bölüm haritası) tek, kesintisiz, dikey kaydırılan bir haritaya indi. Tüm aktif section'lar sırayla tek listededir. Her section yapışkan bir başlık bandıyla başlar, altında adımları 1'den N'e iner. 004'ün iki ekranının yerini alır; 006 (harita görselleri) iptal edildi.
 
