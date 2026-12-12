@@ -19,6 +19,9 @@ Haritadaki her section'ın her dönemecinin boş tarafına bir süs konabilir: L
 
 ## Doğrulama
 - Jest, typecheck, `supabase test db` (391). Script lokal stack'te denendi (yükleme, değiştirme, eski dosyanın silinmesi, dönemeç sınırı).
+- Migration buluta gönderildi. Bulutta test süsleri yüklendi, public URL'leri 200 döndü, sonra silindi.
+- iOS simülatörü, lokal stack'e bağlı (`screenshots/01-decorations.png`): dönemeç 0'da (sağ) Lottie oynuyor, dönemeç 1'de (sol) PNG.
 
 ## Açık sorular
 1. Gerçek süs dosyaları (kullanıcıdan bekleniyor).
+2. Bulut projesinde anonim girişler kapalı: uygulama yeni oturum açamıyor ("Anonymous sign-ins are disabled"). Bilerek mi kapatıldı?
