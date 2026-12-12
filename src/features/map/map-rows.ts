@@ -3,7 +3,8 @@ import type { Journey, JourneySection, SectionChapter } from "@/api/types";
 // The map as one flat list: for every section a header band, then its steps from 1 down to the final.
 // Every row has a fixed height, so the list can jump straight to any step.
 
-export const HEADER_HEIGHT = 112;
+/** The section band: a raised card with room around it (section-band.tsx). */
+export const HEADER_HEIGHT = 132;
 export const STEP_HEIGHT = 88;
 export const FINAL_HEIGHT = 168;
 

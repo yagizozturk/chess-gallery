@@ -34,6 +34,7 @@ import { pathButtonHeight } from "@/features/map/path-button";
 import { SectionBand } from "@/features/map/section-band";
 import { sectionTheme } from "@/features/map/section-theme";
 import { SideDecoration } from "@/features/map/side-decoration";
+import { StatBar } from "@/features/map/stat-bar";
 import { StepNode } from "@/features/map/step-node";
 import { StickyBands } from "@/features/map/sticky-bands";
 import { takePendingReveal, usePendingReveal } from "@/features/puzzle/pending-reveal";
@@ -271,8 +272,10 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
   const topTheme = sectionTheme(topSection);
 
   return (
-    <View style={[styles.root, { backgroundColor: topTheme.accent, paddingTop: insets.top }]}>
-      {focused ? <StatusBar style="light" /> : null}
+    // The stat bar sits on the colour of the section at the top, so it reads as part of the map.
+    <View style={[styles.root, { backgroundColor: topTheme.background, paddingTop: insets.top }]}>
+      {focused ? <StatusBar style="dark" /> : null}
+      <StatBar coins={journey.player.coins} cleanStreak={journey.player.clean_streak} />
       <View style={styles.list}>
         <Animated.FlatList
           ref={listRef}

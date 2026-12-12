@@ -58,6 +58,13 @@ export const stepColors = {
   locked: { top: "#E6E6E6", base: "#C7C7C7", icon: "#B3B3B3" },
 } as const;
 
+/** The map's stat bar: a gilt coin and a flame for the clean-solve streak, grey while it is 0. */
+export const statColors = {
+  coin: { fill: "#E3B341", edge: "#A97F22", shine: "#F6DC8C", text: "#A97F22" },
+  streak: { fill: "#F08A24", edge: "#C4591A", text: "#D4691C" },
+  idle: { fill: "#D6D1C8", edge: "#B3ADA2", text: "#A39C90" },
+} as const;
+
 /** Chess board: walnut and linen squares, gilt for the last move, colour marks for feedback. */
 export const boardColors = {
   light: "#F1E6CF",
@@ -105,4 +112,4 @@ export const typography = {
   button: { fontFamily: fonts.body, fontSize: 17, fontWeight: "600" },
 } satisfies Record<string, TextStyle>;
 
-export const theme = { colors, mapColors, sectionPalettes, stepColors, boardColors, fonts, spacing, radius, typography };
+export const theme = { colors, mapColors, sectionPalettes, stepColors, statColors, boardColors, fonts, spacing, radius, typography };

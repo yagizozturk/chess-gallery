@@ -71,6 +71,8 @@ export type Journey = {
   sections: JourneySection[];
   focus_section_id: string | null;
   urls_expire_at: string;
+  /** For the map's stat bar: coin balance (the ledger's sum) and the current clean-solve streak. */
+  player: { coins: number; clean_streak: number };
 };
 
 export type GuessResult = {

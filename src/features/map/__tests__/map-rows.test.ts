@@ -47,7 +47,7 @@ function section(id: string, total: number, done: number, overrides: Partial<Jou
 }
 
 function journey(sections: JourneySection[], focus: string): Journey {
-  return { sections, focus_section_id: focus, urls_expire_at: "" };
+  return { sections, focus_section_id: focus, urls_expire_at: "", player: { coins: 0, clean_streak: 0 } };
 }
 
 const twoSections = [section("a", 4, 2), section("b", 9, 0, { status: "locked" })];

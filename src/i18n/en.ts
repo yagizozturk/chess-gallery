@@ -101,6 +101,10 @@ export const en = {
     libraries: "Open-source software",
   },
   map: {
+    statCoins_one: "{{count}} coin",
+    statCoins_other: "{{count}} coins",
+    statStreak_one: "Clean streak: {{count}} solve",
+    statStreak_other: "Clean streak: {{count}} solves",
     sectionN: "Section {{n}}",
     unknownPainting: "Painting ?",
     progress: "{{open}}/{{total}}",

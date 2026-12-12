@@ -102,6 +102,10 @@ export const tr: Translation = {
     libraries: "Açık kaynak yazılımlar",
   },
   map: {
+    statCoins_one: "{{count}} coin",
+    statCoins_other: "{{count}} coin",
+    statStreak_one: "Temiz seri: {{count}} çözüm",
+    statStreak_other: "Temiz seri: {{count}} çözüm",
     sectionN: "Bölüm {{n}}",
     unknownPainting: "Tablo ?",
     progress: "{{open}}/{{total}}",

@@ -13,7 +13,9 @@ import type { SectionTheme } from "@/features/map/section-theme";
 import { TileMosaic } from "@/features/map/tile-mosaic";
 import { colors, fonts, mapColors, radius, spacing } from "@/theme";
 
-const THUMBNAIL = { maxWidth: 92, maxHeight: 78, frame: 6 };
+const THUMBNAIL = { maxWidth: 88, maxHeight: 74, frame: 6 };
+/** The card's darker bottom edge, its "3D" side. */
+const CARD_EDGE = 5;
 // The band's height is fixed (the list places rows by it), so its text may only grow so much.
 const MAX_FONT_SCALE = 1.15;
 
@@ -41,50 +43,53 @@ export function SectionBand(props: SectionBandProps) {
 
   return (
     // Only the guess and the painting take touches: a drag on the rest of the sticky band scrolls the list.
-    <View style={[styles.band, { backgroundColor: theme.accent, borderBottomColor: theme.accentDark }]} pointerEvents="box-none">
-      <View style={styles.text} pointerEvents="box-none">
-        <View style={styles.names} pointerEvents="none">
-          <View style={styles.eyebrowRow}>
-            <AppText variant="label" style={styles.eyebrow} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-              {t("map.sectionN", { n: number })}
-            </AppText>
-            {isFullCollection(section) ? (
-              <CollectionBadge />
-            ) : locked ? null : (
-              <AppText variant="caption" style={styles.progress} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                {t("map.progress", { open: section.tiles_open, total: section.total_tiles })}
+    // A raised card (a darker bottom edge) on the section's background, inset from the screen's sides.
+    <View style={[styles.band, { backgroundColor: theme.background }]} pointerEvents="box-none">
+      <View style={[styles.card, { backgroundColor: theme.accent, borderBottomColor: theme.accentDark }]} pointerEvents="box-none">
+        <View style={styles.text} pointerEvents="box-none">
+          <View style={styles.names} pointerEvents="none">
+            <View style={styles.eyebrowRow}>
+              <AppText variant="label" style={styles.eyebrow} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                {t("map.sectionN", { n: number })}
               </AppText>
-            )}
+              {isFullCollection(section) ? (
+                <CollectionBadge />
+              ) : locked ? null : (
+                <AppText variant="caption" style={styles.progress} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                  {t("map.progress", { open: section.tiles_open, total: section.total_tiles })}
+                </AppText>
+              )}
+            </View>
+            <AppText style={styles.title} numberOfLines={1} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>
+              {(revealed && section.painting.title) || t("map.unknownPainting")}
+            </AppText>
           </View>
-          <AppText style={styles.title} numberOfLines={1} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>
-            {(revealed && section.painting.title) || t("map.unknownPainting")}
-          </AppText>
+          <BandStatus section={section} revealed={revealed} onGuess={onGuess} />
         </View>
-        <BandStatus section={section} revealed={revealed} onGuess={onGuess} />
-      </View>
 
-      <Pressable
-        onPress={onOpenPainting}
-        accessibilityRole="imagebutton"
-        accessibilityLabel={t("map.enlarge")}
-        hitSlop={8}
-        style={({ pressed }) => pressed && styles.pressed}
-      >
-        <PaintingFrame variant={locked ? "locked" : revealed ? "completed" : "active"} thickness={THUMBNAIL.frame}>
-          <TileMosaic
-            rows={section.grid_rows}
-            cols={section.grid_cols}
-            width={box.width}
-            height={box.height}
-            tiles={section.tiles}
-            fullImageUrl={section.painting.full_image_url}
-            revealed={revealed}
-            onUrlExpired={onUrlExpired}
-            liftTileIndex={liftTileIndex}
-            onLiftDone={onLiftDone}
-          />
-        </PaintingFrame>
-      </Pressable>
+        <Pressable
+          onPress={onOpenPainting}
+          accessibilityRole="imagebutton"
+          accessibilityLabel={t("map.enlarge")}
+          hitSlop={8}
+          style={({ pressed }) => pressed && styles.pressed}
+        >
+          <PaintingFrame variant={locked ? "locked" : revealed ? "completed" : "active"} thickness={THUMBNAIL.frame}>
+            <TileMosaic
+              rows={section.grid_rows}
+              cols={section.grid_cols}
+              width={box.width}
+              height={box.height}
+              tiles={section.tiles}
+              fullImageUrl={section.painting.full_image_url}
+              revealed={revealed}
+              onUrlExpired={onUrlExpired}
+              liftTileIndex={liftTileIndex}
+              onLiftDone={onLiftDone}
+            />
+          </PaintingFrame>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -143,17 +148,24 @@ function Chip({ icon, children }: { icon?: ReactNode; children: string }) {
 const styles = StyleSheet.create({
   band: {
     height: HEADER_HEIGHT,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
+  },
+  card: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
-    borderBottomWidth: 2,
+    borderRadius: radius.lg,
+    borderBottomWidth: CARD_EDGE,
   },
   text: { flex: 1, gap: 2 },
   names: { gap: 2 },
   eyebrowRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 20 },
-  eyebrow: { color: "#FFFFFF" },
-  progress: { color: "#FFFFFF", fontVariant: ["tabular-nums"] },
+  eyebrow: { color: "rgba(255, 255, 255, 0.78)" },
+  progress: { color: "rgba(255, 255, 255, 0.78)", fontVariant: ["tabular-nums"] },
   title: { fontFamily: fonts.displayBold, fontSize: 25, lineHeight: 30, color: "#FFFFFF" },
   artist: { fontFamily: fonts.displayItalic, fontSize: 18, lineHeight: 28, color: "#FFFFFF" },
   chip: {
