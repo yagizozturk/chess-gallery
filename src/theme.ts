@@ -90,6 +90,33 @@ export const boardColors = {
   blackPieceDetail: "#EADFC6",
 } as const;
 
+/**
+ * Onboarding: a toy-like look apart from the museum theme. Sunny yellow wall, cream card, flat colour
+ * buttons on a hard drop shadow. The shadow is a dark tint, so it reads on the card and on the wall alike.
+ */
+export const playColors = {
+  wall: "#FFD84A",
+  card: "#FFFCEF",
+  well: "#ECE7D8", // sunken field inside the card
+  ink: "#4A3F55", // text
+  inkSoft: "#7D7287",
+  shadow: "rgba(74, 63, 85, 0.2)",
+  coral: "#F2625A", // titles, ribbon
+  coralDark: "#D8473F",
+  teal: "#1EC5DA", // main buttons, badge
+  lime: "#A8DA2C",
+  purple: "#B07CD6",
+  disabled: "#D6D1C4",
+  onColor: "#FFFFFF",
+} as const;
+
+/** Rounded Google fonts of the onboarding: Lilita One for headings and buttons, Fredoka for text. */
+export const playFonts = {
+  heading: "LilitaOne_400Regular",
+  body: "Fredoka_500Medium",
+  bodyBold: "Fredoka_600SemiBold",
+} as const;
+
 export const fonts = {
   // Cormorant Garamond: museum-label serif for titles. Body text uses the system font.
   display: "CormorantGaramond_600SemiBold",
@@ -112,4 +139,4 @@ export const typography = {
   button: { fontFamily: fonts.body, fontSize: 17, fontWeight: "600" },
 } satisfies Record<string, TextStyle>;
 
-export const theme = { colors, mapColors, sectionPalettes, stepColors, statColors, boardColors, fonts, spacing, radius, typography };
+export const theme = { colors, mapColors, sectionPalettes, stepColors, statColors, boardColors, playColors, fonts, playFonts, spacing, radius, typography };

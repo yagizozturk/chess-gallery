@@ -1,15 +1,18 @@
 import { Redirect, useLocalSearchParams } from "expo-router";
+import { Palette, Shuffle, Sparkles } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from "react-native";
 
-import { AppText } from "@/components/app-text";
-import { Button } from "@/components/button";
-import { Screen } from "@/components/screen";
 import { useCompleteOnboarding } from "@/api/onboarding";
 import { suggestArtistName } from "@/features/onboarding/artist-names";
 import { isStartLevel } from "@/features/onboarding/levels";
-import { colors, radius, spacing, typography } from "@/theme";
+import { Chunky } from "@/features/onboarding/ui/chunky";
+import { PlayButton } from "@/features/onboarding/ui/play-button";
+import { PlayCard } from "@/features/onboarding/ui/play-card";
+import { PlayScreen } from "@/features/onboarding/ui/play-screen";
+import { PlayText } from "@/features/onboarding/ui/play-text";
+import { playColors, playFonts } from "@/theme";
 
 const MAX_NAME_LENGTH = 40;
 
@@ -29,73 +32,105 @@ export default function NameScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <Screen
-        scroll
+      <PlayScreen
         footer={
           <>
             {completeOnboarding.error ? (
-              <AppText variant="caption" style={styles.error}>
+              <PlayText variant="caption" style={styles.error}>
                 {t("onboarding.name.error", { message: completeOnboarding.error.message })}
-              </AppText>
+              </PlayText>
             ) : null}
-            <Button title={t("onboarding.name.submit")} loading={completeOnboarding.isPending} onPress={submit} />
+            <PlayButton
+              title={t("onboarding.name.submit")}
+              icon={<Sparkles size={24} strokeWidth={3} color={playColors.onColor} />}
+              loading={completeOnboarding.isPending}
+              onPress={submit}
+            />
           </>
         }
       >
-        <View style={styles.header}>
-          <AppText variant="label">{t("onboarding.name.step")}</AppText>
-          <AppText variant="title">{t("onboarding.name.title")}</AppText>
-          <AppText variant="caption">{t("onboarding.name.hint")}</AppText>
-        </View>
+        <PlayCard
+          ribbon={t("onboarding.name.step")}
+          badge={<Palette size={44} strokeWidth={2.5} color={playColors.onColor} />}
+        >
+          <View style={styles.header}>
+            <PlayText variant="title" style={styles.title}>
+              {t("onboarding.name.title")}
+            </PlayText>
+            <PlayText variant="caption" style={styles.centered}>
+              {t("onboarding.name.hint")}
+            </PlayText>
+          </View>
 
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          placeholder={suggestion}
-          placeholderTextColor={colors.textMuted}
-          maxLength={MAX_NAME_LENGTH}
-          autoCapitalize="words"
-          autoCorrect={false}
-          returnKeyType="done"
-          onSubmitEditing={submit}
-          style={styles.input}
-          accessibilityLabel={t("onboarding.name.inputLabel")}
-        />
+          <TextInput
+            value={name}
+            onChangeText={setName}
+            placeholder={suggestion}
+            placeholderTextColor="rgba(74, 63, 85, 0.35)"
+            maxLength={MAX_NAME_LENGTH}
+            autoCapitalize="words"
+            autoCorrect={false}
+            returnKeyType="done"
+            onSubmitEditing={submit}
+            style={styles.input}
+            selectionColor={playColors.coral}
+            accessibilityLabel={t("onboarding.name.inputLabel")}
+          />
 
-        <View style={styles.suggestionRow}>
-          <AppText variant="caption">{t("onboarding.name.suggestion")}</AppText>
-          <Pressable onPress={() => setName(suggestion)} accessibilityRole="button">
-            <AppText variant="subtitle">{suggestion}</AppText>
-          </Pressable>
-          <Pressable
-            onPress={() => setSuggestion((previous) => suggestArtistName(previous))}
-            accessibilityRole="button"
-            hitSlop={8}
-          >
-            <AppText variant="caption" style={styles.shuffle}>
-              {t("onboarding.name.shuffle")}
-            </AppText>
-          </Pressable>
-        </View>
-      </Screen>
+          <View style={styles.suggestionRow}>
+            <Chunky
+              color={playColors.lime}
+              depth={5}
+              radius={999}
+              style={styles.fill}
+              faceStyle={styles.pill}
+              onPress={() => setName(suggestion)}
+              accessibilityLabel={`${t("onboarding.name.suggestion")} ${suggestion}`}
+            >
+              <PlayText variant="caption" style={styles.pillLabel}>
+                {t("onboarding.name.suggestion")}
+              </PlayText>
+              <PlayText variant="heading" style={styles.pillName} numberOfLines={1}>
+                {suggestion}
+              </PlayText>
+            </Chunky>
+            <Chunky
+              color={playColors.purple}
+              depth={5}
+              radius={16}
+              faceStyle={styles.shuffle}
+              hitSlop={6}
+              onPress={() => setSuggestion((previous) => suggestArtistName(previous))}
+              accessibilityLabel={t("onboarding.name.shuffle")}
+            >
+              <Shuffle size={24} strokeWidth={3} color={playColors.onColor} />
+            </Chunky>
+          </View>
+        </PlayCard>
+      </PlayScreen>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.background },
-  header: { gap: spacing.sm, marginTop: spacing.md },
+  fill: { flex: 1 },
+  header: { gap: 6 },
+  title: { color: playColors.coral, fontSize: 30, lineHeight: 36 },
+  centered: { textAlign: "center" },
   input: {
-    ...typography.title,
-    fontSize: 26,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderColor: colors.gold,
-    backgroundColor: colors.surface,
+    fontFamily: playFonts.heading,
+    fontSize: 30,
+    color: playColors.ink,
+    textAlign: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 18,
+    borderRadius: 22,
+    backgroundColor: playColors.well,
   },
-  suggestionRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing.sm },
-  shuffle: { color: colors.navy, textDecorationLine: "underline" },
-  error: { color: colors.danger, textAlign: "center" },
+  suggestionRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  pill: { flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: 6, minHeight: 50, paddingHorizontal: 18, paddingTop: 12 },
+  pillLabel: { color: playColors.ink, fontFamily: playFonts.bodyBold },
+  pillName: { color: playColors.ink, flexShrink: 1 },
+  shuffle: { width: 50, height: 50, alignItems: "center", justifyContent: "center" },
+  error: { color: playColors.coralDark, textAlign: "center" },
 });

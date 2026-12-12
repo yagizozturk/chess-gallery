@@ -4,6 +4,8 @@ import {
   CormorantGaramond_700Bold,
   useFonts,
 } from "@expo-google-fonts/cormorant-garamond";
+import { Fredoka_500Medium, Fredoka_600SemiBold } from "@expo-google-fonts/fredoka";
+import { LilitaOne_400Regular } from "@expo-google-fonts/lilita-one";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -28,6 +30,9 @@ export default function RootLayout() {
     CormorantGaramond_500Medium_Italic,
     CormorantGaramond_600SemiBold,
     CormorantGaramond_700Bold,
+    Fredoka_500Medium,
+    Fredoka_600SemiBold,
+    LilitaOne_400Regular,
   });
   if (!fontsLoaded && !fontError) return null;
 
