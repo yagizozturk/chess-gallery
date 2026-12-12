@@ -387,6 +387,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"section_decorations": {
+                  Row: {
+                    "bend": number,"created_at": string,"kind": Database["public"]['Enums']["decoration_kind"],"section_id": string,"storage_path": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bend": number,"created_at"?: string,"kind": Database["public"]['Enums']["decoration_kind"],"section_id": string,"storage_path": string
+                  }
+                  Update: {
+                    "bend"?: number,"created_at"?: string,"kind"?: Database["public"]['Enums']["decoration_kind"],"section_id"?: string,"storage_path"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "section_decorations_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: false
+      referencedRelation: "sections"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sections": {
                   Row: {
                     "created_at": string,"final_bonus": number,"full_collection_bonus": number,"grid_cols": number,"grid_rows": number,"guess_bonus_per_tile": number,"guess_cooldown_tiles": number,"id": string,"is_active": boolean,"order_index": number,"painting_id": string,"tile_version": number
@@ -488,7 +508,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "attempt_status": "started"|"completed"|"failed"|"abandoned"|"expired","currency_reason": "puzzle"|"final_bonus"|"achievement"|"guess_bonus"|"full_collection","puzzle_type": "tactic"|"opening"|"famous_game","start_level": "beginner"|"easy"|"medium"|"hard"|"expert"
+            "attempt_status": "started"|"completed"|"failed"|"abandoned"|"expired","currency_reason": "puzzle"|"final_bonus"|"achievement"|"guess_bonus"|"full_collection","decoration_kind": "lottie"|"image","puzzle_type": "tactic"|"opening"|"famous_game","start_level": "beginner"|"easy"|"medium"|"hard"|"expert"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -604,7 +624,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "attempt_status": ["started", "completed", "failed", "abandoned", "expired"],"currency_reason": ["puzzle", "final_bonus", "achievement", "guess_bonus", "full_collection"],"puzzle_type": ["tactic", "opening", "famous_game"],"start_level": ["beginner", "easy", "medium", "hard", "expert"]
+            "attempt_status": ["started", "completed", "failed", "abandoned", "expired"],"currency_reason": ["puzzle", "final_bonus", "achievement", "guess_bonus", "full_collection"],"decoration_kind": ["lottie", "image"],"puzzle_type": ["tactic", "opening", "famous_game"],"start_level": ["beginner", "easy", "medium", "hard", "expert"]
           }
         }
 } as const

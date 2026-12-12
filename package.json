@@ -14,6 +14,7 @@
     "import:lichess": "tsx scripts/import-lichess.ts",
     "slice:painting": "tsx scripts/slice-painting.ts",
     "seed:images": "tsx scripts/seed-images.ts",
+    "decoration:set": "tsx scripts/set-decoration.ts",
     "dev:device-signing": "tsx scripts/device-signing.ts",
     "db:types:remote": "supabase gen types --lang typescript --schema public --remote > src/lib/database.types.ts",
     "icons:tabs": "tsx scripts/generate-tab-icons.ts",

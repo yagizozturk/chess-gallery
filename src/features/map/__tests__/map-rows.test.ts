@@ -42,6 +42,7 @@ function section(id: string, total: number, done: number, overrides: Partial<Jou
     guesses_left: 1,
     tiles_until_next_guess: 0,
     painting: { id: `p-${id}`, width: 100, height: 100 },
+    decorations: [],
     ...overrides,
   };
 }

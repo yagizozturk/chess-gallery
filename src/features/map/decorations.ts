@@ -1,24 +1,31 @@
-import type { ImageSource } from "expo-image";
-import type { AnimationObject } from "lottie-react-native";
-import type { ComponentType } from "react";
+import type { SectionDecoration } from "@/api/types";
+
+/** The public Storage bucket the decoration files live in (supabase/migrations/*_map_decorations.sql). */
+export const DECORATIONS_BUCKET = "decorations";
 
 /**
- * What can stand beside the route, in a square box:
- *   lottie     a Lottie JSON file: require("@/../assets/map/cat.json"). Loops while the map is open.
- *   image      a still SVG or PNG, or an animated GIF or WebP: require("@/../assets/map/vase.svg").
- *              The CSS and SMIL animations inside an SVG file do not play: use Lottie or a component.
- *   component  anything drawn in code, such as react-native-svg shapes moved by Reanimated.
+ * What can stand beside the route, in a square box, loaded from its public URL:
+ *   lottie  a Lottie JSON file. Loops while the map is open.
+ *   image   a still PNG, or an animated GIF or WebP.
+ * SVG files are not offered: the CSS and SMIL animations inside them do not play in React Native.
  */
-export type MapDecoration =
-  | { type: "lottie"; source: AnimationObject }
-  | { type: "image"; source: ImageSource | number }
-  | { type: "component"; component: ComponentType<{ size: number }> };
+export type MapDecoration = { type: "lottie" | "image"; uri: string };
 
 /**
- * Decorations of each section, by section id, from the top down: one for every bend of the route, in
- * the empty side of it (the first on the right, the next on the left…). A 3×3 section has 2 bends, a
- * 4×4 has 4. null leaves a bend empty.
+ * A section's decorations by bend, from the top down (the first on the right, the next on the left…),
+ * from get_journey. A bend without a row is null, and rows past the section's bends are left out:
+ * a 3×3 section has 2 bends, a 4×4 has 4.
  *
- * Players see them before they guess the painting: nothing here may give it away.
+ * Players see them before they guess the painting: none may give it away.
  */
-export const sectionDecorations: Record<string, (MapDecoration | null)[]> = {};
+export function decorationsByBend(
+  rows: SectionDecoration[] | undefined,
+  bends: number,
+  publicUrl: (path: string) => string,
+): (MapDecoration | null)[] {
+  const byBend: (MapDecoration | null)[] = Array.from({ length: bends }, () => null);
+  for (const row of rows ?? []) {
+    if (row.bend >= 0 && row.bend < bends) byBend[row.bend] = { type: row.kind, uri: publicUrl(row.path) };
+  }
+  return byBend;
+}

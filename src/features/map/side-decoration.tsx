@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { useIsFocused } from "expo-router";
-import LottieView, { type AnimationObject } from "lottie-react-native";
+import LottieView from "lottie-react-native";
 import { useEffect, useRef } from "react";
 import { View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
@@ -19,18 +19,16 @@ export function SideDecoration({ decoration, place }: { decoration: MapDecoratio
       style={{ position: "absolute", left, top, width: size, height: size }}
     >
       {decoration.type === "lottie" ? (
-        <Lottie source={decoration.source} size={size} />
-      ) : decoration.type === "image" ? (
-        <Image source={decoration.source} contentFit="contain" style={{ width: size, height: size }} />
+        <Lottie uri={decoration.uri} size={size} />
       ) : (
-        <decoration.component size={size} />
+        <Image source={{ uri: decoration.uri }} contentFit="contain" cachePolicy="disk" style={{ width: size, height: size }} />
       )}
     </View>
   );
 }
 
 /** Plays while the map is in front, and not at all with Reduce Motion on. */
-function Lottie({ source, size }: { source: AnimationObject; size: number }) {
+function Lottie({ uri, size }: { uri: string; size: number }) {
   const ref = useRef<LottieView>(null);
   const still = useReducedMotion();
   const focused = useIsFocused();
@@ -41,5 +39,5 @@ function Lottie({ source, size }: { source: AnimationObject; size: number }) {
     else ref.current?.pause();
   }, [focused, still]);
 
-  return <LottieView ref={ref} source={source} autoPlay={!still} loop style={{ width: size, height: size }} />;
+  return <LottieView ref={ref} source={{ uri }} autoPlay={!still} loop style={{ width: size, height: size }} />;
 }

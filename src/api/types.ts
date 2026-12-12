@@ -43,6 +43,18 @@ export type SectionChapter = {
 
 export type JourneySectionStatus = "locked" | "active" | "completed";
 
+export type DecorationKind = PublicSchema["Enums"]["decoration_kind"];
+
+/** What stands in the empty side of a bend of the route (section_decorations). */
+export type SectionDecoration = {
+  /** 0 = the first bend from the top. */
+  bend: number;
+  /** lottie: Lottie JSON. image: PNG, WebP or GIF. */
+  kind: DecorationKind;
+  /** Path in the public decorations bucket. */
+  path: string;
+};
+
 /** One section of the map (get_journey). A locked section has steps, but no tiles, progress or painting name. */
 export type JourneySection = {
   section_id: string;
@@ -65,6 +77,8 @@ export type JourneySection = {
   /** null once revealed. */
   tiles_until_next_guess: number | null;
   painting: Pick<PaintingInfo, "id" | "width" | "height" | "title" | "artist" | "year" | "museum" | "full_image_url">;
+  /** By bend; a bend without a row stays empty. */
+  decorations: SectionDecoration[];
 };
 
 export type Journey = {

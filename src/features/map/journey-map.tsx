@@ -11,7 +11,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import type { GuessResult, Journey, JourneySection } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { useToast } from "@/components/toast";
-import { sectionDecorations } from "@/features/map/decorations";
+import { DECORATIONS_BUCKET, decorationsByBend } from "@/features/map/decorations";
 import { GuessModal } from "@/features/map/guess-modal";
 import {
   buildMapRows,
@@ -38,12 +38,16 @@ import { StatBar } from "@/features/map/stat-bar";
 import { StepNode } from "@/features/map/step-node";
 import { StickyBands } from "@/features/map/sticky-bands";
 import { takePendingReveal, usePendingReveal } from "@/features/puzzle/pending-reveal";
+import { supabase } from "@/lib/supabase";
 import { colors, radius, spacing } from "@/theme";
 
 /** Room for the final step's label under its node. */
 const STEP_WIDTH = 180;
 /** Where on the screen the map puts the step it scrolls to, as a share of the height. */
 const FOCUS_AT = 0.48;
+
+/** Public URL of a decoration file: no signing, so devices cache it by path. */
+const decorationUrl = (path: string) => supabase.storage.from(DECORATIONS_BUCKET).getPublicUrl(path).data.publicUrl;
 
 /** A panel opened for a section. The id stays while the panel fades out. */
 type SectionPanel = { sectionId: string | null; open: boolean };
@@ -239,10 +243,11 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
     const chapter = section.chapters[row.stepIndex]!;
     const steps = section.chapters.length;
     const state = stepState(chapter, section, currentId);
-    const decorations = sectionDecorations[section.section_id] ?? [];
+    const places = sidePlaces(steps, width);
+    const decorations = decorationsByBend(section.decorations, places.length, decorationUrl);
     return (
       <View style={{ height: row.height, backgroundColor: theme.background }}>
-        {sidePlaces(steps, width).map((place, bend) => {
+        {places.map((place, bend) => {
           const decoration = place.stepIndex === row.stepIndex ? decorations[bend] : null;
           return decoration ? <SideDecoration key={bend} decoration={decoration} place={place} /> : null;
         })}
