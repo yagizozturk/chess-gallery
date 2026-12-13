@@ -251,7 +251,6 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
               ]}
             >
               <KnightMarker
-                theme={theme}
                 onPress={press}
                 accessibilityLabel={t("section.finalReveal")}
                 accessibilityState={{ selected: state === "current" }}

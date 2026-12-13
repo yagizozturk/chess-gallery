@@ -27,7 +27,7 @@ export function StepNode({ number, type, state, theme, onPress }: StepNodeProps)
   const label = t("section.step", { n: number, type: t(`section.stepTypes.${type}`) });
 
   if (state === "current") {
-    return <KnightMarker theme={theme} onPress={onPress} accessibilityLabel={label} accessibilityState={{ selected: true }} />;
+    return <KnightMarker onPress={onPress} accessibilityLabel={label} accessibilityState={{ selected: true }} />;
   }
 
   const colors: PathButtonColors =

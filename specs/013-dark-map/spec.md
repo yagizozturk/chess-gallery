@@ -25,8 +25,8 @@ Ana harita yeni bir görünüme geçiyor: koyu lacivert, kesintisiz bir arka pla
   - Çözülen adım: sarı yüz, turuncu tik.
   - Oynanabilir adım: section'ın rengi, adım tipinin ikonu (010).
   - Kilitli adım: arka plana yakın, soluk bir renk ve ikon.
-- FR-007 Oyuncunun kaldığı adımda buton yerine section renginde bir pedestal, üstünde beyaz bir at ve yanında sarı parıltı çizgileri durur. Ata basmak o puzzle'ı açar. Kullanıcı at görseli verene kadar at kodla çizilir. Verince onun görseli kullanılır.
-- FR-008 Path butonlarının ve pedestalın rengi section'a göre değişir. Renkler haritadaki sıraya göre `sectionPalettes`'ten gelir ve koyu arka plana göre yeniden seçilir.
+- FR-007 Oyuncunun kaldığı adımda buton yerine bir pedestal, üstünde beyaz bir at ve yanında parıltı çizgileri durur. Ata basmak o puzzle'ı açar. At, pedestalı ve parıltısı kullanıcının görselidir (`assets/map/active-step.png`). Pedestal görselin içinde yeşil olduğu için her section'da yeşildir.
+- FR-008 Path butonlarının rengi section'a göre değişir. Renkler haritadaki sıraya göre `sectionPalettes`'ten gelir ve koyu arka plana göre yeniden seçilir.
 
 ### Final tablo
 - FR-009 Her section'ın final adımı, kullanıcının vereceği "kapalı tablo" görselidir (çerçeve ve kapalı yüz). Tablonun açılmış kareleri görselin içinde gerçek tablodan görünür, kapalı kareler görselde olduğu gibi kalır. Sağ alt köşede mor bir puzzle parçası rozeti durur. Görsel gelene kadar çerçeve kodla çizilir (mockup'taki krem çerçeve), kapalı kareler bugünkü örtüyle kapalıdır.
@@ -81,7 +81,8 @@ GIF kullanılmaz, animasyonlar Lottie olur.
 - Jest (129), typecheck, `supabase test db` (398). `gate:set` lokal stack'te denendi: SVG'yi PNG'ye çevirip yükledi, oranı (0.3496) yazdı, `--remove` ile sildi.
 - iOS simülatörü, Expo Go, lokal stack: `screenshots/01-start.png` (yeni oyuncu, at ilk adımda), `02-progress.png` (7/9: sarı adımlar, sarı yol, at, final tablo ve puzzle parçası), `03-viewer.png` (büyük tablo ekranı, kaide üstünde "LEVEL 1"). Lokal stack'te tablo görselleri yüklü olmadığı için kareler kapalı görünüyor.
 - Sağ üstteki mavi dişli Expo Go'nun kendi butonu, ayarlar butonu onun altında kalıyor.
+- Migration'lar (013 ve `drop_get_section_state`) buluta gönderildi. Kapı (`assets/map/gate_section_1.png`) bulutta ve lokalde section 1'e yüklendi, public URL 200 döndü. `screenshots/04-gate-knight.png`: kullanıcının at görseli ilk adımda, altında kapı.
 
 ## Açık sorular
-1. Kapalı tablo görseli, kapı görseli ve at görseli (kullanıcıdan bekleniyor).
-2. Migration buluta gönderilmedi. Bulutta `gate` alanı gelmediği için kapılar görünmez, harita yine çalışır.
+1. Kapalı tablo görseli (kullanıcıdan bekleniyor).
+2. At görselinin pedestalı yeşil, section renkleri değişince de yeşil kalıyor. Section rengini alması için ya her renk için ayrı bir görsel ya da pedestalsız bir at görseli gerekir (pedestal o zaman kodla çizilir).
