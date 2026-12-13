@@ -47,7 +47,9 @@ Ana harita yeni bir görünüme geçiyor: koyu lacivert, kesintisiz bir arka pla
 - FR-016c Kapısı olmayan section'lar arasında küçük bir boşluk kalır.
 
 ### Dokunulmayanlar
-- FR-017 Tab bar şimdilik olduğu gibi kalır. Sadece renkleri koyu haritaya uydurulabilir.
+- FR-017 Tab bar uygulamanın çizdiği koyu, yuvarlak bir bardır (mockups/03-band-tabbar.png): tam renkli ikonlar (assets/icons/icon-map, -gallery, -leader, -profile) altında adlarıyla, açık sekme daha açık mor bir zemin üstünde. Ekranların altında durur, üstlerine binmez.
+- FR-017a Haritanın üst barında sağda iki beyaz hap: temiz seri (icon-streak), yanında coin (icon-art-pen). Ayarlar Profil'den açılır.
+- FR-017b Bant (mockups/03-band-tabbar.png): section renginde, üstü daha açık, koyu alt kenarlı kart; "BÖLÜM n  açık/toplam", büyük yuvarlak harfli tablo adı, krem durum çipi (yazısı section'ın koyu renginde) ya da sarı tahmin butonu, sağda krem çerçeveli küçük resim, yanında iki sarı ışık çizgisi, arkasında açık bir bulut. Renkler sectionPalettes'ten (accentDark, bandEdge).
 - FR-018 Sıralı ilerleme, kilitli adım uyarıları, tahmin akışı, "adıma dön" butonu ve geri dönünce perde kalkma animasyonu bugünkü gibi çalışır. Perde bandın küçük resminde kalkar, çünkü final tablo o sırada genelde ekranın dışındadır. Bant o anda başka bir section'ı gösteriyorsa perde kalkmaz, kare doğrudan açık görünür.
 
 ## Kullanıcıdan gelecek görseller

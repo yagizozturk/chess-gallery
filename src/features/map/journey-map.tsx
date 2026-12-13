@@ -10,6 +10,7 @@ import { scheduleOnRN } from "react-native-worklets";
 
 import type { GuessResult, Journey, JourneySection } from "@/api/types";
 import { AppText } from "@/components/app-text";
+import { TAB_BAR_HEIGHT } from "@/components/tab-bar";
 import { useToast } from "@/components/toast";
 import { DECORATIONS_BUCKET, decorationsByBend } from "@/features/map/decorations";
 import { FinalPainting, finalPaintingSize } from "@/features/map/final-painting";
@@ -46,10 +47,8 @@ import { darkMapColors, radius, spacing } from "@/theme";
 
 /** Where on the screen the map puts the step it scrolls to, as a share of the visible height. */
 const FOCUS_AT = 0.5;
-/** Under the first section, besides the room the tab bar floats over. */
+/** Under the first section. The tab bar sits below the list, not over it. */
 const LIST_BOTTOM = spacing.xxl;
-/** A guess of the tab bar's height, for the very first scroll position (before the list is measured). */
-const TAB_BAR_GUESS = 84;
 
 /** Public URL of a decoration or gate file: no signing, so devices cache it by path. */
 const decorationUrl = (path: string) => supabase.storage.from(DECORATIONS_BUCKET).getPublicUrl(path).data.publicUrl;
@@ -81,8 +80,9 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
   const currentRow = rows.find((row) => row.key === currentId);
 
   const [viewportHeight, setViewportHeight] = useState(0);
-  // The glass tab bar floats over the list: what is under it does not count as visible.
-  const visibleHeight = viewportHeight > 0 ? viewportHeight - insets.bottom : windowHeight - insets.top - TOP_BAR_HEIGHT - BAND_HEIGHT - TAB_BAR_GUESS;
+  // Before the list is measured (the very first scroll position): the window less the bars around it.
+  const visibleHeight =
+    viewportHeight > 0 ? viewportHeight : windowHeight - insets.top - TOP_BAR_HEIGHT - BAND_HEIGHT - TAB_BAR_HEIGHT - insets.bottom;
 
   // Open on the step to play, near the middle, without a visible scroll. With nothing left to play, on
   // the first step of the section the server points to.
@@ -333,7 +333,7 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
           // make them pop in.
           removeClippedSubviews={false}
           showsVerticalScrollIndicator={false}
-          ListFooterComponent={<View style={{ height: LIST_BOTTOM + insets.bottom }} />}
+          ListFooterComponent={<View style={{ height: LIST_BOTTOM }} />}
           onLayout={(event) => setViewportHeight(event.nativeEvent.layout.height)}
           scrollEventThrottle={16}
           onScroll={scrollHandler}
@@ -345,7 +345,7 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
           entering={FadeInDown.duration(200)}
           exiting={FadeOutDown.duration(160)}
           pointerEvents="box-none"
-          style={[styles.returnHost, { bottom: insets.bottom + spacing.lg }]}
+          style={styles.returnHost}
         >
           <Pressable
             onPress={() => scrollToRow(currentRow)}
@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
   list: { flex: 1, overflow: "hidden" },
   place: { position: "absolute" },
   dot: { position: "absolute", width: PATH_DOT, height: PATH_DOT, borderRadius: PATH_DOT / 2 },
-  returnHost: { position: "absolute", left: 0, right: 0, alignItems: "center" },
+  returnHost: { position: "absolute", left: 0, right: 0, bottom: spacing.lg, alignItems: "center" },
   returnButton: {
     flexDirection: "row",
     alignItems: "center",

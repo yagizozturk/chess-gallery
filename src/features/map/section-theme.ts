@@ -5,6 +5,8 @@ export type SectionTheme = {
   accent: string;
   /** Their sides, and the band at the top. White text on it. */
   accentDark: string;
+  /** The band's darker bottom edge, and the text on its cream chip. */
+  bandEdge: string;
 };
 
 /** Colours of the section at this position on the map (0-based). */

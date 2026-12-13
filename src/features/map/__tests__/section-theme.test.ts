@@ -32,5 +32,6 @@ describe("section themes", () => {
   it.each(sectionPalettes.map((palette) => [palette.name, palette] as const))("%s is readable", (_, palette) => {
     expect(contrast("#FFFFFF", palette.accentDark)).toBeGreaterThanOrEqual(4.5); // band text
     expect(contrast(palette.accent, darkMapColors.background)).toBeGreaterThanOrEqual(3); // steps on the wall
+    expect(contrast(palette.bandEdge, darkMapColors.chip)).toBeGreaterThanOrEqual(4.5); // chip text
   });
 });

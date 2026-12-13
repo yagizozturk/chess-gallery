@@ -18,7 +18,6 @@
     "gate:set": "tsx scripts/set-gate.ts",
     "dev:device-signing": "tsx scripts/device-signing.ts",
     "db:types:remote": "supabase gen types --lang typescript --schema public --remote > src/lib/database.types.ts",
-    "icons:tabs": "tsx scripts/generate-tab-icons.ts",
     "licenses": "tsx scripts/generate-licenses.ts",
     "test": "jest"
   },

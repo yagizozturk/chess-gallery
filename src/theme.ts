@@ -61,6 +61,8 @@ export const darkMapColors = {
   buttonEdge: "#D8D1E8",
   buttonIcon: "#6751BA",
   buttonText: "#2B2547",
+  chip: "#FCEADD", // the band's status chip
+  chipEdge: "#EBCDB6",
   text: "#F3EEF9",
   textMuted: "#9EA3C0",
 } as const;
@@ -68,16 +70,17 @@ export const darkMapColors = {
 /**
  * One colour per section of the map, given out in map order (features/map/section-theme.ts) and repeated
  * when the sections run out. accent: playable steps and the pedestal's top; accentDark: their sides and
- * the band at the top (white text on it). The only place section colours are defined: to move them to
- * the database, return these fields with each section instead.
+ * the band at the top (white text on it); bandEdge: the band's darker bottom edge and the text on its
+ * cream chip. The only place section colours are defined: to move them to the database, return these
+ * fields with each section instead.
  */
 export const sectionPalettes = [
-  { name: "violet", accent: "#8670C8", accentDark: "#473D85" },
-  { name: "teal", accent: "#2EB8A6", accentDark: "#17675E" },
-  { name: "coral", accent: "#F07A5F", accentDark: "#9A3A28" },
-  { name: "azure", accent: "#4C93E6", accentDark: "#22528F" },
-  { name: "rose", accent: "#E06AA3", accentDark: "#8C2E5E" },
-  { name: "lime", accent: "#78BE4E", accentDark: "#3D6D22" },
+  { name: "violet", accent: "#8670C8", accentDark: "#473D85", bandEdge: "#2B2360" },
+  { name: "teal", accent: "#2EB8A6", accentDark: "#17675E", bandEdge: "#0C423C" },
+  { name: "coral", accent: "#F07A5F", accentDark: "#9A3A28", bandEdge: "#662418" },
+  { name: "azure", accent: "#4C93E6", accentDark: "#22528F", bandEdge: "#143561" },
+  { name: "rose", accent: "#E06AA3", accentDark: "#8C2E5E", bandEdge: "#5E1A3D" },
+  { name: "lime", accent: "#78BE4E", accentDark: "#3D6D22", bandEdge: "#264714" },
 ] as const;
 
 /** Steps of the map that do not take their section's colour: solved ones (a gold coin) and locked ones. */
@@ -86,11 +89,13 @@ export const stepColors = {
   locked: { top: "#2A2F45", base: "#1E2233", icon: "#4B5170" },
 } as const;
 
-/** The map's stat bar: a gilt coin and a flame for the clean-solve streak, grey while it is 0. */
-export const statColors = {
-  coin: { fill: "#E3B341", edge: "#A97F22", shine: "#F6DC8C", text: "#A97F22" },
-  streak: { fill: "#F08A24", edge: "#C4591A", text: "#D4691C" },
-  idle: { fill: "#D6D1C8", edge: "#B3ADA2", text: "#A39C90" },
+/** The tab bar: a dark rounded bar on the map's wall, the open tab on a lighter purple. */
+export const tabBarColors = {
+  wall: "#131925", // darkMapColors.background
+  bar: "#212543",
+  border: "#34365E",
+  selected: "#524C8F",
+  label: "#FFFFFF",
 } as const;
 
 /** Chess board: walnut and linen squares, gilt for the last move, colour marks for feedback. */
@@ -167,4 +172,4 @@ export const typography = {
   button: { fontFamily: fonts.body, fontSize: 17, fontWeight: "600" },
 } satisfies Record<string, TextStyle>;
 
-export const theme = { colors, mapColors, darkMapColors, sectionPalettes, stepColors, statColors, boardColors, playColors, fonts, playFonts, spacing, radius, typography };
+export const theme = { colors, mapColors, darkMapColors, sectionPalettes, stepColors, tabBarColors, boardColors, playColors, fonts, playFonts, spacing, radius, typography };
