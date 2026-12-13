@@ -10,6 +10,8 @@ type ChunkyProps = Omit<PressableProps, "children" | "style"> & {
   color: string;
   /** How far the face stands above its shadow. */
   depth?: number;
+  /** The shadow under the face: a dark tint by default. */
+  edgeColor?: string;
   radius?: number;
   /** Layout of the face (padding, height, row…). */
   faceStyle?: ViewStyle;
@@ -18,9 +20,9 @@ type ChunkyProps = Omit<PressableProps, "children" | "style"> & {
 
 /**
  * A flat colour face on a hard drop shadow; under a finger it sinks onto the shadow. The base of every
- * button on the onboarding screens.
+ * button on the onboarding screens, and of the puzzle screen's buttons.
  */
-export function Chunky({ children, color, depth = 6, radius = 18, faceStyle, style, disabled, ...props }: ChunkyProps) {
+export function Chunky({ children, color, depth = 6, edgeColor = playColors.shadow, radius = 18, faceStyle, style, disabled, ...props }: ChunkyProps) {
   const pressed = useSharedValue(0);
   const face = useAnimatedStyle(() => ({ transform: [{ translateY: pressed.value * depth * 0.75 }] }));
 
@@ -40,12 +42,12 @@ export function Chunky({ children, color, depth = 6, radius = 18, faceStyle, sty
       }}
       style={[{ paddingBottom: depth }, style]}
     >
-      <View style={[styles.shadow, { top: depth, borderRadius: radius }]} />
+      <View style={[styles.shadow, { top: depth, borderRadius: radius, backgroundColor: edgeColor }]} />
       <Animated.View style={[{ backgroundColor: color, borderRadius: radius }, faceStyle, face]}>{children}</Animated.View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  shadow: { ...StyleSheet.absoluteFill, backgroundColor: playColors.shadow },
+  shadow: { ...StyleSheet.absoluteFill },
 });

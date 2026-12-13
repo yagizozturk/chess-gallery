@@ -98,29 +98,56 @@ export const tabBarColors = {
   label: "#FFFFFF",
 } as const;
 
-/** Chess board: walnut and linen squares, gilt for the last move, colour marks for feedback. */
+/**
+ * Chess board (specs/014-puzzle-screen): lavender and violet squares in a violet frame, the same on every
+ * section. Gold for the last move, teal for hints, colour marks for feedback.
+ */
 export const boardColors = {
-  light: "#F1E6CF",
-  dark: "#B0895A",
-  lastMove: "rgba(201, 162, 75, 0.55)",
-  check: "#C0504D",
-  selected: "rgba(20, 33, 61, 0.22)",
-  // Hints in blue, so they never read as the gilt last-move highlight.
-  hint: "rgba(64, 108, 168, 0.6)",
-  hintTarget: "rgba(64, 108, 168, 0.38)",
-  correct: "rgba(47, 107, 59, 0.5)",
-  wrong: "rgba(155, 44, 44, 0.55)",
+  light: "#B9A8F0",
+  dark: "#7D63D8",
+  lastMove: "rgba(255, 222, 110, 0.78)",
+  check: "#E0525A",
+  selected: "rgba(20, 22, 46, 0.28)",
+  // Hints in teal, so they never read as the gold last-move highlight.
+  hint: "rgba(30, 197, 170, 0.7)",
+  hintTarget: "rgba(30, 197, 170, 0.45)",
+  correct: "rgba(64, 190, 110, 0.6)",
+  wrong: "rgba(224, 82, 90, 0.65)",
   // Squares the selected piece can move to: a dot, or a ring around a piece it can take.
-  legalTarget: "rgba(20, 33, 61, 0.3)",
+  legalTarget: "rgba(20, 22, 46, 0.32)",
   // Square names on the edge: each square's opposite colour, faint.
-  coordinateOnLight: "rgba(140, 100, 55, 0.75)",
-  coordinateOnDark: "rgba(241, 230, 207, 0.75)",
-  // Pieces: ivory and ink.
+  coordinateOnLight: "rgba(78, 56, 170, 0.8)",
+  coordinateOnDark: "rgba(232, 225, 255, 0.85)",
+  // Pieces: ivory and ink, until the user's piece art (assets/pieces) replaces them.
   whitePiece: "#FDFAF3",
   whitePieceLine: "#14213D",
   blackPiece: "#2B3040",
   blackPieceLine: "#0E1526",
   blackPieceDetail: "#EADFC6",
+} as const;
+
+/** The puzzle screen and its result (specs/014-puzzle-screen), on the map's dark wall. */
+export const puzzleColors = {
+  wall: "#14162E", // darkMapColors.background
+  text: "#FFFFFF",
+  meta: "#B49CFF", // theme and rating under the title
+  metaIcon: "#FCC233",
+  divider: "#4A4380",
+  button: "#7B5CE6", // the back button and the moves pill
+  buttonEdge: "#5238B8",
+  frame: "#6B4CD9", // the board's frame
+  frameEdge: "#4A2FB0",
+  sparkle: "#7E5FE8",
+  hint: "#FFD43B", // the hint and continue buttons
+  hintEdge: "#F2961C",
+  hintText: "#2A2460",
+  disabled: "#2E3352",
+  disabledEdge: "#22263E",
+  disabledText: "#7C82A6",
+  card: "#212543", // result cards
+  cardBorder: "#34365E",
+  correct: "#6EE7A0",
+  wrong: "#FF7A7A",
 } as const;
 
 /**
@@ -172,4 +199,4 @@ export const typography = {
   button: { fontFamily: fonts.body, fontSize: 17, fontWeight: "600" },
 } satisfies Record<string, TextStyle>;
 
-export const theme = { colors, mapColors, darkMapColors, sectionPalettes, stepColors, tabBarColors, boardColors, playColors, fonts, playFonts, spacing, radius, typography };
+export const theme = { colors, mapColors, darkMapColors, sectionPalettes, stepColors, tabBarColors, boardColors, puzzleColors, playColors, fonts, playFonts, spacing, radius, typography };

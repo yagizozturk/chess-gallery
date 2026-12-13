@@ -5,6 +5,9 @@ select no_plan();
 insert into auth.users (id, email, aud, role)
 values ('99999999-9999-4999-8999-999999999999', 'gate@test.local', 'authenticated', 'authenticated');
 
+-- Gates uploaded to the local stack with gate:set would clash (rolled back at the end).
+delete from public.section_gates;
+
 -- The two seed sections: 3x3 (101) and 4x4 (102). Only 101 gets a gate.
 insert into public.section_gates (section_id, kind, storage_path, aspect) values
   ('00000000-0000-4000-8000-000000000101', 'image', '00000000-0000-4000-8000-000000000101/gate-a.png', 0.35);

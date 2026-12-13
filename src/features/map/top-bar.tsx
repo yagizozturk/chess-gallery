@@ -1,4 +1,5 @@
 import { Image, type ImageSource } from "expo-image";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
@@ -16,13 +17,14 @@ const MAX_FONT_SCALE = 1.3;
 const STREAK_ICON: ImageSource = require("../../../assets/icons/icon-streak.png");
 const COIN_ICON: ImageSource = require("../../../assets/icons/icon-art-pen.png");
 
-type TopBarProps = { coins: number; cleanStreak: number };
+type TopBarProps = { coins: number; cleanStreak: number; /** On the left (the puzzle screen's back button). */ leading?: ReactNode };
 
-/** Above the map, on the right: the clean-solve streak (a flame), then the coin balance (a brush). */
-export function TopBar({ coins, cleanStreak }: TopBarProps) {
+/** Above the map and the puzzle, on the right: the clean-solve streak (a flame), then the coin balance (a brush). */
+export function TopBar({ coins, cleanStreak, leading }: TopBarProps) {
   const { t } = useTranslation();
   return (
     <View style={styles.bar}>
+      {leading ? <View style={styles.leading}>{leading}</View> : null}
       <Pill label={t("map.statStreak", { count: cleanStreak })} icon={STREAK_ICON} value={cleanStreak} />
       <Pill label={t("map.statCoins", { count: coins })} icon={COIN_ICON} value={coins} />
     </View>
@@ -49,6 +51,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
   },
+  leading: { flex: 1, alignItems: "flex-start" },
   pill: {
     height: PILL,
     minWidth: 76,

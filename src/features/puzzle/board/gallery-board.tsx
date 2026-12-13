@@ -1,6 +1,6 @@
 import type { Color, Square } from "chess.js";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { type GestureResponderEvent, View } from "react-native";
+import { type GestureResponderEvent, StyleSheet, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 
 import {
@@ -61,6 +61,8 @@ type GalleryBoardProps = {
   marks?: BoardMark[];
   /** Square names on the edge (a–h, 1–8). */
   coordinates?: boolean;
+  /** Rounds the squares' corners; the pieces are not clipped, so a dragged one can leave the board. */
+  cornerRadius?: number;
   onMove?: (move: BoardMove) => void;
 };
 
@@ -80,7 +82,7 @@ const MARK_PRIORITY: (MarkTone | "selected")[] = ["wrong", "correct", "selected"
 const NO_MARKS: BoardMark[] = [];
 
 export const GalleryBoard = forwardRef<GalleryBoardHandle, GalleryBoardProps>(
-  ({ fen, orientation, size, interactive, marks = NO_MARKS, coordinates = false, onMove }, ref) => {
+  ({ fen, orientation, size, interactive, marks = NO_MARKS, coordinates = false, cornerRadius = 0, onMove }, ref) => {
     const squareSize = size / 8;
     const [view, setView] = useState<BoardView>(() => ({
       fen,
@@ -282,10 +284,12 @@ export const GalleryBoard = forwardRef<GalleryBoardHandle, GalleryBoardProps>(
       <>
         <GestureDetector gesture={gesture}>
           <View testID="chess-board" style={{ width: size, height: size }} onTouchStart={handleTouchStart}>
-            <BoardSquares />
-            <SquareTints tints={tints} squareSize={squareSize} orientation={orientation} />
-            {coordinates ? <BoardCoordinates squareSize={squareSize} orientation={orientation} /> : null}
-            <LegalTargets targets={targets} squareSize={squareSize} orientation={orientation} />
+            <View style={[StyleSheet.absoluteFill, { borderRadius: cornerRadius, overflow: "hidden" }]} pointerEvents="none">
+              <BoardSquares />
+              <SquareTints tints={tints} squareSize={squareSize} orientation={orientation} />
+              {coordinates ? <BoardCoordinates squareSize={squareSize} orientation={orientation} /> : null}
+              <LegalTargets targets={targets} squareSize={squareSize} orientation={orientation} />
+            </View>
             <View style={{ width: size, height: size }} pointerEvents="none">
               {view.pieces.map((piece) => (
                 <PieceView

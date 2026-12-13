@@ -10,7 +10,12 @@ export type PuzzleType = PublicSchema["Enums"]["puzzle_type"];
 export type Profile = Pick<PublicSchema["Tables"]["profiles"]["Row"], "id" | "display_name" | "start_level">;
 
 /** start_puzzle_attempt row. */
-export type PuzzleAssignment = PublicSchema["Functions"]["start_puzzle_attempt"]["Returns"][number];
+type AssignmentRow = PublicSchema["Functions"]["start_puzzle_attempt"]["Returns"][number];
+/** start_puzzle_attempt. theme_*: the puzzle's heaviest theme, null when it has none. */
+export type PuzzleAssignment = Omit<AssignmentRow, "theme_slug" | "theme_title"> & {
+  theme_slug: string | null;
+  theme_title: string | null;
+};
 
 export type OnboardingResult = {
   profile: Profile & { created_at: string };

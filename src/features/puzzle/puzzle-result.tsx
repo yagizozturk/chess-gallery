@@ -5,9 +5,9 @@ import Animated, { FadeIn, FadeInUp, ZoomIn } from "react-native-reanimated";
 
 import type { SaveAttemptResult } from "@/api/types";
 import { AppText } from "@/components/app-text";
-import { Button } from "@/components/button";
 import { Rosette } from "@/features/map/art";
-import { colors, fonts, mapColors, radius, spacing } from "@/theme";
+import { PuzzleButton } from "@/features/puzzle/puzzle-ui";
+import { playFonts, puzzleColors, radius, spacing } from "@/theme";
 
 const ROW_STAGGER_MS = 140;
 const COUNT_MS = 650;
@@ -55,7 +55,7 @@ type PuzzleResultProps = {
   onContinue: () => void;
 };
 
-/** After a solve: the coin breakdown counting up, the rating change, achievements, Continue. */
+/** After a solve, on the puzzle screen's dark wall: the coin breakdown counting up, the rating change, achievements, Continue. */
 export function PuzzleResult({ result, step, total, onContinue }: PuzzleResultProps) {
   const { t } = useTranslation();
   const { coins } = result;
@@ -95,14 +95,14 @@ export function PuzzleResult({ result, step, total, onContinue }: PuzzleResultPr
         <AppText style={[styles.title, !result.clean && styles.titleAssisted]}>
           {t(result.clean ? "puzzle.result.title" : "puzzle.result.titleAssisted")}
         </AppText>
-        <AppText variant="caption" style={styles.subtitle}>
+        <AppText style={styles.subtitle}>
           {t("puzzle.result.subtitle", { n: step, total })}
         </AppText>
 
         <View style={styles.card}>
-          <AppText variant="label">{t("puzzle.result.coinsTitle")}</AppText>
+          <AppText style={styles.cardTitle}>{t("puzzle.result.coinsTitle")}</AppText>
           {rows.length === 0 ? (
-            <AppText variant="caption" style={styles.note}>
+            <AppText style={styles.note}>
               {t("puzzle.result.noCoins")}
             </AppText>
           ) : (
@@ -130,16 +130,16 @@ export function PuzzleResult({ result, step, total, onContinue }: PuzzleResultPr
         </View>
 
         <Animated.View entering={FadeIn.delay(totalDelay + 200)} style={styles.card}>
-          <AppText variant="label">{t("puzzle.result.rating")}</AppText>
+          <AppText style={styles.cardTitle}>{t("puzzle.result.rating")}</AppText>
           {result.rated && delta !== null && ratingAfter !== null ? (
             <View style={styles.ratingLine}>
               <AppText style={styles.ratingValue}>{ratingAfter}</AppText>
-              <AppText style={[styles.ratingDelta, { color: delta >= 0 ? colors.success : colors.danger }]}>
+              <AppText style={[styles.ratingDelta, { color: delta >= 0 ? puzzleColors.correct : puzzleColors.wrong }]}>
                 {delta >= 0 ? `+${delta}` : `−${Math.abs(delta)}`}
               </AppText>
             </View>
           ) : (
-            <AppText variant="caption" style={styles.note}>
+            <AppText style={styles.note}>
               {t("puzzle.result.ratingUnrated")}
             </AppText>
           )}
@@ -159,13 +159,13 @@ export function PuzzleResult({ result, step, total, onContinue }: PuzzleResultPr
         ) : null}
 
         {result.revealed_tile_index !== null ? (
-          <AppText variant="caption" style={styles.tileNote}>
+          <AppText style={styles.tileNote}>
             {t("puzzle.result.tileOpened")}
           </AppText>
         ) : null}
       </ScrollView>
       <View style={styles.footer}>
-        <Button title={t("puzzle.result.continue")} onPress={onContinue} />
+        <PuzzleButton title={t("puzzle.result.continue")} onPress={onContinue} />
       </View>
     </View>
   );
@@ -175,35 +175,35 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { alignItems: "center", padding: spacing.xl, paddingTop: spacing.xxl, gap: spacing.md },
   rosette: { marginBottom: spacing.xs },
-  title: { fontFamily: fonts.displayBold, fontSize: 38, lineHeight: 42, color: colors.navy, textAlign: "center" },
+  title: { fontFamily: playFonts.heading, fontSize: 36, lineHeight: 42, color: puzzleColors.text, textAlign: "center" },
   // The longer "solved with help" line.
-  titleAssisted: { fontSize: 30, lineHeight: 34 },
-  subtitle: { color: mapColors.ink, marginTop: -spacing.sm },
+  titleAssisted: { fontSize: 28, lineHeight: 34 },
+  subtitle: { fontFamily: playFonts.bodyBold, fontSize: 17, lineHeight: 22, color: puzzleColors.meta, marginTop: -spacing.sm },
   card: {
     alignSelf: "stretch",
-    backgroundColor: colors.surface,
+    backgroundColor: puzzleColors.card,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: puzzleColors.cardBorder,
     padding: spacing.lg,
     gap: spacing.sm,
   },
+  cardTitle: { fontFamily: playFonts.bodyBold, fontSize: 13, lineHeight: 16, letterSpacing: 1.4, textTransform: "uppercase", color: puzzleColors.meta },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
-  rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.sm },
-  rowLabel: { fontSize: 15, color: colors.textMuted },
-  rowValue: { fontSize: 15, color: colors.text, fontVariant: ["tabular-nums"] },
-  rowStrong: { color: colors.navy, fontWeight: "600" },
-  totalRow: { borderTopWidth: 1, borderTopColor: colors.goldLight, paddingTop: spacing.sm, marginTop: spacing.xs },
-  totalLabel: { fontFamily: fonts.displayBold, fontSize: 22, color: colors.navy },
-  // Numbers in the system font: Cormorant's old-style figures read poorly at a glance.
-  totalValue: { fontSize: 28, fontWeight: "700", color: colors.goldDark, fontVariant: ["tabular-nums"] },
-  note: { color: colors.textMuted },
+  rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: puzzleColors.cardBorder, paddingTop: spacing.sm },
+  rowLabel: { fontFamily: playFonts.body, fontSize: 16, color: puzzleColors.meta },
+  rowValue: { fontFamily: playFonts.body, fontSize: 16, color: puzzleColors.text, fontVariant: ["tabular-nums"] },
+  rowStrong: { fontFamily: playFonts.bodyBold, color: puzzleColors.text },
+  totalRow: { borderTopWidth: 1, borderTopColor: puzzleColors.divider, paddingTop: spacing.sm, marginTop: spacing.xs },
+  totalLabel: { fontFamily: playFonts.heading, fontSize: 24, lineHeight: 30, color: puzzleColors.text },
+  totalValue: { fontFamily: playFonts.heading, fontSize: 30, lineHeight: 36, color: puzzleColors.metaIcon, fontVariant: ["tabular-nums"] },
+  note: { fontFamily: playFonts.body, fontSize: 15, lineHeight: 20, color: puzzleColors.meta },
   ratingLine: { flexDirection: "row", alignItems: "baseline", gap: spacing.md },
-  ratingValue: { fontSize: 28, fontWeight: "700", color: colors.navy, fontVariant: ["tabular-nums"] },
-  ratingDelta: { fontSize: 20, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  ratingValue: { fontFamily: playFonts.heading, fontSize: 30, lineHeight: 36, color: puzzleColors.text, fontVariant: ["tabular-nums"] },
+  ratingDelta: { fontFamily: playFonts.bodyBold, fontSize: 20, fontVariant: ["tabular-nums"] },
   achievements: { gap: spacing.md },
   achievement: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  achievementName: { fontFamily: fonts.display, fontSize: 20, color: colors.navy },
-  tileNote: { color: mapColors.ink, textAlign: "center" },
+  achievementName: { fontFamily: playFonts.bodyBold, fontSize: 18, color: puzzleColors.text },
+  tileNote: { fontFamily: playFonts.bodyBold, fontSize: 15, color: puzzleColors.metaIcon, textAlign: "center" },
   footer: { padding: spacing.xl, paddingTop: spacing.sm },
 });
