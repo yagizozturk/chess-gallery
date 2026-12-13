@@ -43,7 +43,7 @@ export const mapColors = {
  * dotted path. Taken from the mockup (specs/013-dark-map/mockups/01-map.png).
  */
 export const darkMapColors = {
-  background: "#131925",
+  background: "#14162E",
   brick: "#25283F",
   star: "#454678",
   dot: "#FCC233", // the path walked
@@ -91,7 +91,7 @@ export const stepColors = {
 
 /** The tab bar: a dark rounded bar on the map's wall, the open tab on a lighter purple. */
 export const tabBarColors = {
-  wall: "#131925", // darkMapColors.background
+  wall: "#14162E", // darkMapColors.background
   bar: "#212543",
   border: "#34365E",
   selected: "#524C8F",
