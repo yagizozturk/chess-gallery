@@ -12,6 +12,7 @@ React Native (Expo, TypeScript) satranç puzzle oyunu. Oyuncu puzzle çözdükç
 - Tablonun adı tahmin edilene veya section bitene kadar "Tablo ?" görünür. Tablo tam ekran görüntüleyicide büyütülür; doğru tahminden ve son adımdan sonra kendiliğinden açılır. Yakınlaştırma yok.
 - Section renkleri haritadaki sıraya göre src/theme.ts içindeki sectionPalettes'ten gelir, başka yerde tanımlanmaz.
 - İlerleme sıralıdır, oyuncu tablo seçemez.
+- Puzzle ekranı haritanın koyu temasında (specs/014-puzzle-screen): tab bar yok, tahta hep mor, başlığın altında puzzle'ın en ağır teması ve rating'i (start_puzzle_attempt döner). Renkler theme.ts içinde puzzleColors ve boardColors.
 - Puzzle'ların type'ı var (tactic, opening, famous_game) ama hepsi bir move sequence.
 - Rakibin ilk hamlesi (setup_move) ekranda otomatik oynanır, oyuncu son hamleyi görür. Bu yüzden start_fen bu hamleden ÖNCEKİ pozisyondur.
 - Rating: Glicko-2, sunucuda hesaplanır. Başlangıç seviyesi onboarding'de sorulur (beginner 800, easy 1100, medium 1400, hard 1700, expert 2000).
