@@ -31,15 +31,6 @@ $$;
 create function pg_temp.done(p_section jsonb) returns int language sql as $$
   select count(*)::int from jsonb_array_elements(p_section -> 'chapters') c where (c ->> 'completed')::boolean
 $$;
--- The fields both RPCs report, from get_journey (true) or get_section_state (false).
-create function pg_temp.shared(p_n int, p_journey boolean) returns jsonb language sql as $$
-  select jsonb_build_object(
-    'chapters', x -> 'chapters', 'next_chapter_id', x -> 'next_chapter_id', 'can_guess', x -> 'can_guess',
-    'guesses_left', x -> 'guesses_left', 'tiles_until_next_guess', x -> 'tiles_until_next_guess',
-    'tiles_open', x -> 'tiles_open', 'revealed', x -> 'revealed')
-  from (select case when p_journey then pg_temp.sec(p_n)
-    else public.get_section_state(('00000000-0000-4000-8000-00000000010' || p_n)::uuid) end) y (x)
-$$;
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "66666666-6666-4666-8666-666666666666", "role": "authenticated"}';
@@ -57,7 +48,7 @@ select is((select jsonb_agg(c -> 'type' order by (c ->> 'order_index')::int) fro
 select is((select v ->> 'next_chapter_id' from t where k = 'a1'), pg_temp.ch('ch1_1')::text, 'the first step is next');
 select is((select v ->> 'can_guess' from t where k = 'a1'), 'false', 'no guess before the first tile');
 select is((select (v ->> 'guesses_left')::int from t where k = 'a1'), 1, 'the starting guess is there');
-select is(pg_temp.shared(1, true), pg_temp.shared(1, false), 'fresh section: same as get_section_state');
+select is((select (v ->> 'tiles_open')::int from t where k = 'a1'), 0, 'fresh section: no tile open');
 
 -- Locked section: its steps, and nothing else
 select is((select v ->> 'status' from t where k = 'a2'), 'locked', 'second section is locked');
@@ -76,7 +67,7 @@ select is((select pg_temp.done(v) from t where k = 'b1'), 1, 'one step completed
 select is((select v ->> 'next_chapter_id' from t where k = 'b1'), pg_temp.ch('ch1_2')::text, 'the second step is next');
 select is((select v ->> 'can_guess' from t where k = 'b1'), 'true', 'a tile is open: the player can guess');
 select is((select (v ->> 'tiles_until_next_guess')::int from t where k = 'b1'), 0, 'no wait for the guess');
-select is(pg_temp.shared(1, true), pg_temp.shared(1, false), 'one tile open: same as get_section_state');
+select is((select (v ->> 'tiles_open')::int from t where k = 'b1'), 1, 'one tile open');
 
 -- Wrong guess: the wait counts down with the tiles
 select public.guess_painting('00000000-0000-4000-8000-000000000101', 'The Night Watch');
@@ -84,13 +75,13 @@ insert into t select 'c1', pg_temp.sec(1);
 select is((select v ->> 'can_guess' from t where k = 'c1'), 'false', 'no guess left after a wrong one');
 select is((select (v ->> 'guesses_left')::int from t where k = 'c1'), 0, 'guesses_left is 0');
 select cmp_ok((select (v ->> 'tiles_until_next_guess')::int from t where k = 'c1'), '>', 0, 'the next guess is some tiles away');
-select is(pg_temp.shared(1, true), pg_temp.shared(1, false), 'after a wrong guess: same as get_section_state');
+select is((select v ->> 'revealed' from t where k = 'c1'), 'false', 'a wrong guess reveals nothing');
 select pg_temp.solve(pg_temp.ch('ch1_2'));
 select is((pg_temp.sec(1) ->> 'tiles_until_next_guess')::int,
           (select (v ->> 'tiles_until_next_guess')::int - 1 from t where k = 'c1'), 'one more tile: one less to wait');
 select pg_temp.solve(pg_temp.ch('ch1_3'));
 select pg_temp.solve(pg_temp.ch('ch1_4'));
-select is(pg_temp.shared(1, true), pg_temp.shared(1, false), 'after the wait: same as get_section_state');
+select is(pg_temp.sec(1) ->> 'can_guess', 'true', 'after the wait: the player can guess again');
 
 -- Correct guess: section 2 opens while section 1 can still be played
 select public.guess_painting('00000000-0000-4000-8000-000000000101', 'Girl with a Pearl Earring');
@@ -99,7 +90,7 @@ select is((select v ->> 'status' from t where k = 'd1'), 'completed', 'guessed: 
 select is((select v ->> 'next_chapter_id' from t where k = 'd1'), pg_temp.ch('ch1_5')::text, 'guessed: its next step is still playable');
 select is((select v ->> 'can_guess' from t where k = 'd1'), 'false', 'guessed: nothing left to guess');
 select is((select v -> 'tiles_until_next_guess' from t where k = 'd1'), 'null'::jsonb, 'guessed: no wait either');
-select is(pg_temp.shared(1, true), pg_temp.shared(1, false), 'guessed: same as get_section_state');
+select is((select v ->> 'revealed' from t where k = 'd1'), 'true', 'guessed: the painting is revealed');
 select is(pg_temp.sec(2) ->> 'next_chapter_id', pg_temp.ch('ch2_1')::text, 'the next section opens at its first step');
 
 -- Every tile open
@@ -107,7 +98,7 @@ select pg_temp.solve(pg_temp.ch('ch1_' || n)) from generate_series(5, 9) n;
 insert into t select 'e1', pg_temp.sec(1);
 select is((select pg_temp.done(v) from t where k = 'e1'), 9, 'every step completed');
 select is((select v -> 'next_chapter_id' from t where k = 'e1'), 'null'::jsonb, 'no step left');
-select is(pg_temp.shared(1, true), pg_temp.shared(1, false), 'full section: same as get_section_state');
+select is((select (v ->> 'tiles_open')::int from t where k = 'e1'), 9, 'full section: every tile open');
 
 -- The painting's name still follows the language
 select is(

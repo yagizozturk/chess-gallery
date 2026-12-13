@@ -31,7 +31,7 @@ Silinenler: `app/section/[sectionId].tsx`, `journey-stop.tsx`, `winding-path.tsx
 
 ## Kararlar
 - **`get_journey` genişledi**: `private.journey_json` olduğu gibi kaldı, yeni alanları `private.section_map_progress` ekler. Tahmin kuralı `section_state_json`'da da var; pgTAP her durumda ikisini karşılaştırır.
-- **`get_section_state` duruyor**: istemci artık kullanmıyor, testler kullanıyor.
+- **`get_section_state` duruyor**: istemci artık kullanmıyor, testler kullanıyor. (2026-12-13: kaldırıldı, testler get_journey'i doğrudan kontrol ediyor.)
 - **Yapışkan bant bizim**: `stickyHeaderIndices` denendi. React Native, sonradan bağlanan başlığı ancak bir sonraki kaydırma olayında yerine koyuyor; uzun sıçramadan sonra bant kayboluyordu. Satır yerleri bilindiği için bant listenin üstünde, UI thread'inde konumlanır. Komşu section'ların bandı da hazır bekler, geçişte render beklenmez.
 - **Yol satır satır**: her satır komşularına giden eğrinin tamamını çizer, kendi alanı keser. Komşu satır aynı eğriyi çizdiği için çizgi ve noktalar kesintisizdir.
 - **Örtüler**: `exiting` animasyonu, liste bandı sökünce de çalışıyor ve resmi ekranda asılı bırakıyordu. Örtü artık kendi opaklığını yönetir.

@@ -72,9 +72,9 @@ select is(pg_temp.sec('j1', 2) -> 'painting' ? 'full_image_url', false, 'locked 
 select ok((select v::text not like '%00000000-0000-4000-8000-000000000102/%' from t where k = 'j1'), 'locked section: no image path anywhere');
 select ok((select v::text not like '%Starry%' from t where k = 'j1'), 'locked section: its title appears nowhere');
 
--- Section map steps
-insert into t select 's1', public.get_section_state('00000000-0000-4000-8000-000000000101');
-select is((select jsonb_array_length(v -> 'chapters') from t where k = 's1'), 9, 'section state lists its 9 chapters');
+-- The section's steps
+insert into t select 's1', pg_temp.sec('j1', 1);
+select is((select jsonb_array_length(v -> 'chapters') from t where k = 's1'), 9, 'the section lists its 9 chapters');
 select is((select count(*)::int from t, jsonb_array_elements(t.v -> 'chapters') c where t.k = 's1' and (c ->> 'completed')::boolean), 2, 'two chapters completed');
 select is((select c ->> 'chapter_id' from t, jsonb_array_elements(t.v -> 'chapters') c where t.k = 's1' and (c ->> 'is_final')::boolean),
           pg_temp.ch('ch1_9')::text, 'the last chapter is the final');

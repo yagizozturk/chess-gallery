@@ -34,6 +34,9 @@ create function pg_temp.ch(p_key text) returns uuid language sql as $$ select (v
 create function pg_temp.sec(p_key text, p_n int) returns jsonb language sql as $$
   select s from t, jsonb_array_elements(t.v -> 'sections') s where t.k = p_key and (s ->> 'order_index')::int = p_n
 $$;
+create function pg_temp.section(p_n int, p_locale text default 'en') returns jsonb language sql as $$
+  select s from jsonb_array_elements(public.get_journey(p_locale) -> 'sections') s where (s ->> 'order_index')::int = p_n
+$$;
 create function pg_temp.as_user(p_id uuid) returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claims', jsonb_build_object('sub', p_id, 'role', 'authenticated')::text, true);
@@ -74,7 +77,7 @@ select is((select v -> 'painting' from t where k = 'g0'), 'null'::jsonb, 'wrong 
 -- Versioned paths
 select ok((select bool_and(x ->> 'url' like '%/tiles/00000000-0000-4000-8000-000000000101' || pg_temp.v() || '%')
            from t, jsonb_array_elements(pg_temp.sec('j0', 1) -> 'tiles') x where t.k = 'j0') is not false, 'journey tile URLs use the version');
-select ok(public.get_section_state('00000000-0000-4000-8000-000000000101') -> 'tiles' -> 0 ->> 'url' like
+select ok(pg_temp.section(1) -> 'tiles' -> 0 ->> 'url' like
   '%/tiles/00000000-0000-4000-8000-000000000101' || pg_temp.v() || (select tile_order[1] from public.player_section_state
     where user_id = '66666666-6666-4666-8666-666666666666' and section_id = '00000000-0000-4000-8000-000000000101') || '.webp?token=%',
   'tile URL: {section}/v{tile_version}/{tile}.webp');
@@ -88,11 +91,11 @@ select is((select (v ->> 'is_correct')::boolean from t where k = 'g1'), true, 'c
 select is((select v -> 'painting' ->> 'title' from t where k = 'g1'), 'İnci Küpeli Kız', 'guess result: title in the guesser''s language');
 select is((select v -> 'painting' ->> 'artist' from t where k = 'g1'), 'Johannes Vermeer', 'guess result: artist');
 
-select is(public.get_section_state('00000000-0000-4000-8000-000000000101', 'tr') -> 'painting' ->> 'title', 'İnci Küpeli Kız', 'section state: tr title');
-select is(public.get_section_state('00000000-0000-4000-8000-000000000101', 'en') -> 'painting' ->> 'title', 'Girl with a Pearl Earring', 'section state: en title');
-select is(public.get_section_state('00000000-0000-4000-8000-000000000101') -> 'painting' ->> 'title', 'Girl with a Pearl Earring', 'section state: default en');
-select is(public.get_section_state('00000000-0000-4000-8000-000000000101', 'fr') -> 'painting' ->> 'title', 'Girl with a Pearl Earring', 'section state: fr falls back to en');
-select ok(public.get_section_state('00000000-0000-4000-8000-000000000101', 'tr') -> 'painting' ->> 'full_image_url' like '%' || pg_temp.v() || 'full.webp?token=%', 'full image path uses the version');
+select is(pg_temp.section(1, 'tr') -> 'painting' ->> 'title', 'İnci Küpeli Kız', 'tr title');
+select is(pg_temp.section(1, 'en') -> 'painting' ->> 'title', 'Girl with a Pearl Earring', 'en title');
+select is(public.get_journey() -> 'sections' -> 0 -> 'painting' ->> 'title', 'Girl with a Pearl Earring', 'default en');
+select is(pg_temp.section(1, 'fr') -> 'painting' ->> 'title', 'Girl with a Pearl Earring', 'fr falls back to en');
+select ok(pg_temp.section(1, 'tr') -> 'painting' ->> 'full_image_url' like '%' || pg_temp.v() || 'full.webp?token=%', 'full image path uses the version');
 
 insert into t select 'j1', public.get_journey('tr');
 select is(pg_temp.sec('j1', 1) -> 'painting' ->> 'title', 'İnci Küpeli Kız', 'journey: tr title');
@@ -167,7 +170,6 @@ reset role;
 
 set local role anon;
 select throws_ok($$ select public.get_journey('tr') $$, '42501', null, 'anon cannot call get_journey(locale)');
-select throws_ok($$ select public.get_section_state('00000000-0000-4000-8000-000000000101', 'tr') $$, '42501', null, 'anon cannot call get_section_state(locale)');
 select throws_ok($$ select public.guess_painting('00000000-0000-4000-8000-000000000101', 'x', 'tr') $$, '42501', null, 'anon cannot call guess_painting(locale)');
 reset role;
 

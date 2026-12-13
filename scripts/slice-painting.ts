@@ -9,7 +9,7 @@
  *      n = sections.tile_version + 1.
  *   4. Sets the section's tile_version and the painting's width, height and storage_path, then
  *      removes older versions (devices cache by path, so a new version is never shown stale).
- *   5. remote only: stores the storage URL and service key in Vault, so get_section_state can sign URLs
+ *   5. remote only: stores the storage URL and service key in Vault, so get_journey can sign URLs
  *      (configure_storage_signing). The local stack gets them from supabase/seed.sql.
  *
  */

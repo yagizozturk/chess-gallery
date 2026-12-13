@@ -86,6 +86,10 @@ end;
 $$;
 
 create function pg_temp.ch(p_key text) returns uuid language sql as $$ select (v #>> '{}')::uuid from t where k = p_key $$;
+-- A section as the map sees it, from get_journey (n = order_index).
+create function pg_temp.section(p_n int, p_locale text default 'en') returns jsonb language sql as $$
+  select s from jsonb_array_elements(public.get_journey(p_locale) -> 'sections') s where (s ->> 'order_index')::int = p_n
+$$;
 
 -- =============================================================================
 -- Carol
@@ -101,9 +105,9 @@ select throws_ok($$ select answer from public.painting_answers $$, '42501', null
 select is((select count(*)::int from public.paintings where width > 0), 2, 'client can read the image size');
 select throws_ok($$ select storage_path from public.paintings $$, '42501', null, 'client cannot read the image path');
 
--- Section state before any tile
-insert into t select 'st0', public.get_section_state('00000000-0000-4000-8000-000000000101');
-select is((select (v ->> 'unlocked')::boolean from t where k = 'st0'), true, 'first section is unlocked');
+-- The section before any tile
+insert into t select 'st0', pg_temp.section(1);
+select is((select v ->> 'status' from t where k = 'st0'), 'active', 'first section is unlocked');
 select is((select (v ->> 'tiles_open')::int from t where k = 'st0'), 0, 'no tiles open yet');
 select is((select (v ->> 'can_guess')::boolean from t where k = 'st0'), false, 'no guess before the first tile');
 select is((select (v ->> 'guesses_left')::int from t where k = 'st0'), 1, 'one guess to start with');
@@ -111,18 +115,9 @@ select is((select v -> 'painting' ? 'title' from t where k = 'st0'), false, 'tit
 select throws_ok($$ select public.guess_painting('00000000-0000-4000-8000-000000000101', 'Girl with a Pearl Earring') $$,
   '55000', 'no_tiles_open', 'guessing needs an open tile');
 
--- Random tile order, fixed per player
-select is((select array_agg(x order by x) from unnest((select tile_order from public.player_section_state where section_id = '00000000-0000-4000-8000-000000000101')) x),
-          (select array_agg(i order by i) from generate_series(0, 8) i), 'tile order is a permutation of the 9 tiles');
-insert into t select 'order1', to_jsonb(tile_order) from public.player_section_state where section_id = '00000000-0000-4000-8000-000000000101';
-select public.get_section_state('00000000-0000-4000-8000-000000000101');
-select * from public.next_puzzle_for_chapter(pg_temp.ch('ch1_1'));
-select is((select to_jsonb(tile_order) from public.player_section_state where section_id = '00000000-0000-4000-8000-000000000101'),
-          (select v from t where k = 'order1'), 'tile order does not change on later calls');
-
 -- Locked next section
-insert into t select 'st2a', public.get_section_state('00000000-0000-4000-8000-000000000102');
-select is((select (v ->> 'unlocked')::boolean from t where k = 'st2a'), false, 'second section is locked');
+insert into t select 'st2a', pg_temp.section(2);
+select is((select v ->> 'status' from t where k = 'st2a'), 'locked', 'second section is locked');
 select is((select count(*)::int from public.player_section_state where section_id = '00000000-0000-4000-8000-000000000102'), 0, 'no tile order for a locked section');
 select throws_ok($$ select public.guess_painting('00000000-0000-4000-8000-000000000102', 'Starry Night') $$, '55000', 'section_locked', 'cannot guess a locked section');
 
@@ -136,14 +131,21 @@ select is((select count(*)::int from public.puzzle_attempts where chapter_id = p
 
 -- First tile
 insert into t select 'r1', pg_temp.solve(pg_temp.ch('ch1_1'));
+-- Random tile order, fixed per player (made when the first tile opens)
+select is((select array_agg(x order by x) from unnest((select tile_order from public.player_section_state where section_id = '00000000-0000-4000-8000-000000000101')) x),
+          (select array_agg(i order by i) from generate_series(0, 8) i), 'tile order is a permutation of the 9 tiles');
+insert into t select 'order1', to_jsonb(tile_order) from public.player_section_state where section_id = '00000000-0000-4000-8000-000000000101';
+select pg_temp.section(1);
+select * from public.next_puzzle_for_chapter(pg_temp.ch('ch1_1'));
+select is((select to_jsonb(tile_order) from public.player_section_state where section_id = '00000000-0000-4000-8000-000000000101'),
+          (select v from t where k = 'order1'), 'tile order does not change on later calls');
 select is((select (v ->> 'revealed_tile_index')::int from t where k = 'r1'),
           (select tile_order[1] from public.player_section_state where section_id = '00000000-0000-4000-8000-000000000101'), 'chapter 1 opens the first tile of the player''s order');
 select is((select (v ->> 'guess_unlocked')::boolean from t where k = 'r1'), true, 'first tile: the guess becomes usable');
-insert into t select 'st1', public.get_section_state('00000000-0000-4000-8000-000000000101');
-select is((select v -> 'open_tiles' from t where k = 'st1'),
+insert into t select 'st1', pg_temp.section(1);
+select is((select jsonb_path_query_array(v, '$.tiles[*].tile_index') from t where k = 'st1'),
           (select jsonb_build_array(tile_order[1]) from public.player_section_state where section_id = '00000000-0000-4000-8000-000000000101'), 'open tiles follow the tile order');
 select is((select (v ->> 'can_guess')::boolean from t where k = 'st1'), true, 'can guess after the first tile');
-select is((select jsonb_path_query_array(v, '$.tiles[*].tile_index') from t where k = 'st1'), (select v -> 'open_tiles' from t where k = 'st1'), 'one tile image per open tile');
 select is((select v -> 'painting' ? 'full_image_url' from t where k = 'st1'), false, 'no full image before reveal');
 reset role;
 select is(private.section_image_paths('33333333-3333-4333-8333-333333333333', '00000000-0000-4000-8000-000000000101'),
@@ -167,12 +169,12 @@ select is((select count(*)::int from public.guess_attempts), 1, 'wrong guess rec
 -- Three more tiles bring the guess back
 insert into t select 'r2', pg_temp.solve(pg_temp.ch('ch1_2'));
 insert into t select 'r3', pg_temp.solve(pg_temp.ch('ch1_3'));
-select is((select (public.get_section_state('00000000-0000-4000-8000-000000000101') ->> 'tiles_until_next_guess')::int), 1, 'one tile to go');
+select is((select (pg_temp.section(1) ->> 'tiles_until_next_guess')::int), 1, 'one tile to go');
 insert into t select 'r4', pg_temp.solve(pg_temp.ch('ch1_4'));
 select is((select (v ->> 'guess_unlocked')::boolean from t where k = 'r2'), false, 'tile 2: no guess yet');
 select is((select (v ->> 'guess_unlocked')::boolean from t where k = 'r3'), false, 'tile 3: no guess yet');
 select is((select (v ->> 'guess_unlocked')::boolean from t where k = 'r4'), true, 'tile 4: guess unlocked');
-insert into t select 'st4', public.get_section_state('00000000-0000-4000-8000-000000000101');
+insert into t select 'st4', pg_temp.section(1);
 select is((select (v ->> 'guesses_left')::int from t where k = 'st4'), 1, 'guess is back');
 select is((select (v ->> 'can_guess')::boolean from t where k = 'st4'), true, 'can guess again');
 
@@ -190,9 +192,9 @@ select is((select array_agg(a.slug::text) from public.player_achievements pa joi
 select throws_ok($$ select public.guess_painting('00000000-0000-4000-8000-000000000101', 'Girl with a Pearl Earring') $$,
   '55000', 'already_guessed', 'one correct guess per section');
 
-insert into t select 'st5', public.get_section_state('00000000-0000-4000-8000-000000000101');
+insert into t select 'st5', pg_temp.section(1);
 select is((select (v ->> 'revealed')::boolean from t where k = 'st5'), true, 'section revealed');
-select is((select jsonb_array_length(v -> 'open_tiles') from t where k = 'st5'), 4, 'open_tiles lists the earned tiles; the full image covers the rest');
+select is((select jsonb_array_length(v -> 'tiles') from t where k = 'st5'), 4, 'tiles lists the earned tiles; the full image covers the rest');
 select is((select (v ->> 'tiles_open')::int from t where k = 'st5'), 4, 'only four tiles were earned');
 select is((select (v ->> 'can_guess')::boolean from t where k = 'st5'), false, 'no more guessing');
 select is((select v -> 'painting' ? 'full_image_url' from t where k = 'st5'), true, 'full image offered once guessed');
@@ -204,7 +206,7 @@ select is(jsonb_array_length(private.section_image_paths('33333333-3333-4333-833
 set local role authenticated;
 
 -- The next section unlocks
-select is((select (public.get_section_state('00000000-0000-4000-8000-000000000102') ->> 'unlocked')::boolean), true, 'second section unlocked by the guess');
+select is(pg_temp.section(2) ->> 'status', 'active', 'second section unlocked by the guess');
 select is((select count(*)::int from public.start_puzzle_attempt(pg_temp.ch('ch2_1'))), 1, 'second section''s first chapter can be started');
 
 -- Solving goes on in the guessed section, without the final bonus

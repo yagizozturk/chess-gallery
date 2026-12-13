@@ -504,9 +504,6 @@ isOneToOne: false
 "get_journey":
 { Args: { "p_locale"?: string }; Returns: Json
                            },
-"get_section_state":
-{ Args: { "p_locale"?: string,"p_section_id": string }; Returns: Json
-                           },
 "guess_painting":
 { Args: { "p_locale"?: string,"p_section_id": string,"p_text": string }; Returns: Json
                            },

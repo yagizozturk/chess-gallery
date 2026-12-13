@@ -1,6 +1,6 @@
 /**
  * Makes local tile URLs reachable from a physical device on the same network: stores the
- * Mac's LAN address as the public storage URL that get_section_state signs URLs with.
+ * Mac's LAN address as the public storage URL that get_journey signs URLs with.
  *
  *   npm run dev:device-signing               first private IPv4 address of this machine
  *   npm run dev:device-signing -- --ip 192.168.1.20
