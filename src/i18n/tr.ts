@@ -116,6 +116,7 @@ export const tr: Translation = {
     lockedMessage: "Önceki tabloyu tamamla veya tahmin et.",
     empty: "Henüz sergilenen tablo yok.",
     fullCollection: "Tam koleksiyon",
+    level: "SEVİYE {{n}}",
   },
   section: {
     guess: "Tabloyu Tahmin Et",

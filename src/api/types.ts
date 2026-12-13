@@ -55,6 +55,16 @@ export type SectionDecoration = {
   path: string;
 };
 
+/** A full-width picture under a section's first step (section_gates). */
+export type SectionGate = {
+  /** lottie: Lottie JSON. image: PNG, WebP or GIF. */
+  kind: DecorationKind;
+  /** Path in the public decorations bucket. */
+  path: string;
+  /** Height / width. */
+  aspect: number;
+};
+
 /** One section of the map (get_journey). A locked section has steps, but no tiles, progress or painting name. */
 export type JourneySection = {
   section_id: string;
@@ -79,6 +89,8 @@ export type JourneySection = {
   painting: Pick<PaintingInfo, "id" | "width" | "height" | "title" | "artist" | "year" | "museum" | "full_image_url">;
   /** By bend; a bend without a row stays empty. */
   decorations: SectionDecoration[];
+  /** Most sections have none. */
+  gate: SectionGate | null;
 };
 
 export type Journey = {

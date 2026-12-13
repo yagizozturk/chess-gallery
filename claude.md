@@ -5,7 +5,8 @@ React Native (Expo, TypeScript) satranç puzzle oyunu. Oyuncu puzzle çözdükç
 ## Kavramlar
 - section = bir tablo. Izgara boyutu (grid_rows x grid_cols) section'a göre değişir, is_active ile açılıp kapanır.
 - chapter = haritadaki bir adım = bir kare = bir puzzle. Chapter sayısı = grid_rows*grid_cols. Son chapter is_final ve haritada farklı gösterilir.
-- Harita tek ekrandır (specs/008-single-map): tüm section'lar tek dikey listede, her biri yapışkan bir başlık bandıyla başlar. Ayrı bölüm ekranı, ada veya arka plan görseli yok (006 iptal). Veri tek RPC'den gelir: get_journey.
+- Harita tek ekrandır (specs/008-single-map, görünümü specs/013-dark-map): tüm section'lar tek dikey listede, koyu ve kesintisiz bir duvar üstünde, aşağıdan yukarı tırmanılır (section'ın ilk adımı altta, final tablosu üstte, sonraki section onun üstünde). En üstte tek bir bant, ekranın ortasındaki section'ı gösterir. Ayrı bölüm ekranı yok. Veri tek RPC'den gelir: get_journey.
+- Oyuncunun kaldığı adımda pedestal üstünde at durur. Bazı section'ların ilk adımının altında tam genişlikte bir kapı görseli olur: section_gates, `npm run gate:set` ile yüklenir (specs/013-dark-map).
 - Harita adımları PathButton'dır, düzgün bir S çizer (specs/009-map-buttons). Her dönemecin boş tarafındaki süs (Lottie JSON ya da PNG/WebP/GIF) DB'de: section_decorations + public decorations bucket, get_journey ile gelir, `npm run decoration:set` ile yüklenir (specs/012-map-decorations). Süs tabloyu ele vermemeli.
 - Adımın ikonu chapters.type'tan gelir (specs/010-step-types), durumu renk anlatır. Eşleme src/features/map/step-icons.ts içinde. Bu tür şimdilik puzzle seçimini etkilemez.
 - Tablonun adı tahmin edilene veya section bitene kadar "Tablo ?" görünür. Tablo tam ekran görüntüleyicide büyütülür; doğru tahminden ve son adımdan sonra kendiliğinden açılır. Yakınlaştırma yok.

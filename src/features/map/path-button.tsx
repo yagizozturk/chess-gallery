@@ -1,21 +1,21 @@
 import type { LucideIcon } from "lucide-react-native";
-import { useId } from "react";
-import { Pressable, type PressableProps, StyleSheet } from "react-native";
+import { Pressable, type PressableProps, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import Svg, { ClipPath, Defs, Ellipse, G, Rect } from "react-native-svg";
+import Svg, { Circle, Ellipse, Rect } from "react-native-svg";
+
+import { darkMapColors } from "@/theme";
 
 /**
- * Everything is drawn in proportion to the button's width: the height of the face, the thickness under
- * it, and how far the face sinks under a finger. Whole points: a canvas of 60.5 cuts the oval's bottom flat.
+ * A thick round button, like a coin lying on the wall: a round face, its side showing below it, and a
+ * shadow falling down and to the left. Everything is in proportion to the button's width.
  */
 function measure(size: number) {
-  return { faceHeight: Math.round(size * 0.84), depth: Math.round(size * 0.12), sink: size * 0.1 };
+  return { depth: Math.round(size * 0.12), sink: size * 0.1, shadowX: -size * 0.05, shadowY: size * 0.08 };
 }
 
-/** Full height of a button of this width. */
+/** Full height of a button of this width, its shadow left out. */
 export function pathButtonHeight(size: number): number {
-  const { faceHeight, depth } = measure(size);
-  return faceHeight + depth;
+  return size + measure(size).depth;
 }
 
 export type PathButtonColors = { top: string; base: string; icon: string };
@@ -24,18 +24,14 @@ type PathButtonProps = Omit<PressableProps, "children" | "style"> & {
   icon: LucideIcon;
   colors: PathButtonColors;
   size: number;
-  /** The band of light across the face. */
-  gloss?: boolean;
 };
 
-/** A thick oval button whose face sinks when pressed. */
-export function PathButton({ icon: Icon, colors, size, gloss = true, ...props }: PathButtonProps) {
+/** A round coin of a button whose face sinks when pressed. */
+export function PathButton({ icon: Icon, colors, size, ...props }: PathButtonProps) {
   const pressed = useSharedValue(0);
-  const clipId = `path-button-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-
-  const { faceHeight, depth, sink } = measure(size);
-  const rx = size / 2;
-  const ry = faceHeight / 2;
+  const { depth, sink, shadowX, shadowY } = measure(size);
+  const r = size / 2;
+  const height = size + depth;
 
   const face = useAnimatedStyle(() => ({ transform: [{ translateY: pressed.value * sink }] }));
 
@@ -45,36 +41,22 @@ export function PathButton({ icon: Icon, colors, size, gloss = true, ...props }:
       {...props}
       onPressIn={() => (pressed.value = withTiming(1, { duration: 80 }))}
       onPressOut={() => (pressed.value = withTiming(0, { duration: 80 }))}
-      style={{ width: size, height: faceHeight + depth }}
+      style={{ width: size, height }}
     >
-      <Svg width={size} height={faceHeight + depth} style={styles.layer}>
-        <Rect x={0} y={ry} width={size} height={depth} fill={colors.base} />
-        <Ellipse cx={rx} cy={ry + depth} rx={rx} ry={ry} fill={colors.base} />
-      </Svg>
-      <Animated.View style={[styles.face, { width: size, height: faceHeight }, face]}>
-        <Svg width={size} height={faceHeight} style={styles.layer}>
-          <Defs>
-            <ClipPath id={clipId}>
-              <Ellipse cx={rx} cy={ry} rx={rx} ry={ry} />
-            </ClipPath>
-          </Defs>
-          <Ellipse cx={rx} cy={ry} rx={rx} ry={ry} fill={colors.top} />
-          {gloss ? (
-            <G clipPath={`url(#${clipId})`}>
-              <Rect
-                x={size * 0.35}
-                y={-faceHeight * 0.35}
-                width={size * 0.3}
-                height={faceHeight * 1.7}
-                rx={size * 0.15}
-                fill="#FFFFFF"
-                fillOpacity={0.2}
-                transform={`rotate(45 ${rx} ${ry})`}
-              />
-            </G>
-          ) : null}
+      <View pointerEvents="none" style={[styles.layer, { left: shadowX, top: shadowY }]}>
+        <Svg width={size} height={height}>
+          <Ellipse cx={r} cy={r + depth} rx={r} ry={r} fill={darkMapColors.shadow} fillOpacity={0.55} />
         </Svg>
-        <Icon size={size * 0.4} strokeWidth={3} color={colors.icon} />
+      </View>
+      <Svg width={size} height={height} style={styles.layer}>
+        <Rect x={0} y={r} width={size} height={depth} fill={colors.base} />
+        <Circle cx={r} cy={r + depth} r={r} fill={colors.base} />
+      </Svg>
+      <Animated.View style={[styles.face, { width: size, height: size }, face]}>
+        <Svg width={size} height={size} style={styles.layer}>
+          <Circle cx={r} cy={r} r={r} fill={colors.top} />
+        </Svg>
+        <Icon size={size * 0.42} strokeWidth={3.2} color={colors.icon} />
       </Animated.View>
     </Pressable>
   );

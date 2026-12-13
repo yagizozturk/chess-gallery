@@ -39,23 +39,51 @@ export const mapColors = {
 } as const;
 
 /**
- * One colour theme per section of the map, given out in map order (features/map/section-theme.ts) and
- * repeated when the sections run out. The only place section colours are defined: to move them to the
- * database, return these fields with each section instead.
+ * The map (specs/013-dark-map): one dark wall behind every section, faint bricks and stars on it, a gold
+ * dotted path. Taken from the mockup (specs/013-dark-map/mockups/01-map.png).
+ */
+export const darkMapColors = {
+  background: "#131925",
+  brick: "#25283F",
+  star: "#454678",
+  dot: "#FCC233", // the path walked
+  dotAhead: "#2C3148", // the path still ahead
+  shadow: "#0D111A", // under buttons, pedestals and frames
+  knight: "#F3E5DB",
+  knightShade: "#DDC6C7",
+  knightEye: "#202438",
+  spark: "#FEC537",
+  frame: "#FAE1C0", // the final painting's cream frame
+  frameShade: "#DCBA9D",
+  puzzle: "#8D73DA", // the puzzle piece on the final painting
+  puzzleEdge: "#5E48B0",
+  button: "#FEFBF7", // round buttons at the top
+  buttonEdge: "#D8D1E8",
+  buttonIcon: "#6751BA",
+  buttonText: "#2B2547",
+  text: "#F3EEF9",
+  textMuted: "#9EA3C0",
+} as const;
+
+/**
+ * One colour per section of the map, given out in map order (features/map/section-theme.ts) and repeated
+ * when the sections run out. accent: playable steps and the pedestal's top; accentDark: their sides and
+ * the band at the top (white text on it). The only place section colours are defined: to move them to
+ * the database, return these fields with each section instead.
  */
 export const sectionPalettes = [
-  { name: "terracotta", background: "#F6E7DA", accent: "#A5482F", accentDark: "#7A3220" },
-  { name: "cobalt", background: "#E1EAF1", accent: "#2F5F8A", accentDark: "#1F4263" },
-  { name: "olive", background: "#E8EDDC", accent: "#566B2F", accentDark: "#3B4B1F" },
-  { name: "plum", background: "#EFE3EE", accent: "#7A4277", accentDark: "#562C54" },
-  { name: "ochre", background: "#F5EACB", accent: "#8A651A", accentDark: "#634810" },
-  { name: "verdigris", background: "#DCECE9", accent: "#27706A", accentDark: "#194D49" },
+  { name: "violet", accent: "#8670C8", accentDark: "#473D85" },
+  { name: "teal", accent: "#2EB8A6", accentDark: "#17675E" },
+  { name: "coral", accent: "#F07A5F", accentDark: "#9A3A28" },
+  { name: "azure", accent: "#4C93E6", accentDark: "#22528F" },
+  { name: "rose", accent: "#E06AA3", accentDark: "#8C2E5E" },
+  { name: "lime", accent: "#78BE4E", accentDark: "#3D6D22" },
 ] as const;
 
-/** Steps of the map that do not take their section's colour: solved ones and locked ones. */
+/** Steps of the map that do not take their section's colour: solved ones (a gold coin) and locked ones. */
 export const stepColors = {
-  completed: { top: "#EABC53", base: "#B68F35", icon: "#FFFFFF" },
-  locked: { top: "#E6E6E6", base: "#C7C7C7", icon: "#B3B3B3" },
+  completed: { top: "#FEC83B", base: "#EB8C1E", icon: "#E4861C" },
+  locked: { top: "#2A2F45", base: "#1E2233", icon: "#4B5170" },
 } as const;
 
 /** The map's stat bar: a gilt coin and a flame for the clean-solve streak, grey while it is 0. */
@@ -139,4 +167,4 @@ export const typography = {
   button: { fontFamily: fonts.body, fontSize: 17, fontWeight: "600" },
 } satisfies Record<string, TextStyle>;
 
-export const theme = { colors, mapColors, sectionPalettes, stepColors, statColors, boardColors, playColors, fonts, playFonts, spacing, radius, typography };
+export const theme = { colors, mapColors, darkMapColors, sectionPalettes, stepColors, statColors, boardColors, playColors, fonts, playFonts, spacing, radius, typography };

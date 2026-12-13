@@ -1,45 +1,67 @@
 import type { Journey, JourneySection, SectionChapter } from "@/api/types";
 
-// The map as one flat list: for every section a header band, then its steps from 1 down to the final.
-// Every row has a fixed height, so the list can jump straight to any step.
+// The map as one flat list, in the order it is seen from the top: the last section first. A section is
+// climbed from the bottom: its first step is its lowest row, its final step (the painting) its highest,
+// and under the first step stands its gate, or a gap without one. Every row's height is known up front,
+// so the list can jump straight to any step.
 
-/** The section band: a raised card with room around it (section-band.tsx). */
-export const HEADER_HEIGHT = 132;
-export const STEP_HEIGHT = 88;
-export const FINAL_HEIGHT = 168;
+/** Distance between two steps. */
+export const STEP_HEIGHT = 116;
+/** The final step's row: the painting in its frame, with room above it before the next section. */
+export const FINAL_HEIGHT = 176;
+/** Middle of the painting, from the top of its row. */
+export const FINAL_CENTER = 96;
+/** Under the first step of a section without a gate. */
+export const SECTION_GAP = 56;
 
-/** Widths of the buttons. */
-export const STEP_SIZE = 72;
-export const FINAL_SIZE = 96;
+/** Width of a step's button. */
+export const STEP_SIZE = 64;
+/** The painting on the final step: the largest canvas, and the frame around it. */
+export const FINAL_CANVAS = { maxWidth: 96, maxHeight: 112, frame: 8 };
+/** Half the height of the painting with its frame at the most, for the path to keep clear of. */
+const FINAL_REACH = FINAL_CANVAS.maxHeight / 2 + FINAL_CANVAS.frame;
 
-/** centerY: middle of the band or button, from the top of the row. */
+/** centerY: middle of the step, from the top of the row. */
 type RowPlace = { key: string; sectionIndex: number; offset: number; height: number; centerY: number };
-export type HeaderRow = RowPlace & { type: "header" };
-export type StepRow = RowPlace & { type: "step"; stepIndex: number };
-export type MapRow = HeaderRow | StepRow;
+/** slot: the step's place in its section counted from the top (0: the final step). */
+export type StepRow = RowPlace & { type: "step"; stepIndex: number; slot: number };
+export type GateRow = RowPlace & { type: "gate" };
+export type GapRow = RowPlace & { type: "gap" };
+export type MapRow = StepRow | GateRow | GapRow;
 
-export type MapRows = {
-  rows: MapRow[];
-  /** Rows of the header bands. */
-  headerIndices: number[];
-};
+/** The gate's height on a screen this wide. */
+export function gateHeight(aspect: number, width: number): number {
+  return Math.round(aspect * width);
+}
 
-export function buildMapRows(sections: JourneySection[]): MapRows {
+export function buildMapRows(sections: JourneySection[], width: number): MapRow[] {
   const rows: MapRow[] = [];
-  const headerIndices: number[] = [];
   let offset = 0;
-  sections.forEach((section, sectionIndex) => {
-    headerIndices.push(rows.length);
-    rows.push({ type: "header", key: section.section_id, sectionIndex, offset, height: HEADER_HEIGHT, centerY: HEADER_HEIGHT / 2 });
-    offset += HEADER_HEIGHT;
-    section.chapters.forEach((chapter, stepIndex) => {
-      const height = chapter.is_final ? FINAL_HEIGHT : STEP_HEIGHT;
-      const centerY = chapter.is_final ? 56 : STEP_HEIGHT / 2;
-      rows.push({ type: "step", key: chapter.chapter_id, sectionIndex, stepIndex, offset, height, centerY });
-      offset += height;
-    });
-  });
-  return { rows, headerIndices };
+  const push = (row: Omit<StepRow, "offset"> | Omit<GateRow, "offset"> | Omit<GapRow, "offset">) => {
+    rows.push({ ...row, offset } as MapRow);
+    offset += row.height;
+  };
+  for (let sectionIndex = sections.length - 1; sectionIndex >= 0; sectionIndex--) {
+    const section = sections[sectionIndex]!;
+    const steps = section.chapters.length;
+    for (let slot = 0; slot < steps; slot++) {
+      const stepIndex = steps - 1 - slot;
+      const final = slot === 0;
+      push({
+        type: "step",
+        key: section.chapters[stepIndex]!.chapter_id,
+        sectionIndex,
+        stepIndex,
+        slot,
+        height: final ? FINAL_HEIGHT : STEP_HEIGHT,
+        centerY: final ? FINAL_CENTER : STEP_HEIGHT / 2,
+      });
+    }
+    const gate = section.gate;
+    const height = gate ? gateHeight(gate.aspect, width) : SECTION_GAP;
+    push({ type: gate ? "gate" : "gap", key: `${section.section_id}:below`, sectionIndex, height, centerY: height / 2 });
+  }
+  return rows;
 }
 
 /**
@@ -63,26 +85,32 @@ export function stepState(chapter: SectionChapter, section: JourneySection, curr
   return chapter.chapter_id === section.next_chapter_id ? "open" : "locked";
 }
 
-/** The section whose band is at the top when the list is scrolled to y. */
-export function sectionIndexAt({ rows, headerIndices }: MapRows, y: number): number {
-  let found = 0;
-  for (const index of headerIndices) {
-    const row = rows[index]!;
-    if (row.offset > y) break;
-    found = row.sectionIndex;
+/** The row at y (from the top of the list), the first or last one past the ends. */
+export function rowIndexAt(rows: MapRow[], y: number): number {
+  let low = 0;
+  let high = rows.length - 1;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (rows[middle]!.offset <= y) low = middle;
+    else high = middle - 1;
   }
-  return found;
+  return low;
 }
 
-/** Where a step is when it is off screen; null while it can be seen (below the band, above the bottom). */
-export function stepDirection(row: MapRow, y: number, viewportHeight: number): "up" | "down" | null {
+/** The section in the middle of the visible part of the list: the one the band at the top is about. */
+export function sectionAt(rows: MapRow[], scrollY: number, visibleHeight: number): number {
+  return rows.length === 0 ? 0 : rows[rowIndexAt(rows, scrollY + visibleHeight / 2)]!.sectionIndex;
+}
+
+/** Where a step is when it is off screen; null while it can be seen. */
+export function stepDirection(row: MapRow, y: number, visibleHeight: number): "up" | "down" | null {
   const middle = row.offset + row.centerY;
-  if (middle < y + HEADER_HEIGHT) return "up";
-  return middle > y + viewportHeight ? "down" : null;
+  if (middle < y) return "up";
+  return middle > y + visibleHeight ? "down" : null;
 }
 
-// The route: an S of even bends, the first to the left. Every section starts and ends in the middle, so
-// a bend takes about four steps, stretched or squeezed a little to fit the section's number of steps.
+// The route: an S of even bends, the first (from the top) to the left. Every section starts and ends in
+// the middle, so a bend takes about four steps, stretched or squeezed a little to fit the section.
 
 const STEPS_PER_BEND = 4;
 
@@ -92,13 +120,68 @@ function bendCount(steps: number): number {
 
 /** How far a bend leans out from the middle. */
 function bendDepth(width: number): number {
-  return Math.min(90, width * 0.16);
+  return Math.min(110, width * 0.22);
 }
 
-/** Horizontal centre of a step. */
-export function stepCenterX(stepIndex: number, steps: number, width: number): number {
+/** Horizontal centre of the step in this slot; between two slots, of the path joining them. */
+export function stepCenterX(slot: number, steps: number, width: number): number {
   if (steps < 2) return width / 2;
-  return width / 2 - bendDepth(width) * Math.sin((Math.PI * bendCount(steps) * stepIndex) / (steps - 1));
+  return width / 2 - bendDepth(width) * Math.sin((Math.PI * bendCount(steps) * slot) / (steps - 1));
+}
+
+/** Top of a slot's row, from the top of its section. */
+function slotTop(slot: number): number {
+  return slot === 0 ? 0 : FINAL_HEIGHT + (slot - 1) * STEP_HEIGHT;
+}
+
+/** Middle of the step in this slot, from the top of its section; between two slots, of the path. */
+function slotCenterY(slot: number): number {
+  const below = Math.floor(slot);
+  const center = (s: number) => (s === 0 ? FINAL_CENTER : slotTop(s) + STEP_HEIGHT / 2);
+  return center(below) + (slot - below) * (center(below + 1) - center(below));
+}
+
+// The dotted path. Each step's row draws the dots down to the step below it: that step's row paints
+// later, over the dots' far end, and its own button paints over their near end.
+
+const DOT_SPACING = 13;
+/** Room between a button's edge and the nearest dot. */
+const DOT_CLEARANCE = 8;
+/** Below a step its side and shadow show too. */
+const UNDER_STEP = 12;
+const SAMPLES = 24;
+
+export type Dot = { x: number; y: number };
+
+/** The dots from the step in this slot to the one under it, from the top of the slot's row; none for the lowest. */
+export function pathDots(slot: number, steps: number, width: number): Dot[] {
+  if (slot >= steps - 1) return [];
+  const top = slotTop(slot);
+  const points = Array.from({ length: SAMPLES + 1 }, (_, i) => {
+    const t = slot + i / SAMPLES;
+    return { x: stepCenterX(t, steps, width), y: slotCenterY(t) - top };
+  });
+  // Length along the path up to each sample.
+  const along = [0];
+  for (let i = 1; i < points.length; i++) {
+    along.push(along[i - 1]! + Math.hypot(points[i]!.x - points[i - 1]!.x, points[i]!.y - points[i - 1]!.y));
+  }
+  const total = along[along.length - 1]!;
+  const start = (slot === 0 ? FINAL_REACH : STEP_SIZE / 2 + UNDER_STEP) + DOT_CLEARANCE;
+  const end = total - STEP_SIZE / 2 - DOT_CLEARANCE;
+  if (end <= start) return [];
+  const count = Math.max(1, Math.floor((end - start) / DOT_SPACING) + 1);
+  const gap = count > 1 ? (end - start) / (count - 1) : 0;
+
+  return Array.from({ length: count }, (_, k) => {
+    const at = count > 1 ? start + k * gap : (start + end) / 2;
+    let i = 1;
+    while (i < along.length - 1 && along[i]! < at) i++;
+    const share = (at - along[i - 1]!) / (along[i]! - along[i - 1]! || 1);
+    const a = points[i - 1]!;
+    const b = points[i]!;
+    return { x: a.x + share * (b.x - a.x), y: a.y + share * (b.y - a.y) };
+  });
 }
 
 const MAX_DECORATION = 160;
@@ -109,14 +192,14 @@ export type SidePlace = {
   side: "left" | "right";
   size: number;
   left: number;
-  /** The step row that draws it, and its top in that row (negative: it reaches up over the rows before). */
-  stepIndex: number;
+  /** The slot whose row draws it, and its top in that row (negative: it reaches up over the rows above). */
+  slot: number;
   top: number;
 };
 
 /**
- * One place per bend, from the top down, on the side the route leans away from. A place is taller than
- * a row and every row paints over the ones before it, so the lowest row it touches is the one to draw it.
+ * One place per bend, from the top down, on the side the route leans away from. A place can be taller
+ * than a row; the lowest row it touches draws it, so it is not left out while that row is on screen.
  */
 export function sidePlaces(steps: number, width: number): SidePlace[] {
   if (steps < 2) return [];
@@ -126,15 +209,17 @@ export function sidePlaces(steps: number, width: number): SidePlace[] {
   const size = Math.min(MAX_DECORATION, free - 2 * DECORATION_GAP);
   return Array.from({ length: bends }, (_, bend) => {
     const side = bend % 2 === 0 ? "right" : "left";
-    const centerY = ((bend + 0.5) * (steps - 1) * STEP_HEIGHT) / bends + STEP_HEIGHT / 2;
-    const stepIndex = Math.min(steps - 1, Math.ceil((centerY + size / 2) / STEP_HEIGHT) - 1);
+    const centerY = slotCenterY(((bend + 0.5) * (steps - 1)) / bends);
+    const bottom = centerY + size / 2;
+    let slot = steps - 1;
+    while (slot > 0 && slotTop(slot) >= bottom) slot--;
     const inset = (free - size) / 2;
     return {
       side,
       size,
       left: side === "left" ? inset : width - inset - size,
-      stepIndex,
-      top: centerY - size / 2 - stepIndex * STEP_HEIGHT,
+      slot,
+      top: centerY - size / 2 - slotTop(slot),
     };
   });
 }

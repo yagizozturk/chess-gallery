@@ -19,7 +19,7 @@ export function SideDecoration({ decoration, place }: { decoration: MapDecoratio
       style={{ position: "absolute", left, top, width: size, height: size }}
     >
       {decoration.type === "lottie" ? (
-        <Lottie uri={decoration.uri} size={size} />
+        <LoopingLottie uri={decoration.uri} width={size} height={size} />
       ) : (
         <Image source={{ uri: decoration.uri }} contentFit="contain" cachePolicy="disk" style={{ width: size, height: size }} />
       )}
@@ -28,7 +28,7 @@ export function SideDecoration({ decoration, place }: { decoration: MapDecoratio
 }
 
 /** Plays while the map is in front, and not at all with Reduce Motion on. */
-function Lottie({ uri, size }: { uri: string; size: number }) {
+export function LoopingLottie({ uri, width, height }: { uri: string; width: number; height: number }) {
   const ref = useRef<LottieView>(null);
   const still = useReducedMotion();
   const focused = useIsFocused();
@@ -39,5 +39,5 @@ function Lottie({ uri, size }: { uri: string; size: number }) {
     else ref.current?.pause();
   }, [focused, still]);
 
-  return <LottieView ref={ref} source={{ uri }} autoPlay={!still} loop style={{ width: size, height: size }} />;
+  return <LottieView ref={ref} source={{ uri }} autoPlay={!still} loop style={{ width, height }} />;
 }

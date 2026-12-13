@@ -407,6 +407,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"section_gates": {
+                  Row: {
+                    "aspect": number,"created_at": string,"kind": Database["public"]['Enums']["decoration_kind"],"section_id": string,"storage_path": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aspect": number,"created_at"?: string,"kind": Database["public"]['Enums']["decoration_kind"],"section_id": string,"storage_path": string
+                  }
+                  Update: {
+                    "aspect"?: number,"created_at"?: string,"kind"?: Database["public"]['Enums']["decoration_kind"],"section_id"?: string,"storage_path"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "section_gates_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: true
+      referencedRelation: "sections"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sections": {
                   Row: {
                     "created_at": string,"final_bonus": number,"full_collection_bonus": number,"grid_cols": number,"grid_rows": number,"guess_bonus_per_tile": number,"guess_cooldown_tiles": number,"id": string,"is_active": boolean,"order_index": number,"painting_id": string,"tile_version": number

@@ -12,16 +12,19 @@ import type { GuessResult, Journey, JourneySection } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { useToast } from "@/components/toast";
 import { DECORATIONS_BUCKET, decorationsByBend } from "@/features/map/decorations";
+import { FinalPainting, finalPaintingSize } from "@/features/map/final-painting";
+import { GateArt } from "@/features/map/gate-art";
 import { GuessModal } from "@/features/map/guess-modal";
+import { KNIGHT_MARKER, KnightMarker } from "@/features/map/knight-marker";
+import { MapBackdrop } from "@/features/map/map-backdrop";
 import {
   buildMapRows,
   currentChapterId,
-  FINAL_SIZE,
-  HEADER_HEIGHT,
   type MapRow,
-  sectionIndexAt,
+  pathDots,
+  rowIndexAt,
+  sectionAt,
   sidePlaces,
-  STEP_HEIGHT,
   STEP_SIZE,
   stepCenterX,
   stepDirection,
@@ -31,22 +34,24 @@ import {
 } from "@/features/map/map-rows";
 import { PaintingViewer, type Unveiling } from "@/features/map/painting-viewer";
 import { pathButtonHeight } from "@/features/map/path-button";
-import { SectionBand } from "@/features/map/section-band";
+import { BAND_HEIGHT, SectionBand } from "@/features/map/section-band";
 import { sectionTheme } from "@/features/map/section-theme";
 import { SideDecoration } from "@/features/map/side-decoration";
-import { StatBar } from "@/features/map/stat-bar";
 import { StepNode } from "@/features/map/step-node";
-import { StickyBands } from "@/features/map/sticky-bands";
+import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
 import { takePendingReveal, usePendingReveal } from "@/features/puzzle/pending-reveal";
 import { supabase } from "@/lib/supabase";
-import { colors, radius, spacing } from "@/theme";
+import { darkMapColors, radius, spacing } from "@/theme";
 
-/** Room for the final step's label under its node. */
-const STEP_WIDTH = 180;
-/** Where on the screen the map puts the step it scrolls to, as a share of the height. */
-const FOCUS_AT = 0.48;
+/** Where on the screen the map puts the step it scrolls to, as a share of the visible height. */
+const FOCUS_AT = 0.5;
+/** Under the first section, besides the room the tab bar floats over. */
+const LIST_BOTTOM = spacing.xxl;
+/** A guess of the tab bar's height, for the very first scroll position (before the list is measured). */
+const TAB_BAR_GUESS = 84;
+const DOT = 8;
 
-/** Public URL of a decoration file: no signing, so devices cache it by path. */
+/** Public URL of a decoration or gate file: no signing, so devices cache it by path. */
 const decorationUrl = (path: string) => supabase.storage.from(DECORATIONS_BUCKET).getPublicUrl(path).data.publicUrl;
 
 /** A panel opened for a section. The id stays while the panel fades out. */
@@ -57,7 +62,10 @@ type ViewerPanel = SectionPanel & { unveiling: Unveiling | null; coins: number }
 
 type JourneyMapProps = { journey: Journey; onUrlExpired: () => void };
 
-/** The whole journey as one list: each section's sticky band, then its steps, one section after another. */
+/**
+ * The whole journey as one list on a dark wall, climbed from the bottom: each section from its gate up
+ * to its painting, the next section above it. The band at the top follows the section in the middle.
+ */
 export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -68,27 +76,27 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
   const pending = usePendingReveal();
 
   const { sections } = journey;
-  const map = useMemo(() => buildMapRows(sections), [sections]);
-  const { rows, headerIndices } = map;
-  const bandOffsets = useMemo(() => headerIndices.map((index) => rows[index]!.offset), [rows, headerIndices]);
+  const rows = useMemo(() => buildMapRows(sections, width), [sections, width]);
   const currentId = currentChapterId(journey);
   const currentRow = rows.find((row) => row.key === currentId);
 
-  // Open a few rows above the step to play, so it starts near the middle without a visible scroll. With
-  // nothing left to play, open on the section the server points to.
+  const [viewportHeight, setViewportHeight] = useState(0);
+  // The glass tab bar floats over the list: what is under it does not count as visible.
+  const visibleHeight = viewportHeight > 0 ? viewportHeight - insets.bottom : windowHeight - insets.top - TOP_BAR_HEIGHT - BAND_HEIGHT - TAB_BAR_GUESS;
+
+  // Open on the step to play, near the middle, without a visible scroll. With nothing left to play, on
+  // the first step of the section the server points to.
   const [firstRow] = useState(() => {
-    const rowsAbove = Math.max(1, Math.floor((windowHeight * FOCUS_AT - HEADER_HEIGHT) / STEP_HEIGHT));
-    const current = rows.findIndex((row) => row.key === currentId);
-    return current >= 0
-      ? Math.max(0, current - rowsAbove)
-      : Math.max(0, rows.findIndex((row) => row.key === journey.focus_section_id));
+    const target =
+      currentRow ?? rows.find((row) => row.key === sections.find((s) => s.section_id === journey.focus_section_id)?.chapters[0]?.chapter_id);
+    if (!target) return 0;
+    return rowIndexAt(rows, target.offset + target.centerY - visibleHeight * FOCUS_AT);
   });
 
-  // The scroll position, for the bands (UI thread) and for decisions in JS.
+  // The scroll position, for the wall (UI thread) and for decisions in JS.
   const scrollOffset = useSharedValue(rows[firstRow]?.offset ?? 0);
   const scrollY = useRef(rows[firstRow]?.offset ?? 0);
-  const [viewportHeight, setViewportHeight] = useState(0);
-  const [topSection, setTopSection] = useState(() => sectionIndexAt(map, scrollY.current));
+  const [bandSection, setBandSection] = useState(() => sectionAt(rows, scrollY.current, visibleHeight));
   const [direction, setDirection] = useState<"up" | "down" | null>(null);
   const [guess, setGuess] = useState<SectionPanel>(CLOSED);
   const [viewer, setViewer] = useState<ViewerPanel>({ ...CLOSED, unveiling: null, coins: 0 });
@@ -96,15 +104,12 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
   const [nextViewer, setNextViewer] = useState<ViewerPanel | null>(null);
   const [lift, setLift] = useState<{ sectionId: string; tileIndex: number; guessUnlocked: boolean } | null>(null);
 
-  // The glass tab bar floats over the list: what is under it does not count as visible.
-  const visibleHeight = viewportHeight - insets.bottom;
-
   const followScroll = useCallback(() => {
-    setTopSection(sectionIndexAt(map, scrollY.current));
+    setBandSection(sectionAt(rows, scrollY.current, visibleHeight));
     if (viewportHeight > 0) {
       setDirection(currentRow ? stepDirection(currentRow, scrollY.current, visibleHeight) : null);
     }
-  }, [map, currentRow, viewportHeight, visibleHeight]);
+  }, [rows, currentRow, viewportHeight, visibleHeight]);
 
   const onScrolled = useCallback(
     (y: number) => {
@@ -159,10 +164,16 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
   }, [pending, focused, sections, rows, visibleHeight, scrollToRow, announceGuess]);
 
   // The notice covers part of the band, so it waits for the cloth.
-  const onLiftDone = () => {
+  const onLiftDone = useCallback(() => {
     setLift(null);
     if (lift?.guessUnlocked) announceGuess();
-  };
+  }, [lift, announceGuess]);
+
+  // The band shows another section: there is no cloth to lift in sight.
+  const bandSectionId = sections[bandSection]?.section_id;
+  useEffect(() => {
+    if (lift && lift.sectionId !== bandSectionId) onLiftDone();
+  }, [lift, bandSectionId, onLiftDone]);
 
   const openPainting = (sectionId: string) => setViewer({ sectionId, open: true, unveiling: null, coins: 0 });
 
@@ -178,8 +189,6 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
           total: String(section.total_tiles),
         },
       });
-    } else if (state === "completed" && chapter.is_final) {
-      openPainting(section.section_id);
     } else if (section.status === "locked") {
       toast.show({ title: t("map.lockedTitle"), message: t("map.lockedMessage"), tone: "info" });
     } else {
@@ -208,80 +217,110 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
     if (viewer.coins > 0) toast.show({ title: t("common.coins", { count: viewer.coins }), tone: "gold" });
   };
 
-  // The top section has two bands, the one in the list and the sticky one over it: only the latter lifts.
-  const renderBand = (index: number, sticky: boolean) => {
-    const section = sections[index]!;
-    const id = section.section_id;
-    return (
-      <SectionBand
-        section={section}
-        number={index + 1}
-        theme={sectionTheme(index)}
-        holdReveal={(guess.open && guess.sectionId === id) || nextViewer?.sectionId === id}
-        liftTileIndex={lift?.sectionId === id && sticky === (index === topSection) ? lift.tileIndex : null}
-        onLiftDone={onLiftDone}
-        onGuess={() => setGuess({ sectionId: id, open: true })}
-        onOpenPainting={() => openPainting(id)}
-        onUrlExpired={onUrlExpired}
-      />
-    );
-  };
-
-  const renderRow = ({ item: row }: { item: MapRow }) => {
+  const renderStep = (row: StepRow) => {
     const section = sections[row.sectionIndex]!;
     const theme = sectionTheme(row.sectionIndex);
-    if (row.type === "header") {
-      // Under the sticky copy of the same band, this one is out of sight: hide it from screen readers.
-      const covered = row.sectionIndex === topSection;
-      return (
-        <View accessibilityElementsHidden={covered} importantForAccessibility={covered ? "no-hide-descendants" : "auto"}>
-          {renderBand(row.sectionIndex, false)}
+    const chapter = section.chapters[row.stepIndex]!;
+    const steps = section.chapters.length;
+    const state = stepState(chapter, section, currentId);
+    const x = stepCenterX(row.slot, steps, width);
+    const places = sidePlaces(steps, width);
+    const decorations = decorationsByBend(section.decorations, places.length, decorationUrl);
+    // The path below this step is walked once the step under it is solved.
+    const walked = section.chapters[row.stepIndex - 1]?.completed ?? false;
+    const press = () => onStepPress(section, row, state);
+
+    let node;
+    if (row.slot === 0) {
+      const frame = finalPaintingSize(section);
+      const playable = state === "current" || state === "open";
+      node = (
+        <>
+          <View style={[styles.place, { left: x - frame.width / 2, top: row.centerY - frame.height / 2 }]}>
+            <FinalPainting section={section} onPress={() => openPainting(section.section_id)} onUrlExpired={onUrlExpired} />
+          </View>
+          {playable ? (
+            // In front of the painting's lower left corner.
+            <View
+              style={[
+                styles.place,
+                {
+                  left: x - frame.width / 2 - KNIGHT_MARKER.center.x + 4,
+                  top: row.centerY + frame.height / 2 - KNIGHT_MARKER.center.y - 6,
+                },
+              ]}
+            >
+              <KnightMarker
+                theme={theme}
+                onPress={press}
+                accessibilityLabel={t("section.finalReveal")}
+                accessibilityState={{ selected: state === "current" }}
+              />
+            </View>
+          ) : null}
+        </>
+      );
+    } else {
+      const knight = state === "current";
+      node = (
+        <View
+          style={[
+            styles.place,
+            knight
+              ? { left: x - KNIGHT_MARKER.center.x, top: row.centerY - KNIGHT_MARKER.center.y }
+              : { left: x - STEP_SIZE / 2, top: row.centerY - pathButtonHeight(STEP_SIZE) / 2 },
+          ]}
+        >
+          <StepNode number={chapter.order_index} type={chapter.type} state={state} theme={theme} onPress={press} />
         </View>
       );
     }
 
-    const chapter = section.chapters[row.stepIndex]!;
-    const steps = section.chapters.length;
-    const state = stepState(chapter, section, currentId);
-    const places = sidePlaces(steps, width);
-    const decorations = decorationsByBend(section.decorations, places.length, decorationUrl);
     return (
-      <View style={{ height: row.height, backgroundColor: theme.background }}>
+      <View style={{ height: row.height }}>
+        {pathDots(row.slot, steps, width).map((dot, i) => (
+          <View
+            key={i}
+            pointerEvents="none"
+            style={[styles.dot, { left: dot.x - DOT / 2, top: dot.y - DOT / 2, backgroundColor: walked ? darkMapColors.dot : darkMapColors.dotAhead }]}
+          />
+        ))}
         {places.map((place, bend) => {
-          const decoration = place.stepIndex === row.stepIndex ? decorations[bend] : null;
+          const decoration = place.slot === row.slot ? decorations[bend] : null;
           return decoration ? <SideDecoration key={bend} decoration={decoration} place={place} /> : null;
         })}
-        <View
-          pointerEvents="box-none"
-          style={[
-            styles.step,
-            {
-              left: stepCenterX(row.stepIndex, steps, width) - STEP_WIDTH / 2,
-              top: row.centerY - pathButtonHeight(chapter.is_final ? FINAL_SIZE : STEP_SIZE) / 2,
-            },
-          ]}
-        >
-          <StepNode
-            number={chapter.order_index}
-            type={chapter.type}
-            state={state}
-            isFinal={chapter.is_final}
-            theme={theme}
-            onPress={() => onStepPress(section, row, state)}
-          />
-        </View>
+        {node}
       </View>
     );
   };
 
-  const topTheme = sectionTheme(topSection);
+  const renderRow = ({ item: row }: { item: MapRow }) => {
+    if (row.type === "step") return renderStep(row);
+    const gate = sections[row.sectionIndex]!.gate;
+    if (row.type === "gate" && gate) return <GateArt gate={gate} uri={decorationUrl(gate.path)} width={width} height={row.height} />;
+    return <View style={{ height: row.height }} />;
+  };
+
+  const band = sections[bandSection]!;
+  const viewerIndex = sections.findIndex((section) => section.section_id === viewer.sectionId);
 
   return (
-    // The stat bar sits on the colour of the section at the top, so it reads as part of the map.
-    <View style={[styles.root, { backgroundColor: topTheme.background, paddingTop: insets.top }]}>
-      {focused ? <StatusBar style="dark" /> : null}
-      <StatBar coins={journey.player.coins} cleanStreak={journey.player.clean_streak} />
+    <View style={[styles.root, { paddingTop: insets.top }]}>
+      {focused ? <StatusBar style="light" /> : null}
+      <TopBar coins={journey.player.coins} cleanStreak={journey.player.clean_streak} />
+      <SectionBand
+        section={band}
+        number={bandSection + 1}
+        theme={sectionTheme(bandSection)}
+        holdReveal={(guess.open && guess.sectionId === band.section_id) || nextViewer?.sectionId === band.section_id}
+        liftTileIndex={lift?.sectionId === band.section_id ? lift.tileIndex : null}
+        onLiftDone={onLiftDone}
+        onGuess={() => setGuess({ sectionId: band.section_id, open: true })}
+        onOpenPainting={() => openPainting(band.section_id)}
+        onUrlExpired={onUrlExpired}
+      />
       <View style={styles.list}>
+        <MapBackdrop scrollY={scrollOffset} />
         <Animated.FlatList
           ref={listRef}
           data={rows}
@@ -291,18 +330,15 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
           initialScrollIndex={firstRow}
           initialNumToRender={12}
           windowSize={7}
-          // A decoration reaches out of its row: clipped rows (Android's default) would make it pop in.
+          // Knights, dots and decorations reach out of their rows: clipped rows (Android's default) would
+          // make them pop in.
           removeClippedSubviews={false}
           showsVerticalScrollIndicator={false}
-          style={{ backgroundColor: topTheme.background }}
-          ListFooterComponent={
-            <View style={{ height: spacing.xxl, backgroundColor: sectionTheme(sections.length - 1).background }} />
-          }
+          ListFooterComponent={<View style={{ height: LIST_BOTTOM + insets.bottom }} />}
           onLayout={(event) => setViewportHeight(event.nativeEvent.layout.height)}
           scrollEventThrottle={16}
           onScroll={scrollHandler}
         />
-        <StickyBands scrollY={scrollOffset} offsets={bandOffsets} top={topSection} renderBand={(index) => renderBand(index, true)} />
       </View>
 
       {currentRow && direction ? (
@@ -320,7 +356,7 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
             <SymbolView
               name={direction === "up" ? { ios: "arrow.up", android: "arrow_upward" } : { ios: "arrow.down", android: "arrow_downward" }}
               size={17}
-              tintColor={colors.goldLight}
+              tintColor={darkMapColors.buttonIcon}
             />
             <AppText variant="button" style={styles.returnText}>
               {t("map.returnToStep")}
@@ -331,7 +367,9 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
 
       {guess.sectionId ? <GuessModal sectionId={guess.sectionId} visible={guess.open} onClose={onGuessClosed} onDismissed={onGuessDismissed} /> : null}
       <PaintingViewer
-        section={sections.find((section) => section.section_id === viewer.sectionId)}
+        section={sections[viewerIndex]}
+        number={viewerIndex + 1}
+        theme={sectionTheme(Math.max(0, viewerIndex))}
         visible={viewer.open}
         unveiling={viewer.unveiling}
         onClose={onViewerClosed}
@@ -342,9 +380,10 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
+  root: { flex: 1, backgroundColor: darkMapColors.background },
   list: { flex: 1, overflow: "hidden" },
-  step: { position: "absolute", width: STEP_WIDTH, alignItems: "center" },
+  place: { position: "absolute" },
+  dot: { position: "absolute", width: DOT, height: DOT, borderRadius: DOT / 2 },
   returnHost: { position: "absolute", left: 0, right: 0, alignItems: "center" },
   returnButton: {
     flexDirection: "row",
@@ -353,15 +392,10 @@ const styles = StyleSheet.create({
     minHeight: 46,
     paddingHorizontal: spacing.xl,
     borderRadius: radius.pill,
-    backgroundColor: colors.navy,
-    borderWidth: 1.5,
-    borderColor: colors.goldDark,
-    shadowColor: "#000",
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
+    backgroundColor: darkMapColors.button,
+    borderBottomWidth: 3,
+    borderBottomColor: darkMapColors.buttonEdge,
   },
-  returnText: { color: colors.textOnNavy },
+  returnText: { color: darkMapColors.buttonText },
   pressed: { transform: [{ scale: 0.96 }] },
 });

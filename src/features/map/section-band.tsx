@@ -2,18 +2,20 @@ import { SymbolView } from "expo-symbols";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
+import Animated, { FadeIn, useAnimatedStyle, withTiming } from "react-native-reanimated";
 
 import type { JourneySection } from "@/api/types";
 import { AppText } from "@/components/app-text";
-import { LockGlyph, PaintingFrame } from "@/features/map/art";
+import { LockGlyph } from "@/features/map/art";
 import { CollectionBadge, isFullCollection } from "@/features/map/collection-badge";
 import { fitPainting } from "@/features/map/layout";
-import { HEADER_HEIGHT } from "@/features/map/map-rows";
 import type { SectionTheme } from "@/features/map/section-theme";
 import { TileMosaic } from "@/features/map/tile-mosaic";
-import { colors, fonts, mapColors, radius, spacing } from "@/theme";
+import { colors, darkMapColors, fonts, mapColors, radius, spacing } from "@/theme";
 
-const THUMBNAIL = { maxWidth: 88, maxHeight: 74, frame: 6 };
+/** The band's full height, its margins included. */
+export const BAND_HEIGHT = 112;
+const THUMBNAIL = { maxWidth: 84, maxHeight: 70, frame: 5 };
 /** The card's darker bottom edge, its "3D" side. */
 const CARD_EDGE = 5;
 // The band's height is fixed (the list places rows by it), so its text may only grow so much.
@@ -33,48 +35,52 @@ type SectionBandProps = {
   onUrlExpired: () => void;
 };
 
-/** Sticky band of a section: its number, the painting's name once known, the guess, and the painting so far. */
+/**
+ * The band at the top of the map, about the section in the middle of the screen: its number, the
+ * painting's name once known, the guess, and the painting so far. Its colour follows the section.
+ */
 export function SectionBand(props: SectionBandProps) {
   const { section, number, theme, holdReveal, liftTileIndex, onLiftDone, onGuess, onOpenPainting, onUrlExpired } = props;
   const { t } = useTranslation();
   const locked = section.status === "locked";
   const revealed = section.revealed && !holdReveal;
   const box = fitPainting(section.painting, THUMBNAIL.maxWidth, THUMBNAIL.maxHeight);
+  const colour = useAnimatedStyle(() => ({ backgroundColor: withTiming(theme.accentDark, { duration: 250 }) }), [theme]);
 
   return (
-    // Only the guess and the painting take touches: a drag on the rest of the sticky band scrolls the list.
-    // A raised card (a darker bottom edge) on the section's background, inset from the screen's sides.
-    <View style={[styles.band, { backgroundColor: theme.background }]} pointerEvents="box-none">
-      <View style={[styles.card, { backgroundColor: theme.accent, borderBottomColor: theme.accentDark }]} pointerEvents="box-none">
-        <View style={styles.text} pointerEvents="box-none">
-          <View style={styles.names} pointerEvents="none">
-            <View style={styles.eyebrowRow}>
-              <AppText variant="label" style={styles.eyebrow} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                {t("map.sectionN", { n: number })}
-              </AppText>
-              {isFullCollection(section) ? (
-                <CollectionBadge />
-              ) : locked ? null : (
-                <AppText variant="caption" style={styles.progress} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                  {t("map.progress", { open: section.tiles_open, total: section.total_tiles })}
+    // A raised card (a darker bottom edge), inset from the screen's sides. Its content fades in anew for
+    // every section.
+    <View style={styles.band}>
+      <Animated.View style={[styles.card, colour]}>
+        <Animated.View key={section.section_id} entering={FadeIn.duration(220)} style={styles.content}>
+          <View style={styles.text} pointerEvents="box-none">
+            <View style={styles.names} pointerEvents="none">
+              <View style={styles.eyebrowRow}>
+                <AppText variant="label" style={styles.eyebrow} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                  {t("map.sectionN", { n: number })}
                 </AppText>
-              )}
+                {isFullCollection(section) ? (
+                  <CollectionBadge />
+                ) : locked ? null : (
+                  <AppText variant="caption" style={styles.progress} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                    {t("map.progress", { open: section.tiles_open, total: section.total_tiles })}
+                  </AppText>
+                )}
+              </View>
+              <AppText style={styles.title} numberOfLines={1} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                {(revealed && section.painting.title) || t("map.unknownPainting")}
+              </AppText>
             </View>
-            <AppText style={styles.title} numberOfLines={1} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>
-              {(revealed && section.painting.title) || t("map.unknownPainting")}
-            </AppText>
+            <BandStatus section={section} revealed={revealed} onGuess={onGuess} />
           </View>
-          <BandStatus section={section} revealed={revealed} onGuess={onGuess} />
-        </View>
 
-        <Pressable
-          onPress={onOpenPainting}
-          accessibilityRole="imagebutton"
-          accessibilityLabel={t("map.enlarge")}
-          hitSlop={8}
-          style={({ pressed }) => pressed && styles.pressed}
-        >
-          <PaintingFrame variant={locked ? "locked" : revealed ? "completed" : "active"} thickness={THUMBNAIL.frame}>
+          <Pressable
+            onPress={onOpenPainting}
+            accessibilityRole="imagebutton"
+            accessibilityLabel={t("map.enlarge")}
+            hitSlop={8}
+            style={({ pressed }) => [styles.thumbnail, pressed && styles.pressed]}
+          >
             <TileMosaic
               rows={section.grid_rows}
               cols={section.grid_cols}
@@ -87,9 +93,9 @@ export function SectionBand(props: SectionBandProps) {
               liftTileIndex={liftTileIndex}
               onLiftDone={onLiftDone}
             />
-          </PaintingFrame>
-        </Pressable>
-      </View>
+          </Pressable>
+        </Animated.View>
+      </Animated.View>
     </View>
   );
 }
@@ -147,19 +153,30 @@ function Chip({ icon, children }: { icon?: ReactNode; children: string }) {
 
 const styles = StyleSheet.create({
   band: {
-    height: HEADER_HEIGHT,
+    height: BAND_HEIGHT,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.md,
   },
   card: {
+    flex: 1,
+    borderRadius: radius.lg,
+    borderBottomWidth: CARD_EDGE,
+    borderBottomColor: darkMapColors.shadow,
+  },
+  content: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
-    borderRadius: radius.lg,
-    borderBottomWidth: CARD_EDGE,
+  },
+  thumbnail: {
+    padding: THUMBNAIL.frame,
+    borderRadius: 4,
+    backgroundColor: darkMapColors.frame,
+    borderBottomWidth: 3,
+    borderBottomColor: darkMapColors.frameShade,
   },
   text: { flex: 1, gap: 2 },
   names: { gap: 2 },

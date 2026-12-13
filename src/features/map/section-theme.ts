@@ -1,11 +1,9 @@
 import { sectionPalettes } from "@/theme";
 
 export type SectionTheme = {
-  /** Behind the section's steps. */
-  background: string;
-  /** Header band and playable steps. Light text on it. */
+  /** Playable steps and the top of the pedestal. */
   accent: string;
-  /** Edges, and text on the background. */
+  /** Their sides, and the band at the top. White text on it. */
   accentDark: string;
 };
 

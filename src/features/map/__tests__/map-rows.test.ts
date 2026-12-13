@@ -4,10 +4,13 @@ import type { Journey, JourneySection } from "@/api/types";
 import {
   buildMapRows,
   currentChapterId,
+  FINAL_CANVAS,
+  FINAL_CENTER,
   FINAL_HEIGHT,
-  FINAL_SIZE,
-  HEADER_HEIGHT,
-  sectionIndexAt,
+  pathDots,
+  rowIndexAt,
+  SECTION_GAP,
+  sectionAt,
   sidePlaces,
   STEP_HEIGHT,
   STEP_SIZE,
@@ -43,6 +46,7 @@ function section(id: string, total: number, done: number, overrides: Partial<Jou
     tiles_until_next_guess: 0,
     painting: { id: `p-${id}`, width: 100, height: 100 },
     decorations: [],
+    gate: null,
     ...overrides,
   };
 }
@@ -54,27 +58,33 @@ function journey(sections: JourneySection[], focus: string): Journey {
 const twoSections = [section("a", 4, 2), section("b", 9, 0, { status: "locked" })];
 
 describe("buildMapRows", () => {
-  const { rows, headerIndices } = buildMapRows(twoSections);
+  const withGate = [section("a", 4, 2, { gate: { kind: "image", path: "a/gate.png", aspect: 0.5 } }), twoSections[1]!];
+  const rows = buildMapRows(withGate, 400);
 
-  it("lists each section's band, then its steps in order", () => {
+  it("lists the last section first, each from its final step down to its first, then its gate or a gap", () => {
     expect(rows.map((row) => row.key)).toEqual([
-      "a", "a1", "a2", "a3", "a4",
-      "b", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8", "b9",
+      "b9", "b8", "b7", "b6", "b5", "b4", "b3", "b2", "b1", "b:below",
+      "a4", "a3", "a2", "a1", "a:below",
     ]);
-    expect(headerIndices).toEqual([0, 5]);
+    expect(rows.map((row) => row.type).filter((type) => type !== "step")).toEqual(["gap", "gate"]);
   });
 
-  it("places every row right after the one before", () => {
+  it("numbers slots from the top of each section", () => {
+    const a = rows.filter((row) => row.type === "step" && row.sectionIndex === 0);
+    expect(a.map((row) => (row.type === "step" ? [row.slot, row.stepIndex] : null))).toEqual([[0, 3], [1, 2], [2, 1], [3, 0]]);
+  });
+
+  it("places every row right after the one before; a gate is as tall as its proportions on this width", () => {
     let offset = 0;
     for (const row of rows) {
       expect(row.offset).toBe(offset);
       offset += row.height;
     }
-    expect(offset).toBe(2 * HEADER_HEIGHT + 11 * STEP_HEIGHT + 2 * FINAL_HEIGHT);
+    expect(offset).toBe(11 * STEP_HEIGHT + 2 * FINAL_HEIGHT + SECTION_GAP + 200);
   });
 
   it("is empty without sections", () => {
-    expect(buildMapRows([])).toEqual({ rows: [], headerIndices: [] });
+    expect(buildMapRows([], 400)).toEqual([]);
   });
 });
 
@@ -116,21 +126,29 @@ describe("stepState", () => {
 });
 
 describe("scroll position", () => {
-  const map = buildMapRows(twoSections);
-  const secondBand = map.rows[5]!.offset;
+  const rows = buildMapRows(twoSections, 400);
+  const firstOfA = rows.findIndex((row) => row.key === "a4");
 
-  it("finds the section whose band is at the top", () => {
-    expect(sectionIndexAt(map, -50)).toBe(0); // overscroll
-    expect(sectionIndexAt(map, secondBand - 1)).toBe(0);
-    expect(sectionIndexAt(map, secondBand)).toBe(1);
-    expect(sectionIndexAt(map, 99_999)).toBe(1);
+  it("finds the row at a point of the list", () => {
+    expect(rowIndexAt(rows, -50)).toBe(0); // overscroll
+    expect(rowIndexAt(rows, rows[firstOfA]!.offset - 1)).toBe(firstOfA - 1);
+    expect(rowIndexAt(rows, rows[firstOfA]!.offset)).toBe(firstOfA);
+    expect(rowIndexAt(rows, 99_999)).toBe(rows.length - 1);
+  });
+
+  it("takes the section in the middle of the screen for the band", () => {
+    const boundary = rows[firstOfA]!.offset;
+    expect(sectionAt(rows, 0, 700)).toBe(1);
+    expect(sectionAt(rows, boundary - 351, 700)).toBe(1);
+    expect(sectionAt(rows, boundary - 350, 700)).toBe(0);
+    expect(sectionAt([], 0, 700)).toBe(0);
   });
 
   it("says where an off-screen step is", () => {
-    const step = map.rows[3]!;
-    const middle = step.offset + STEP_HEIGHT / 2;
+    const step = rows[3]!;
+    const middle = step.offset + step.centerY;
     expect(stepDirection(step, 0, 700)).toBeNull();
-    expect(stepDirection(step, middle - HEADER_HEIGHT + 1, 700)).toBe("up"); // under the sticky band
+    expect(stepDirection(step, middle + 1, 700)).toBe("up");
     expect(stepDirection(step, middle - 701, 700)).toBe("down");
   });
 });
@@ -143,9 +161,9 @@ describe("stepCenterX", () => {
   it("draws an even S: left, back through the middle, right", () => {
     const x = Array.from({ length: 9 }, (_, i) => stepCenterX(i, 9, 400) - 200);
     expect(x[0]).toBeCloseTo(0);
-    expect(x[2]).toBeCloseTo(-64);
+    expect(x[2]).toBeCloseTo(-88);
     expect(x[4]).toBeCloseTo(0);
-    expect(x[6]).toBeCloseTo(64);
+    expect(x[6]).toBeCloseTo(88);
     expect(x[1]).toBeCloseTo(x[3]!);
     expect(x[5]).toBeCloseTo(-x[1]!);
   });
@@ -163,31 +181,74 @@ describe("stepCenterX", () => {
   });
 });
 
+/** Middle of a slot's step, from the top of its section. */
+function slotY(slot: number): number {
+  return slot === 0 ? FINAL_CENTER : FINAL_HEIGHT + (slot - 1) * STEP_HEIGHT + STEP_HEIGHT / 2;
+}
+
+function slotTop(slot: number): number {
+  return slot === 0 ? 0 : FINAL_HEIGHT + (slot - 1) * STEP_HEIGHT;
+}
+
+/** Half the size of a slot's step: the framed painting at the top, a button below it. */
+function reach(slot: number): { x: number; y: number } {
+  return slot === 0
+    ? { x: FINAL_CANVAS.maxWidth / 2 + FINAL_CANVAS.frame, y: FINAL_CANVAS.maxHeight / 2 + FINAL_CANVAS.frame }
+    : { x: STEP_SIZE / 2, y: STEP_SIZE / 2 };
+}
+
+describe("pathDots", () => {
+  it.each(stepCounts)("joins every step of %d to the next, clear of both", (steps) => {
+    for (const width of widths) {
+      expect(pathDots(steps - 1, steps, width)).toEqual([]);
+      for (let slot = 0; slot < steps - 1; slot++) {
+        const dots = pathDots(slot, steps, width);
+        expect(dots.length).toBeGreaterThanOrEqual(1);
+        for (const dot of dots) {
+          const y = slotTop(slot) + dot.y;
+          for (const other of [slot, slot + 1]) {
+            const half = reach(other);
+            const dx = Math.abs(dot.x - stepCenterX(other, steps, width));
+            const dy = Math.abs(y - slotY(other));
+            expect(dx > half.x || dy > half.y || Math.hypot(dx, dy) > STEP_SIZE / 2).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it("goes down from the step to the one under it", () => {
+    const dots = pathDots(2, 9, 400);
+    const ys = dots.map((dot) => dot.y);
+    expect([...ys].sort((p, q) => p - q)).toEqual(ys);
+    expect(ys[0]).toBeGreaterThan(STEP_HEIGHT / 2);
+    expect(ys[ys.length - 1]).toBeLessThan(STEP_HEIGHT * 1.5);
+  });
+});
+
 describe("sidePlaces", () => {
   it("gives every bend one place, on alternating sides", () => {
     expect(sidePlaces(9, 402).map((place) => place.side)).toEqual(["right", "left"]);
     expect(sidePlaces(16, 402).map((place) => place.side)).toEqual(["right", "left", "right", "left"]);
   });
 
-  it.each(stepCounts)("keeps places of %d steps clear of the buttons, the edges and the rows below", (steps) => {
+  it.each(stepCounts)("keeps places of %d steps clear of the steps and the edges, inside the section", (steps) => {
     for (const width of widths) {
-      for (const { size, left, top, stepIndex } of sidePlaces(steps, width)) {
-        const placeTop = stepIndex * STEP_HEIGHT + top;
+      for (const { size, left, top, slot } of sidePlaces(steps, width)) {
+        const placeTop = slotTop(slot) + top;
         expect(size).toBeGreaterThanOrEqual(120);
         expect(left).toBeGreaterThan(0);
         expect(left + size).toBeLessThan(width);
         expect(placeTop).toBeGreaterThanOrEqual(0);
-        // A later row would paint over anything hanging out of this one.
-        const rowHeight = stepIndex === steps - 1 ? FINAL_HEIGHT : STEP_HEIGHT;
-        expect(top + size).toBeLessThanOrEqual(rowHeight);
+        // Drawn by the lowest row it touches.
+        expect(top + size).toBeLessThanOrEqual(slot === 0 ? FINAL_HEIGHT : STEP_HEIGHT);
+        expect(placeTop + size).toBeGreaterThan(slotTop(slot));
 
         for (let i = 0; i < steps; i++) {
-          const isFinal = i === steps - 1;
-          const half = (isFinal ? FINAL_SIZE : STEP_SIZE) / 2;
+          const half = reach(i);
           const x = stepCenterX(i, steps, width);
-          const y = i * STEP_HEIGHT + (isFinal ? 56 : STEP_HEIGHT / 2);
-          const apart =
-            x + half <= left || x - half >= left + size || y + half <= placeTop || y - half >= placeTop + size;
+          const y = slotY(i);
+          const apart = x + half.x <= left || x - half.x >= left + size || y + half.y <= placeTop || y - half.y >= placeTop + size;
           expect(apart).toBe(true);
         }
       }

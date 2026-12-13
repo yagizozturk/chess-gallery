@@ -115,6 +115,7 @@ export const en = {
     lockedMessage: "Finish or guess the previous painting first.",
     empty: "No paintings on display yet.",
     fullCollection: "Full collection",
+    level: "LEVEL {{n}}",
   },
   section: {
     guess: "Guess the Painting",
