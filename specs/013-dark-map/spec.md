@@ -81,7 +81,7 @@ GIF kullanılmaz, animasyonlar Lottie olur.
 - Jest (129), typecheck, `supabase test db` (398). `gate:set` lokal stack'te denendi: SVG'yi PNG'ye çevirip yükledi, oranı (0.3496) yazdı, `--remove` ile sildi.
 - iOS simülatörü, Expo Go, lokal stack: `screenshots/01-start.png` (yeni oyuncu, at ilk adımda), `02-progress.png` (7/9: sarı adımlar, sarı yol, at, final tablo ve puzzle parçası), `03-viewer.png` (büyük tablo ekranı, kaide üstünde "LEVEL 1"). Lokal stack'te tablo görselleri yüklü olmadığı için kareler kapalı görünüyor.
 - Sağ üstteki mavi dişli Expo Go'nun kendi butonu, ayarlar butonu onun altında kalıyor.
-- Migration'lar (013 ve `drop_get_section_state`) buluta gönderildi. Kapı (`assets/map/gate_section_1.png`) bulutta ve lokalde section 1'e yüklendi, public URL 200 döndü. `screenshots/04-gate-knight.png`: kullanıcının at görseli ilk adımda, altında kapı.
+- Migration'lar (013 ve `drop_get_section_state`) buluta gönderildi. Kapı (`assets/map/section_1_gate.png`) bulutta ve lokalde section 1'e yüklendi, public URL 200 döndü. `screenshots/04-gate-knight.png`: kullanıcının at görseli ilk adımda, altında kapı.
 
 ## Açık sorular
 1. Kapalı tablo görseli (kullanıcıdan bekleniyor).
