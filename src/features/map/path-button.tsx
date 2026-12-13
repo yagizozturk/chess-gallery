@@ -56,7 +56,7 @@ export function PathButton({ icon: Icon, colors, size, ...props }: PathButtonPro
         <Svg width={size} height={size} style={styles.layer}>
           <Circle cx={r} cy={r} r={r} fill={colors.top} />
         </Svg>
-        <Icon size={size * 0.42} strokeWidth={3.2} color={colors.icon} />
+        <Icon size={size * 0.58} strokeWidth={3.2} color={colors.icon} />
       </Animated.View>
     </Pressable>
   );

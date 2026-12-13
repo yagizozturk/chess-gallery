@@ -21,6 +21,7 @@ import {
   buildMapRows,
   currentChapterId,
   type MapRow,
+  PATH_DOT,
   pathDots,
   rowIndexAt,
   sectionAt,
@@ -49,7 +50,6 @@ const FOCUS_AT = 0.5;
 const LIST_BOTTOM = spacing.xxl;
 /** A guess of the tab bar's height, for the very first scroll position (before the list is measured). */
 const TAB_BAR_GUESS = 84;
-const DOT = 8;
 
 /** Public URL of a decoration or gate file: no signing, so devices cache it by path. */
 const decorationUrl = (path: string) => supabase.storage.from(DECORATIONS_BUCKET).getPublicUrl(path).data.publicUrl;
@@ -281,7 +281,7 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
           <View
             key={i}
             pointerEvents="none"
-            style={[styles.dot, { left: dot.x - DOT / 2, top: dot.y - DOT / 2, backgroundColor: walked ? darkMapColors.dot : darkMapColors.dotAhead }]}
+            style={[styles.dot, { left: dot.x - PATH_DOT / 2, top: dot.y - PATH_DOT / 2, backgroundColor: walked ? darkMapColors.dot : darkMapColors.dotAhead }]}
           />
         ))}
         {places.map((place, bend) => {
@@ -382,7 +382,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: darkMapColors.background },
   list: { flex: 1, overflow: "hidden" },
   place: { position: "absolute" },
-  dot: { position: "absolute", width: DOT, height: DOT, borderRadius: DOT / 2 },
+  dot: { position: "absolute", width: PATH_DOT, height: PATH_DOT, borderRadius: PATH_DOT / 2 },
   returnHost: { position: "absolute", left: 0, right: 0, alignItems: "center" },
   returnButton: {
     flexDirection: "row",

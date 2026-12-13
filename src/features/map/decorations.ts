@@ -14,7 +14,7 @@ export type MapDecoration = { type: "lottie" | "image"; uri: string };
 /**
  * A section's decorations by bend, from the top down (the first on the right, the next on the left…),
  * from get_journey. A bend without a row is null, and rows past the section's bends are left out:
- * a 3×3 section has 2 bends, a 4×4 has 4.
+ * a 3×3 section has 4 bends, a 4×4 has 7.
  *
  * Players see them before they guess the painting: none may give it away.
  */

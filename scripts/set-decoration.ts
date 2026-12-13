@@ -5,7 +5,7 @@
  *   npm run decoration:set -- --section <section uuid> --bend <n> --remove --target local|remote
  *
  *   --bend   0 = the first bend from the top (empty side on the right), 1 = the next (left)…
- *            A section of n steps has max(1, round((n - 1) / 4)) bends: 3×3 → 2, 4×4 → 4.
+ *            A section of n steps has max(1, floor((n - 1) / 2)) bends: 3×3 → 4, 4×4 → 7.
  *   --file   .json  a Lottie animation (kind lottie)
  *            .png, .webp or .gif  a still or animated image (kind image). At most 2 MB.
  *
@@ -40,9 +40,9 @@ const { values: args } = parseArgs({
   strict: true,
 });
 
-/** As bendCount in src/features/map/map-rows.ts (4 steps per bend). */
+/** As bendLengths in src/features/map/map-rows.ts (2 steps per bend, the top one 3 when they do not pair up). */
 function bendCount(steps: number): number {
-  return Math.max(1, Math.round((steps - 1) / 4));
+  return Math.max(1, Math.floor((steps - 1) / 2));
 }
 
 async function main(): Promise<void> {

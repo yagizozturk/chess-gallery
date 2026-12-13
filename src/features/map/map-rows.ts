@@ -6,7 +6,7 @@ import type { Journey, JourneySection, SectionChapter } from "@/api/types";
 // so the list can jump straight to any step.
 
 /** Distance between two steps. */
-export const STEP_HEIGHT = 116;
+export const STEP_HEIGHT = 128;
 /** The final step's row: the painting in its frame, with room above it before the next section. */
 export const FINAL_HEIGHT = 176;
 /** Middle of the painting, from the top of its row. */
@@ -15,7 +15,7 @@ export const FINAL_CENTER = 96;
 export const SECTION_GAP = 56;
 
 /** Width of a step's button. */
-export const STEP_SIZE = 64;
+export const STEP_SIZE = 80;
 /** The painting on the final step: the largest canvas, and the frame around it. */
 export const FINAL_CANVAS = { maxWidth: 96, maxHeight: 112, frame: 8 };
 /** Half the height of the painting with its frame at the most, for the path to keep clear of. */
@@ -109,13 +109,17 @@ export function stepDirection(row: MapRow, y: number, visibleHeight: number): "u
   return middle > y + visibleHeight ? "down" : null;
 }
 
-// The route: an S of even bends, the first (from the top) to the left. Every section starts and ends in
-// the middle, so a bend takes about four steps, stretched or squeezed a little to fit the section.
+// The route: an S of tight bends, the first (from the top) to the left. Every section starts and ends in
+// the middle, and a bend takes two steps: out to the side and back to the middle. When the steps do not
+// pair up, the top bend takes three, its two steps leaning a little less.
 
-const STEPS_PER_BEND = 4;
-
-function bendCount(steps: number): number {
-  return Math.max(1, Math.round((steps - 1) / STEPS_PER_BEND));
+/** How many steps each bend of the route takes, from the top. */
+function bendLengths(steps: number): number[] {
+  const between = steps - 1;
+  if (between < 2) return between === 1 ? [1] : [];
+  const lengths = Array.from({ length: Math.floor(between / 2) }, () => 2);
+  if (between % 2 === 1) lengths[0] = 3;
+  return lengths;
 }
 
 /** How far a bend leans out from the middle. */
@@ -125,8 +129,17 @@ function bendDepth(width: number): number {
 
 /** Horizontal centre of the step in this slot; between two slots, of the path joining them. */
 export function stepCenterX(slot: number, steps: number, width: number): number {
-  if (steps < 2) return width / 2;
-  return width / 2 - bendDepth(width) * Math.sin((Math.PI * bendCount(steps) * slot) / (steps - 1));
+  const lengths = bendLengths(steps);
+  let start = 0;
+  for (let bend = 0; bend < lengths.length; bend++) {
+    const length = lengths[bend]!;
+    if (slot <= start + length || bend === lengths.length - 1) {
+      const lean = bend % 2 === 0 ? -1 : 1;
+      return width / 2 + lean * bendDepth(width) * Math.sin((Math.PI * (slot - start)) / length);
+    }
+    start += length;
+  }
+  return width / 2;
 }
 
 /** Top of a slot's row, from the top of its section. */
@@ -144,11 +157,16 @@ function slotCenterY(slot: number): number {
 // The dotted path. Each step's row draws the dots down to the step below it: that step's row paints
 // later, over the dots' far end, and its own button paints over their near end.
 
-const DOT_SPACING = 13;
-/** Room between a button's edge and the nearest dot. */
-const DOT_CLEARANCE = 8;
+/** Width of a dot of the path. */
+export const PATH_DOT = 11;
+/** Shortest distance between two dots; the dots of a stretch spread out evenly from there. */
+const DOT_SPACING = 18;
+/** Room between a button's edge and the middle of the nearest dot. */
+const DOT_CLEARANCE = PATH_DOT / 2 + 5;
 /** Below a step its side and shadow show too. */
 const UNDER_STEP = 12;
+/** The face of a step's button sits higher than the row's middle, by half its side (depth in path-button.tsx). */
+const FACE_RISE = Math.round(STEP_SIZE * 0.12) / 2;
 const SAMPLES = 24;
 
 export type Dot = { x: number; y: number };
@@ -168,7 +186,7 @@ export function pathDots(slot: number, steps: number, width: number): Dot[] {
   }
   const total = along[along.length - 1]!;
   const start = (slot === 0 ? FINAL_REACH : STEP_SIZE / 2 + UNDER_STEP) + DOT_CLEARANCE;
-  const end = total - STEP_SIZE / 2 - DOT_CLEARANCE;
+  const end = total - STEP_SIZE / 2 - FACE_RISE - DOT_CLEARANCE;
   if (end <= start) return [];
   const count = Math.max(1, Math.floor((end - start) / DOT_SPACING) + 1);
   const gap = count > 1 ? (end - start) / (count - 1) : 0;
@@ -197,23 +215,43 @@ export type SidePlace = {
   top: number;
 };
 
+/** The box a step takes on the map, from the top of its section: the framed painting, or a button. */
+function stepBox(slot: number, steps: number, width: number) {
+  const x = stepCenterX(slot, steps, width);
+  const y = slotCenterY(slot);
+  const halfWidth = slot === 0 ? FINAL_CANVAS.maxWidth / 2 + FINAL_CANVAS.frame : STEP_SIZE / 2;
+  const halfHeight = slot === 0 ? FINAL_REACH : STEP_SIZE / 2 + UNDER_STEP;
+  return { left: x - halfWidth, right: x + halfWidth, top: y - halfHeight, bottom: y + halfHeight };
+}
+
 /**
- * One place per bend, from the top down, on the side the route leans away from. A place can be taller
- * than a row; the lowest row it touches draws it, so it is not left out while that row is on screen.
+ * One place per bend, from the top down, on the side the route leans away from, level with the middle
+ * of the bend. It is as large as it can be (up to MAX_DECORATION) between the screen's edge and the
+ * steps beside it. A place can be taller than a row; the lowest row it touches draws it, so it is not
+ * left out while that row is on screen.
  */
 export function sidePlaces(steps: number, width: number): SidePlace[] {
-  if (steps < 2) return [];
-  const bends = bendCount(steps);
-  // The free width next to the steps around the middle of the bend, which lean out at least half as far.
-  const free = width / 2 + bendDepth(width) / 2 - STEP_SIZE / 2;
-  const size = Math.min(MAX_DECORATION, free - 2 * DECORATION_GAP);
-  return Array.from({ length: bends }, (_, bend) => {
+  const boxes = Array.from({ length: steps }, (_, slot) => stepBox(slot, steps, width));
+  let start = 0;
+  return bendLengths(steps).map((length, bend) => {
     const side = bend % 2 === 0 ? "right" : "left";
-    const centerY = slotCenterY(((bend + 0.5) * (steps - 1)) / bends);
+    const centerY = slotCenterY(start + length / 2);
+    start += length;
+    // The free width beside a place this tall: from the screen's edge to the nearest step level with it.
+    const room = (size: number) => {
+      const beside = boxes.filter(
+        (box) => box.top < centerY + size / 2 + DECORATION_GAP && box.bottom > centerY - size / 2 - DECORATION_GAP,
+      );
+      return side === "right"
+        ? width - Math.max(0, ...beside.map((box) => box.right))
+        : Math.min(width, ...beside.map((box) => box.left));
+    };
+    let size = MAX_DECORATION;
+    while (size > 0 && size > room(size) - 2 * DECORATION_GAP) size--;
+    const inset = (room(size) - size) / 2;
     const bottom = centerY + size / 2;
     let slot = steps - 1;
     while (slot > 0 && slotTop(slot) >= bottom) slot--;
-    const inset = (free - size) / 2;
     return {
       side,
       size,

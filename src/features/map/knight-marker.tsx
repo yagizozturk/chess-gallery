@@ -12,6 +12,8 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
+import { STEP_SIZE } from "@/features/map/map-rows";
+
 const SOURCE = require("../../../assets/map/active-step.png");
 
 /**
@@ -24,8 +26,8 @@ const ART = {
   content: { left: 115, top: 136, right: 568, bottom: 670 },
   pedestal: { left: 212, right: 568, centerX: 390, topY: 535 },
 };
-/** On the map the pedestal is as wide as this. */
-const PEDESTAL_WIDTH = 72;
+/** On the map the pedestal is as wide as a step's button. */
+const PEDESTAL_WIDTH = STEP_SIZE;
 const SCALE = PEDESTAL_WIDTH / (ART.pedestal.right - ART.pedestal.left);
 
 export const KNIGHT_MARKER = {
