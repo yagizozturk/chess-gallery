@@ -45,7 +45,11 @@ export function BoardStage({ events, boardSize, orientation, frame = 0, onSkip, 
       <View style={StyleSheet.absoluteFill} pointerEvents="none" {...HIDDEN}>
         <SpeedLines events={events} boardSize={boardSize} center={center} />
       </View>
-      <Animated.View style={camera}>{children}</Animated.View>
+      {/* iOS sorts siblings tilted in 3D by depth: the side of the board the camera leans toward would
+          cover the titles and the counter drawn after it. A flat view of its own keeps the board under them. */}
+      <View collapsable={false}>
+        <Animated.View style={camera}>{children}</Animated.View>
+      </View>
       <View style={[styles.band, { top: frame + squareSize * 0.35, height: squareSize * 2.4 }]} pointerEvents="none" {...HIDDEN}>
         <HudTitles events={events} squareSize={squareSize} />
       </View>
