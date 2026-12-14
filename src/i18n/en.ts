@@ -98,6 +98,9 @@ export const en = {
     boardSection: "Board",
     coordinatesLabel: "Square names",
     coordinatesHint: "a–h and 1–8 on the edge of the board.",
+    effectsSection: "Effects",
+    effectsLabel: "Board effects",
+    effectsHint: "Trails, sparks, camera moves and celebrations. Off at first when Reduce Motion is on.",
     nameSection: "Username",
     nameHint: "This name appears on the leaderboard.",
     nameLabel: "Username",
@@ -276,6 +279,23 @@ export const en = {
       percent: "{{value}}%",
       tileOpened: "A new tile is waiting on the map.",
       continue: "Continue",
+    },
+    // Texts of the board effects (specs/019-board-effects).
+    effects: {
+      material: "MATERIAL +{{value}}",
+      comboStep: "x{{count}}",
+      combo: "COMBO x{{count}}",
+      labels: { pin: "PIN!", fork: "FORK!", skewer: "SKEWER!", mate: "CHECKMATE!" },
+      // What the opponent says when it gives up, one at random, before "gg".
+      reactions: {
+        a: "ok, enough ;(",
+        b: "didn't see that coming…",
+        c: "oh no, not again",
+        d: "why me?",
+        e: "fine, fine…",
+      },
+      gg: "gg",
+      skip: "Skip the celebration",
     },
   },
 };

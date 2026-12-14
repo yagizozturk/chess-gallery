@@ -5,7 +5,9 @@ import { useCallback, useMemo } from "react";
 import { useSoundEnabled } from "@/features/settings/sound-setting";
 
 // Sound and touch feedback for the board (adapted from ChessVolt mobile's use-board-feedback; the
-// sound files come from there too). Sounds follow the Settings switch; haptics always play.
+// sound files come from there too). Sounds follow the Settings switch; haptics always play. With the
+// board effects on, the move haptics come with the effects instead, at the moment they hit
+// (moveHaptics: false, specs/019-board-effects); the hint keeps its own.
 
 const SOUNDS = {
   move: { source: require("../../../../assets/audio/move-correct.mp3"), volume: 0.45 },
@@ -30,7 +32,7 @@ function haptic(action: () => Promise<void>) {
   action().catch(() => undefined);
 }
 
-export function useBoardFeedback() {
+export function useBoardFeedback({ moveHaptics = true }: { moveHaptics?: boolean } = {}) {
   const soundOn = useSoundEnabled();
   const move = useAudioPlayer(SOUNDS.move.source);
   const correct = useAudioPlayer(SOUNDS.correct.source);
@@ -51,11 +53,11 @@ export function useBoardFeedback() {
       opponentMoved: () => play(move, SOUNDS.move.volume),
       correct: () => {
         play(correct, SOUNDS.correct.volume);
-        haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
+        if (moveHaptics) haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
       },
       wrong: () => {
         play(wrong, SOUNDS.wrong.volume);
-        haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error));
+        if (moveHaptics) haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error));
       },
       hint: () => {
         play(hint, SOUNDS.hint.volume);
@@ -63,10 +65,10 @@ export function useBoardFeedback() {
       },
       solved: () => {
         play(solved, SOUNDS.solved.volume);
-        haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
+        if (moveHaptics) haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
       },
     }),
-    [correct, hint, move, play, solved, wrong],
+    [correct, hint, move, moveHaptics, play, solved, wrong],
   );
 }
 

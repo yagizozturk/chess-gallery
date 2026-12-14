@@ -17,6 +17,9 @@ import { useJourney } from "@/api/journey";
 import { AppText } from "@/components/app-text";
 import { BackButton } from "@/components/back-button";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
+import { BoardOverEffects, BoardUnderEffects } from "@/features/puzzle/board/effects/board-layers";
+import { BoardStage } from "@/features/puzzle/board/effects/board-stage";
+import { useEffectHaptics } from "@/features/puzzle/board/effects/use-effect-haptics";
 import { GalleryBoard } from "@/features/puzzle/board/gallery-board";
 import { PieceArt } from "@/features/puzzle/board/piece-art";
 import { useBoardSize } from "@/features/puzzle/board/use-board-size";
@@ -24,10 +27,13 @@ import { setPendingReveal } from "@/features/puzzle/pending-reveal";
 import { PuzzleResult } from "@/features/puzzle/puzzle-result";
 import { PuzzleButton, Sparkle } from "@/features/puzzle/puzzle-ui";
 import { usePuzzlePlayer } from "@/features/puzzle/use-puzzle-player";
+import { useBoardEffects } from "@/features/settings/board-effects-setting";
 import { useCoordinatesShown } from "@/features/settings/coordinates-setting";
 import { boardColors, playFonts, puzzleColors, spacing } from "@/theme";
 
 // The puzzle screen (specs/014-puzzle-screen): the map's dark wall, the stat pills, a violet board.
+// With the board effects on (specs/019-board-effects) the board stands on a stage that moves it, and
+// the effects draw under and over its pieces; off, the stage stands still and the layers are not there.
 
 /** The board's violet frame: its sides, and its deeper bottom edge. */
 const FRAME = 5;
@@ -48,7 +54,10 @@ export default function PuzzleScreen() {
   }>();
   const step = Number(n ?? 1);
   const steps = Number(total ?? 1);
-  const player = usePuzzlePlayer(chapterId);
+  const effectsOn = useBoardEffects();
+  const player = usePuzzlePlayer(chapterId, { effects: effectsOn });
+  const events = effectsOn ? player.events : null;
+  useEffectHaptics(events);
   const coordinates = useCoordinatesShown();
   const { data: journey } = useJourney();
   const { height } = useWindowDimensions();
@@ -103,6 +112,8 @@ export default function PuzzleScreen() {
 
   const engine = player.engine;
   const side = engine?.playerSide ?? "w";
+  const orientation = side === "w" ? "white" : "black";
+  const squareSize = boardSize / 8;
   const assignment = player.assignment;
   const themeName = assignment?.theme_slug
     ? t(`themes.${assignment.theme_slug}` as "themes.fork", { defaultValue: assignment.theme_title ?? assignment.theme_slug })
@@ -203,29 +214,33 @@ export default function PuzzleScreen() {
               ) : null}
             </View>
 
-            <Animated.View style={[styles.frame, shakeStyle]}>
-              {engine ? (
-                <View onLayout={player.onBoardReady}>
-                  <GalleryBoard
-                    key={assignment?.attempt_id}
-                    ref={player.boardRef}
-                    // The starting position only: later positions come through the board's own moves.
-                    fen={assignment?.start_fen ?? engine.fen}
-                    orientation={side === "w" ? "white" : "black"}
-                    size={boardSize}
-                    interactive={player.interactive}
-                    marks={player.marks}
-                    coordinates={coordinates}
-                    cornerRadius={BOARD_RADIUS}
-                    onMove={player.onMove}
-                  />
-                </View>
-              ) : (
-                <View style={[styles.boardPlaceholder, { width: boardSize, height: boardSize }]}>
-                  <ActivityIndicator color={puzzleColors.text} />
-                </View>
-              )}
-            </Animated.View>
+            <BoardStage events={events} boardSize={boardSize} orientation={orientation} frame={FRAME} style={styles.stage}>
+              <Animated.View style={[styles.frame, shakeStyle]}>
+                {engine ? (
+                  <View onLayout={player.onBoardReady}>
+                    <GalleryBoard
+                      key={assignment?.attempt_id}
+                      ref={player.boardRef}
+                      // The starting position only: later positions come through the board's own moves.
+                      fen={assignment?.start_fen ?? engine.fen}
+                      orientation={orientation}
+                      size={boardSize}
+                      interactive={player.interactive}
+                      marks={player.marks}
+                      coordinates={coordinates}
+                      cornerRadius={BOARD_RADIUS}
+                      underlay={events ? <BoardUnderEffects events={events} squareSize={squareSize} orientation={orientation} /> : null}
+                      overlay={events ? <BoardOverEffects events={events} squareSize={squareSize} orientation={orientation} /> : null}
+                      onMove={player.onMove}
+                    />
+                  </View>
+                ) : (
+                  <View style={[styles.boardPlaceholder, { width: boardSize, height: boardSize }]}>
+                    <ActivityIndicator color={puzzleColors.text} />
+                  </View>
+                )}
+              </Animated.View>
+            </BoardStage>
 
             <View style={styles.actions}>
               {player.saveFailed ? (
@@ -283,9 +298,9 @@ const styles = StyleSheet.create({
     borderBottomColor: puzzleColors.buttonEdge,
   },
   movesText: { fontFamily: playFonts.bodyBold, fontSize: 17, lineHeight: 22, color: puzzleColors.text, fontVariant: ["tabular-nums"] },
+  // A piece dragged off the board, and the board brought closer by the camera, pass over what follows.
+  stage: { zIndex: 1 },
   frame: {
-    // A piece dragged off the board passes over what follows it.
-    zIndex: 1,
     padding: FRAME,
     borderRadius: BOARD_RADIUS + FRAME,
     backgroundColor: puzzleColors.frame,

@@ -140,6 +140,30 @@ export const boardColors = {
   blackPiece: "#2B3040",
   blackPieceLine: "#0E1526",
   blackPieceDetail: "#EADFC6",
+  // Board effects (specs/019-board-effects). A move: a warm white trail, a light column, a glowing square.
+  effectTrail: "#FFF4CF",
+  effectLight: "#FFF8E1",
+  effectGlow: "#FFE27A",
+  // A capture: gold sparks among the taken piece's own colour, a pale ring, a star of gold rays.
+  effectSpark: "#FFD43B",
+  effectRing: "#FFF6D8",
+  effectStar: "#FFE066",
+  // Check: a red beam to the king, a red badge, the king's square beating red.
+  checkBeam: "#FF4D5E",
+  checkGlow: "#FF3348",
+  checkBadge: "#E0303F",
+  checkBadgeText: "#FFFFFF",
+  // A pin in orange (lock and line); a threatened piece's square and the knight's L in red.
+  pinLine: "#FF9F1C",
+  pinBadge: "#FF8A00",
+  pinIcon: "#FFFFFF",
+  threat: "rgba(255, 51, 72, 0.55)",
+  threatArrow: "#FF4D5E",
+  // The opponent gives up: a white flag on a pale pole, a white speech bubble.
+  flagCloth: "#FFFFFF",
+  flagPole: "#D9CBB5",
+  bubble: "#FFFFFF",
+  bubbleText: "#2A2460",
 } as const;
 
 /** The puzzle screen and its result (specs/014-puzzle-screen), on the map's dark wall. */
@@ -164,6 +188,20 @@ export const puzzleColors = {
   cardBorder: "#34365E",
   correct: "#6EE7A0",
   wrong: "#FF7A7A",
+  // Board effects (specs/019-board-effects): the texts over and above the board.
+  combo: "#FFD43B", // "COMBO x3" pill, "x2" over the piece
+  comboEdge: "#F2961C",
+  comboText: "#2A2460",
+  material: "#FFD43B", // "MATERIAL +9"
+  effectOutline: "#1B1440", // dark edge around effect texts, so they read over any square
+  label: "#FFFFFF", // "FORK!"
+  labelEdge: "#7B5CE6",
+  notation: "#FFE27A", // "25. Bf6!!"
+  markGood: "#6EE7A0", // "!"
+  markBrilliant: "#1EC5DA", // "!!"
+  markBad: "#FF5A6A", // "??"
+  markText: "#FFFFFF",
+  speedLine: "rgba(255, 255, 255, 0.55)",
 } as const;
 
 /**

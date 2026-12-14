@@ -1,5 +1,5 @@
 import type { Color, Square } from "chess.js";
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { forwardRef, type ReactNode, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type GestureResponderEvent, StyleSheet, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 
@@ -15,8 +15,9 @@ import {
 } from "@/features/puzzle/board/board-rules";
 import { BoardCoordinates, BoardSquares, LegalTargets, SquareTints, type SquareTint } from "@/features/puzzle/board/board-squares";
 import { dropSquare, type Orientation, squareAt, squareToCell } from "@/features/puzzle/board/geometry";
-import { PieceView, SLIDE_MS } from "@/features/puzzle/board/piece-view";
+import { PieceView } from "@/features/puzzle/board/piece-view";
 import { PromotionPicker } from "@/features/puzzle/board/promotion-picker";
+import { SLIDE_MS } from "@/features/puzzle/board/slide";
 import { type BoardRelease, useBoardGestures } from "@/features/puzzle/board/use-board-gestures";
 import { parseUci, toUci, type Uci } from "@/features/puzzle/engine/uci";
 import { boardColors } from "@/theme";
@@ -30,6 +31,8 @@ import { boardColors } from "@/theme";
 //   - The board does not judge moves: the screen does, and takes a wrong move back with reset().
 //   - playMove() animates a move for the other side (setup move, opponent's reply); it is not
 //     reported through onMove.
+//   - The board knows nothing of effects: it only leaves room for them, a layer under the pieces and
+//     one over them (specs/019-board-effects).
 // =================================================================================================
 
 export type BoardMove = {
@@ -40,6 +43,8 @@ export type BoardMove = {
   uci: Uci;
   /** Position before the move. */
   fenBefore: string;
+  /** When the piece reaches its square: 0 when it was dropped there, the slide when it was tapped there. */
+  slideMs: number;
 };
 
 export type MarkTone = "hint" | "hintTarget" | "correct" | "wrong";
@@ -63,6 +68,10 @@ type GalleryBoardProps = {
   coordinates?: boolean;
   /** Rounds the squares' corners; the pieces are not clipped, so a dragged one can leave the board. */
   cornerRadius?: number;
+  /** Drawn over the squares and their colours, under the pieces; clipped to the board. Never touched. */
+  underlay?: ReactNode;
+  /** Drawn over the pieces, not clipped. Never touched. */
+  overlay?: ReactNode;
   onMove?: (move: BoardMove) => void;
 };
 
@@ -82,7 +91,7 @@ const MARK_PRIORITY: (MarkTone | "selected")[] = ["wrong", "correct", "selected"
 const NO_MARKS: BoardMark[] = [];
 
 export const GalleryBoard = forwardRef<GalleryBoardHandle, GalleryBoardProps>(
-  ({ fen, orientation, size, interactive, marks = NO_MARKS, coordinates = false, cornerRadius = 0, onMove }, ref) => {
+  ({ fen, orientation, size, interactive, marks = NO_MARKS, coordinates = false, cornerRadius = 0, underlay, overlay, onMove }, ref) => {
     const squareSize = size / 8;
     const [view, setView] = useState<BoardView>(() => ({
       fen,
@@ -136,7 +145,7 @@ export const GalleryBoard = forwardRef<GalleryBoardHandle, GalleryBoardProps>(
       const fenBefore = viewRef.current.fen;
       if (!play(uci, slide)) return;
       const { from, to, promotion } = parseUci(uci);
-      onMove?.({ from, to, ...(promotion ? { promotion } : {}), uci, fenBefore });
+      onMove?.({ from, to, ...(promotion ? { promotion } : {}), uci, fenBefore, slideMs: slide ? SLIDE_MS : 0 });
     };
 
     /** The player wants to move a piece. Returns false when it cannot go there. */
@@ -287,6 +296,7 @@ export const GalleryBoard = forwardRef<GalleryBoardHandle, GalleryBoardProps>(
             <View style={[StyleSheet.absoluteFill, { borderRadius: cornerRadius, overflow: "hidden" }]} pointerEvents="none">
               <BoardSquares />
               <SquareTints tints={tints} squareSize={squareSize} orientation={orientation} />
+              {underlay}
               {coordinates ? <BoardCoordinates squareSize={squareSize} orientation={orientation} /> : null}
               <LegalTargets targets={targets} squareSize={squareSize} orientation={orientation} />
             </View>
@@ -304,6 +314,9 @@ export const GalleryBoard = forwardRef<GalleryBoardHandle, GalleryBoardProps>(
                   drag={drag}
                 />
               ))}
+            </View>
+            <View style={StyleSheet.absoluteFill} pointerEvents="none">
+              {overlay}
             </View>
           </View>
         </GestureDetector>

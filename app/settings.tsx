@@ -20,6 +20,7 @@ import {
   type LinkProvider,
   type LinkResult,
 } from "@/features/auth/link-identity";
+import { setBoardEffects, useBoardEffects } from "@/features/settings/board-effects-setting";
 import { NameCard } from "@/features/settings/name-card";
 import { setCoordinatesShown, useCoordinatesShown } from "@/features/settings/coordinates-setting";
 import { setSoundEnabled, useSoundEnabled } from "@/features/settings/sound-setting";
@@ -40,6 +41,7 @@ export default function SettingsScreen() {
   const [appleAvailable, setAppleAvailable] = useState(false);
   const soundOn = useSoundEnabled();
   const coordinatesShown = useCoordinatesShown();
+  const boardEffects = useBoardEffects();
 
   useEffect(() => {
     void isAppleLinkAvailable().then(setAppleAvailable);
@@ -116,6 +118,17 @@ export default function SettingsScreen() {
           hint={t("settings.coordinatesHint")}
           value={coordinatesShown}
           onChange={setCoordinatesShown}
+        />
+      </Card>
+
+      <Card>
+        <SwitchRow
+          icon={<SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={34} tintColor={colors.accent} />}
+          section={t("settings.effectsSection")}
+          label={t("settings.effectsLabel")}
+          hint={t("settings.effectsHint")}
+          value={boardEffects}
+          onChange={setBoardEffects}
         />
       </Card>
 

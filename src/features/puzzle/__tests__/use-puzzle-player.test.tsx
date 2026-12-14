@@ -24,7 +24,7 @@ jest.mock("@/features/puzzle/board/use-board-feedback", () => {
 const CHAPTER = "chapter-1";
 // Mate in one after the setup move.
 const PUZZLE = { start_fen: "6k1/p4ppp/8/8/8/8/8/3RR1K1 b - - 0 1", setup_move: "a7a6", moves: "e1e8" };
-const SOLUTION: BoardMove = { from: "e1", to: "e8", uci: "e1e8", fenBefore: "" };
+const SOLUTION: BoardMove = { from: "e1", to: "e8", uci: "e1e8", fenBefore: "6k1/5ppp/p7/8/8/8/8/3RR1K1 w - - 0 2", slideMs: 0 };
 
 let attempts: Attempt[];
 let player: ReturnType<typeof usePuzzlePlayer>;

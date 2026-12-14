@@ -1,17 +1,35 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSyncExternalStore } from "react";
 
-/** An on/off setting kept on the device. On until the player turns it off. */
-export function createSwitchSetting(storageKey: string) {
-  let enabled = true;
+/** A switch's value until the player sets it, when it can change on its own (e.g. a system setting). */
+export type SwitchDefault = {
+  get: () => boolean;
+  subscribe: (listener: () => void) => () => void;
+};
+
+/**
+ * An on/off setting kept on the device. Until the player sets it, it follows `fallback`: on by default,
+ * or a value from outside that may change (the board effects follow the system's Reduce Motion).
+ */
+export function createSwitchSetting(storageKey: string, fallback: boolean | SwitchDefault = true) {
+  /** What the player set; null until they do. */
+  let chosen: boolean | null = null;
   const listeners = new Set<() => void>();
-  const apply = (next: boolean) => {
-    enabled = next;
-    listeners.forEach((listener) => listener());
-  };
+  const notify = () => listeners.forEach((listener) => listener());
+  const current = () => chosen ?? (typeof fallback === "boolean" ? fallback : fallback.get());
+
+  if (typeof fallback !== "boolean") {
+    fallback.subscribe(() => {
+      if (chosen === null) notify();
+    });
+  }
 
   void AsyncStorage.getItem(storageKey).then((value) => {
-    if (value !== null) apply(value === "1");
+    // A choice made while the stored one was loading wins.
+    if (value !== null && chosen === null) {
+      chosen = value === "1";
+      notify();
+    }
   });
 
   function subscribe(listener: () => void) {
@@ -21,9 +39,10 @@ export function createSwitchSetting(storageKey: string) {
 
   return {
     set(next: boolean) {
-      apply(next);
+      chosen = next;
+      notify();
       void AsyncStorage.setItem(storageKey, next ? "1" : "0");
     },
-    use: (): boolean => useSyncExternalStore(subscribe, () => enabled),
+    use: (): boolean => useSyncExternalStore(subscribe, current),
   };
 }

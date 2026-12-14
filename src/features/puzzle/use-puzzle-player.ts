@@ -4,6 +4,8 @@ import { AppState } from "react-native";
 import { RpcError } from "@/api/errors";
 import { recordPuzzleMove, useSavePuzzleAttempt, useStartPuzzleAttempt } from "@/api/puzzles";
 import type { PuzzleAssignment, SaveAttemptResult } from "@/api/types";
+import { createBoardEvents } from "@/features/puzzle/board/effects/events";
+import { createPuzzleEffects, type PuzzleEffects } from "@/features/puzzle/board/effects/puzzle-effects";
 import type { BoardMark, BoardMove, GalleryBoardHandle } from "@/features/puzzle/board/gallery-board";
 import { useBoardFeedback } from "@/features/puzzle/board/use-board-feedback";
 import {
@@ -25,6 +27,8 @@ import {
 // Each player move is reported (record_puzzle_move). After 10 minutes without a move the server expires
 // the attempt; the puzzle then starts over on a new attempt (same puzzle, new clock), when the app comes
 // back to the foreground or when the server refuses a move or the save.
+// With the board effects on (specs/019-board-effects) every moment is also published on `events`, the
+// one stream the effects and their haptics listen to; nothing else about the puzzle changes.
 
 /** Pause before the setup move, so the player sees the position first. */
 const SETUP_DELAY_MS = 300;
@@ -63,10 +67,23 @@ function hintMarks(state: PuzzleState | null): BoardMark[] {
       ];
 }
 
-export function usePuzzlePlayer(chapterId: string | undefined) {
+export function usePuzzlePlayer(chapterId: string | undefined, { effects = false }: { effects?: boolean } = {}) {
   const start = useStartPuzzleAttempt();
   const save = useSavePuzzleAttempt();
-  const feedback = useBoardFeedback();
+  // With the effects on, the move haptics come with them (use-effect-haptics.ts).
+  const feedback = useBoardFeedback({ moveHaptics: !effects });
+  /** The board events, one stream for the screen's whole life. */
+  const [events] = useState(createBoardEvents);
+  /** Publishes the current puzzle's moments (one per attempt, as it keeps the combo). */
+  const effectsRef = useRef<PuzzleEffects | null>(null);
+  const effectsOnRef = useRef(effects);
+  useEffect(() => {
+    effectsOnRef.current = effects;
+  }, [effects]);
+  /** Runs `publish` only while the effects are on: the board's analysis is not done for nothing. */
+  const fx = useCallback((publish: (puzzleEffects: PuzzleEffects) => void) => {
+    if (effectsOnRef.current && effectsRef.current) publish(effectsRef.current);
+  }, []);
 
   const boardRef = useRef<GalleryBoardHandle>(null);
   const [assignment, setAssignment] = useState<PuzzleAssignment | null>(null);
@@ -112,6 +129,7 @@ export function usePuzzlePlayer(chapterId: string | undefined) {
             startedAtRef.current = Date.now();
             lastMoveAtRef.current = Date.now();
             attemptIdRef.current = started.attempt_id;
+            effectsRef.current = createPuzzleEffects(events);
             setAssignment(started);
             setEngine(state);
           } catch (error) {
@@ -123,7 +141,7 @@ export function usePuzzlePlayer(chapterId: string | undefined) {
         },
       });
     },
-    [setEngine, start],
+    [events, setEngine, start],
   );
 
   // One attempt per visit.
@@ -139,6 +157,7 @@ export function usePuzzlePlayer(chapterId: string | undefined) {
     restartingRef.current = true;
     timers.current.forEach(clearTimeout);
     timers.current = [];
+    fx((puzzleEffects) => puzzleEffects.reset());
     save.reset();
     setEngine(null);
     setMarks([]);
@@ -146,7 +165,7 @@ export function usePuzzlePlayer(chapterId: string | undefined) {
     setLastFeedback(null);
     setRestarted(true);
     begin(chapterId);
-  }, [begin, chapterId, save, setEngine]);
+  }, [begin, chapterId, fx, save, setEngine]);
 
   // Back from the background after 10 minutes without a move: start over.
   useEffect(() => {
@@ -177,13 +196,17 @@ export function usePuzzlePlayer(chapterId: string | undefined) {
     setBusy(true);
     later(SETUP_DELAY_MS, () => {
       void (async () => {
-        if (state.setupMove) await boardRef.current?.playMove(state.setupMove);
+        const setupMove = state.setupMove;
+        if (setupMove) {
+          fx((puzzleEffects) => puzzleEffects.opponentMove(state.fen, setupMove));
+          await boardRef.current?.playMove(setupMove);
+        }
         feedback.opponentMoved();
         setEngine(applySetup(state));
         setBusy(false);
       })();
     });
-  }, [feedback, later, setEngine]);
+  }, [feedback, fx, later, setEngine]);
 
   const finish = useCallback(
     (status: "completed" | "abandoned", state: PuzzleState, onDone?: (result: SaveAttemptResult | null) => void) => {
@@ -230,6 +253,7 @@ export function usePuzzlePlayer(chapterId: string | undefined) {
           setLastFeedback("wrong");
           setWrongCount((n) => n + 1);
           feedback.wrong();
+          fx((puzzleEffects) => puzzleEffects.wrongMove(move));
           setMarks([
             ...hintMarks(outcome.state),
             { square: move.from, tone: "wrong" },
@@ -247,10 +271,12 @@ export function usePuzzlePlayer(chapterId: string | undefined) {
           setEngine(outcome.state);
           setLastFeedback("correct");
           feedback.correct();
+          fx((puzzleEffects) => puzzleEffects.playerMove(move, false));
           setMarks([{ square: move.to, tone: "correct" }]);
           setBusy(true);
           later(REPLY_DELAY_MS, () => {
             void (async () => {
+              fx((puzzleEffects) => puzzleEffects.opponentMove(outcome.state.fen, outcome.reply));
               await boardRef.current?.playMove(outcome.reply);
               feedback.opponentMoved();
               setEngine(applyReply(outcome.state));
@@ -264,13 +290,14 @@ export function usePuzzlePlayer(chapterId: string | undefined) {
           setEngine(outcome.state);
           setLastFeedback(outcome.alternative ? "alternative" : "correct");
           feedback.solved();
+          fx((puzzleEffects) => puzzleEffects.playerMove(move, true));
           setMarks([{ square: move.to, tone: "correct" }]);
           setBusy(true);
           later(RESULT_DELAY_MS, () => finish("completed", outcome.state));
           return;
       }
     },
-    [feedback, finish, later, reportMove, setEngine],
+    [feedback, finish, fx, later, reportMove, setEngine],
   );
 
   const hint = useCallback(() => {
@@ -310,6 +337,8 @@ export function usePuzzlePlayer(chapterId: string | undefined) {
 
   return {
     status,
+    /** Board events for the effects (published only while they are on). */
+    events,
     error: start.error ?? setupError ?? save.error,
     assignment,
     engine,

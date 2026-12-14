@@ -5,10 +5,8 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "
 import type { BoardPiece } from "@/features/puzzle/board/board-rules";
 import type { Cell } from "@/features/puzzle/board/geometry";
 import { PieceArt } from "@/features/puzzle/board/piece-art";
+import { SLIDE_MS } from "@/features/puzzle/board/slide";
 import type { BoardDrag } from "@/features/puzzle/board/use-board-gestures";
-
-/** How long a piece takes to slide to another square. */
-export const SLIDE_MS = 220;
 
 type PieceViewProps = Pick<BoardPiece, "square" | "type" | "color"> &
   Cell & {
