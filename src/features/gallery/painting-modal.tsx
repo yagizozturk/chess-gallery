@@ -12,7 +12,8 @@ import { Button } from "@/components/button";
 import { Chunky } from "@/components/chunky";
 import { ProgressBar } from "@/components/progress-bar";
 import { solvedCount } from "@/features/gallery/gallery-items";
-import { CARD_ASPECT, CreamFrame, FRAME, PaintingImage } from "@/features/gallery/painting-card";
+import { LockedFrame } from "@/features/gallery/locked-frame";
+import { CreamFrame, FRAME, PaintingImage } from "@/features/gallery/painting-card";
 import { fitPainting } from "@/features/map/layout";
 import { colors, playFonts, radius, spacing } from "@/theme";
 
@@ -51,7 +52,7 @@ export function PaintingModal({ visible, section, number, onClose, onContinue, o
             {section.revealed ? (
               <Unlocked section={section} paintingWidth={paintingWidth} onClose={onClose} onUrlExpired={onUrlExpired} />
             ) : (
-              <Locked section={section} number={number} paintingWidth={paintingWidth} onContinue={onContinue} onUrlExpired={onUrlExpired} />
+              <Locked section={section} number={number} paintingWidth={paintingWidth} onContinue={onContinue} />
             )}
             <Chunky
               color={colors.violet}
@@ -113,18 +114,17 @@ function Unlocked({ section, paintingWidth, onClose, onUrlExpired }: UnlockedPro
   );
 }
 
-type LockedProps = { section: JourneySection; number: number; paintingWidth: number; onContinue: () => void; onUrlExpired: () => void };
+type LockedProps = { section: JourneySection; number: number; paintingWidth: number; onContinue: () => void };
 
-function Locked({ section, number, paintingWidth, onContinue, onUrlExpired }: LockedProps) {
+function Locked({ section, number, paintingWidth, onContinue }: LockedProps) {
   const { t } = useTranslation();
   const solved = solvedCount(section);
   const total = section.chapters.length;
-  const inner = paintingWidth - 2 * FRAME;
   return (
     <>
-      <CreamFrame>
-        <PaintingImage section={section} width={inner} height={Math.round(inner / CARD_ASPECT)} onUrlExpired={onUrlExpired} />
-      </CreamFrame>
+      <View style={styles.center}>
+        <LockedFrame width={paintingWidth} />
+      </View>
       <View style={styles.text}>
         <AppText style={styles.title} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>
           {t("gallery.lockedTitle")}
@@ -179,4 +179,5 @@ const styles = StyleSheet.create({
   infoRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
   info: { flexShrink: 1, fontFamily: playFonts.bodyBold, fontSize: 18, lineHeight: 24, color: colors.text },
   hint: { textAlign: "center" },
+  center: { alignItems: "center" },
 });

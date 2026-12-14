@@ -44,6 +44,13 @@ export const mapColors = {
   velvet: "#7A2E35", // cloth over closed tiles
   velvetLight: "#934250",
   velvetDark: "#5A1F26",
+  // The theatre curtain over closed tiles, after assets/map/locked-frame.png: crimson drapes on pleats.
+  curtainDark: "#4A0916",
+  curtain: "#7E1527",
+  curtainLight: "#B0243C",
+  curtainBack: "#5E0E1D",
+  curtainBackLight: "#7A1526",
+  curtainShadow: "#2E0510",
   glow: "rgba(232, 207, 138, 0.55)",
 } as const;
 
