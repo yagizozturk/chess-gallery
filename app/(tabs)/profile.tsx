@@ -7,7 +7,6 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useJourney } from "@/api/journey";
 import { useProfile, useRating } from "@/api/profile";
 import { AppText } from "@/components/app-text";
-import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { Chunky } from "@/components/chunky";
 import { Screen } from "@/components/screen";
@@ -99,12 +98,6 @@ export default function ProfileScreen() {
         </View>
       ) : null}
 
-      <Button
-        title={t("profile.settings")}
-        variant="secondary"
-        icon={<SymbolView name={{ ios: "gearshape.fill", android: "settings" }} size={22} tintColor={colors.text} />}
-        onPress={goToSettings}
-      />
     </Screen>
   );
 }
