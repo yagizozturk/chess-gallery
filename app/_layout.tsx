@@ -1,4 +1,4 @@
-import { Fredoka_500Medium, Fredoka_600SemiBold, useFonts } from "@expo-google-fonts/fredoka";
+import { Fredoka_500Medium, Fredoka_600SemiBold, Fredoka_700Bold, useFonts } from "@expo-google-fonts/fredoka";
 import { LilitaOne_400Regular } from "@expo-google-fonts/lilita-one";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
@@ -22,6 +22,7 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     Fredoka_500Medium,
     Fredoka_600SemiBold,
+    Fredoka_700Bold,
     LilitaOne_400Regular,
   });
   if (!fontsLoaded && !fontError) return null;

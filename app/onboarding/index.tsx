@@ -8,7 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { StillBackdrop } from "@/features/map/map-backdrop";
 import { PlayButton } from "@/features/onboarding/ui/play-button";
 import { PlayText } from "@/features/onboarding/ui/play-text";
-import { colors, playColors, playFonts } from "@/theme";
+import { playColors, playFonts } from "@/theme";
 
 const LOGO = require("../../assets/splash/logo.png");
 const LISA = require("../../assets/splash/lisa.png");
@@ -33,7 +33,7 @@ export default function WelcomeScreen() {
       <View style={styles.footer}>
         <PlayButton
           title={t("onboarding.welcome.start")}
-          icon={<ArrowRight size={26} strokeWidth={3.5} color={colors.onYellow} />}
+          icon={<ArrowRight size={26} strokeWidth={3.5} color={playColors.onButton} />}
           onPress={() => router.push("/onboarding/level")}
         />
       </View>

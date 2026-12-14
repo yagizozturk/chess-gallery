@@ -178,6 +178,26 @@ export const playColors = {
   disabled: colors.disabled,
   onColor: "#FFFFFF",
   cream: "#FAEBDA", // the welcome screen's line, the logo's "Chess"
+  // The main button, taken from the level mockup: yellow on a deep orange edge, near-black text.
+  button: "#FED23B",
+  buttonEdge: "#FA8E01",
+  onButton: "#151733",
+} as const;
+
+/** The level screen (onboarding step 2), measured from its mockup. */
+export const levelColors = {
+  wall: "#121430",
+  title: "#FCECDC", // titles in cream
+  highlight: "#FCD038", // "level?" and the selected card's frame and tick
+  lavender: "#B894F8", // the subtitle, Elo ranges and descriptions
+  card: "#2F2D54",
+  cardRim: "#3C3766",
+  cardEdge: "#35305E",
+  selected: "#51358D",
+  selectedRim: "#F8CF3B",
+  selectedEdge: "#F0A814",
+  radio: "#C0A2FA",
+  tick: "#1F1D3A",
 } as const;
 
 /** Rounded Google fonts of every screen: Lilita One for headings and buttons, Fredoka for text. */
@@ -185,6 +205,7 @@ export const playFonts = {
   heading: "LilitaOne_400Regular",
   body: "Fredoka_500Medium",
   bodyBold: "Fredoka_600SemiBold",
+  display: "Fredoka_700Bold", // the level screen's title and card titles
 } as const;
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
@@ -201,4 +222,4 @@ export const typography = {
   button: { fontFamily: playFonts.heading, fontSize: 21 },
 } satisfies Record<string, TextStyle>;
 
-export const theme = { colors, mapColors, darkMapColors, sectionPalettes, stepColors, tabBarColors, boardColors, puzzleColors, playColors, playFonts, spacing, radius, typography };
+export const theme = { colors, mapColors, darkMapColors, sectionPalettes, stepColors, tabBarColors, boardColors, puzzleColors, playColors, levelColors, playFonts, spacing, radius, typography };

@@ -1,19 +1,33 @@
-import { Check, Crown, Sparkles } from "lucide-react-native";
+import { Image } from "expo-image";
+import { ArrowRight, Check } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useCompleteOnboarding } from "@/api/onboarding";
 import type { StartLevel } from "@/api/types";
+import { Chunky } from "@/components/chunky";
 import { suggestArtistName } from "@/features/onboarding/artist-names";
 import { START_LEVELS } from "@/features/onboarding/levels";
-import { Chunky } from "@/components/chunky";
 import { PlayButton } from "@/features/onboarding/ui/play-button";
-import { PlayCard } from "@/features/onboarding/ui/play-card";
-import { PlayScreen } from "@/features/onboarding/ui/play-screen";
-import { PlayText } from "@/features/onboarding/ui/play-text";
-import { colors, playColors } from "@/theme";
+import { levelColors, playColors, playFonts } from "@/theme";
 
+const LISA = require("../../assets/level/lisa-wo-board.png");
+
+const PIECES: Record<StartLevel, number> = {
+  beginner: require("../../assets/level/level-pawn.png"),
+  easy: require("../../assets/level/level-knight.png"),
+  medium: require("../../assets/level/level-bishop.png"),
+  hard: require("../../assets/level/level-rook.png"),
+  expert: require("../../assets/level/level-queen.png"),
+};
+
+/**
+ * The second screen: Lisa over the question, one card per level with its piece, Continue. The selected
+ * card turns violet in a yellow frame with a yellow tick. Lisa shrinks first on short screens; the page
+ * scrolls only when even that is not enough.
+ */
 export default function LevelScreen() {
   const { t } = useTranslation();
   const [level, setLevel] = useState<StartLevel | null>(null);
@@ -24,36 +38,23 @@ export default function LevelScreen() {
   const submit = () =>
     level && completeOnboarding.mutate({ startLevel: level, displayName: suggestArtistName() });
 
+  const accent = t("onboarding.level.titleAccent");
+  const [before, after = ""] = t("onboarding.level.title", { accent: "\u0000" }).split("\u0000");
+
   return (
-    <PlayScreen
-      footer={
-        <>
-          {completeOnboarding.error ? (
-            <PlayText variant="caption" style={styles.error}>
-              {t("onboarding.level.error", { message: completeOnboarding.error.message })}
-            </PlayText>
-          ) : null}
-          <PlayButton
-            title={t("onboarding.level.submit")}
-            icon={<Sparkles size={24} strokeWidth={3} color={colors.onYellow} />}
-            disabled={level === null}
-            loading={completeOnboarding.isPending}
-            onPress={submit}
-          />
-        </>
-      }
-    >
-      <PlayCard
-        ribbon={t("onboarding.level.step")}
-        badge={<Crown size={44} strokeWidth={2.5} color={playColors.onColor} fill={playColors.onColor} />}
-      >
+    <SafeAreaView style={styles.root} edges={["top", "bottom"]}>
+      <ScrollView contentContainerStyle={styles.content} bounces={false}>
+        <View style={styles.lisa}>
+          <Image source={LISA} style={StyleSheet.absoluteFill} contentFit="contain" accessible={false} />
+        </View>
+
         <View style={styles.header}>
-          <PlayText variant="title" style={styles.title}>
-            {t("onboarding.level.title")}
-          </PlayText>
-          <PlayText variant="caption" style={styles.centered}>
-            {t("onboarding.level.hint")}
-          </PlayText>
+          <Text style={styles.title} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>
+            {before}
+            <Text style={styles.titleAccent}>{accent}</Text>
+            {after}
+          </Text>
+          <Text style={styles.subtitle}>{t("onboarding.level.subtitle")}</Text>
         </View>
 
         <View style={styles.options} accessibilityRole="radiogroup">
@@ -62,52 +63,87 @@ export default function LevelScreen() {
             return (
               <Chunky
                 key={option}
-                color={selected ? playColors.teal : playColors.well}
-                depth={5}
+                color={selected ? levelColors.selected : levelColors.card}
+                edgeColor={selected ? levelColors.selectedEdge : levelColors.cardEdge}
+                depth={4}
                 radius={18}
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
                 onPress={() => setLevel(option)}
-                faceStyle={styles.option}
+                faceStyle={selected ? styles.optionSelected : styles.option}
               >
+                <Image source={PIECES[option]} style={styles.piece} contentFit="contain" accessible={false} />
                 <View style={styles.optionText}>
-                  <PlayText variant="heading" style={selected && styles.onColor}>
-                    {t(`levels.${option}.title`)}
-                  </PlayText>
-                  <PlayText variant="caption" style={selected && styles.onColorSoft}>
-                    {t(`levels.${option}.description`)}
-                  </PlayText>
+                  <Text style={styles.optionTitle}>
+                    {t(`levels.${option}.title`)} <Text style={styles.elo}>{t(`levels.${option}.elo`)}</Text>
+                  </Text>
+                  <Text style={styles.description}>{t(`levels.${option}.description`)}</Text>
                 </View>
-                <View style={[styles.check, selected && styles.checkOn]}>
-                  {selected ? <Check size={18} strokeWidth={4} color={playColors.teal} /> : null}
-                </View>
+                {selected ? (
+                  <View style={[styles.mark, styles.tick]}>
+                    <Check size={18} strokeWidth={4} color={levelColors.tick} />
+                  </View>
+                ) : (
+                  <View style={[styles.mark, styles.radio]} />
+                )}
               </Chunky>
             );
           })}
         </View>
-      </PlayCard>
-    </PlayScreen>
+      </ScrollView>
+
+      <View style={styles.footer}>
+        {completeOnboarding.error ? (
+          <Text style={styles.error}>
+            {t("onboarding.level.error", { message: completeOnboarding.error.message })}
+          </Text>
+        ) : null}
+        <PlayButton
+          title={t("onboarding.level.submit")}
+          icon={<ArrowRight size={26} strokeWidth={3.5} color={playColors.onButton} />}
+          disabled={level === null}
+          loading={completeOnboarding.isPending}
+          onPress={submit}
+        />
+      </View>
+    </SafeAreaView>
   );
 }
 
+const MARK = 28;
+
+const optionFace = {
+  flexDirection: "row",
+  alignItems: "center",
+  gap: 12,
+  minHeight: 80,
+  paddingVertical: 10,
+  paddingLeft: 12,
+  paddingRight: 14,
+  borderRadius: 18,
+} as const;
+
 const styles = StyleSheet.create({
-  header: { gap: 6 },
-  title: { color: playColors.coral, fontSize: 30, lineHeight: 36 },
-  centered: { textAlign: "center" },
+  root: { flex: 1, backgroundColor: levelColors.wall },
+  content: { flexGrow: 1, paddingHorizontal: 12, paddingTop: 4, paddingBottom: 8 },
+  // Grows up to the mockup's size and gives way first when the screen is short.
+  lisa: { flexGrow: 1, flexShrink: 0, minHeight: 110, maxHeight: 180 },
+  header: { alignItems: "center", gap: 4, marginTop: 6, marginBottom: 22, paddingHorizontal: 12 },
+  title: { fontFamily: playFonts.display, fontSize: 29, lineHeight: 36, color: levelColors.title, textAlign: "center" },
+  titleAccent: { color: levelColors.highlight },
+  subtitle: { fontFamily: playFonts.bodyBold, fontSize: 18, lineHeight: 23, color: levelColors.lavender, textAlign: "center" },
   options: { gap: 6 },
-  option: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingHorizontal: 16 },
-  optionText: { flex: 1, gap: 1 },
-  onColor: { color: playColors.onColor },
-  onColorSoft: { color: "rgba(255, 255, 255, 0.9)" },
-  check: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 3,
-    borderColor: colors.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  checkOn: { backgroundColor: playColors.onColor, borderColor: playColors.onColor },
-  error: { color: playColors.coralDark, textAlign: "center" },
+  // One pixel more padding inside the thinner rim, so the content does not move when a card is picked.
+  option: { ...optionFace, borderWidth: 2, borderColor: levelColors.cardRim, paddingVertical: 11, paddingLeft: 13, paddingRight: 15 },
+  optionSelected: { ...optionFace, borderWidth: 3, borderColor: levelColors.selectedRim },
+  piece: { width: 52, height: 52 },
+  optionText: { flex: 1, gap: 2 },
+  optionTitle: { fontFamily: playFonts.display, fontSize: 21, lineHeight: 26, color: levelColors.title },
+  elo: { fontFamily: playFonts.bodyBold, fontSize: 15, color: levelColors.lavender },
+  description: { fontFamily: playFonts.bodyBold, fontSize: 15, lineHeight: 20, color: levelColors.lavender },
+  mark: { width: MARK, height: MARK, borderRadius: MARK / 2, alignItems: "center", justifyContent: "center" },
+  radio: { borderWidth: 3, borderColor: levelColors.radio },
+  tick: { backgroundColor: levelColors.highlight },
+  footer: { paddingHorizontal: 18, paddingBottom: 14, paddingTop: 8, gap: 8 },
+  error: { fontFamily: playFonts.body, fontSize: 15, lineHeight: 20, color: playColors.coralDark, textAlign: "center" },
 });

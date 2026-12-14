@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { Chunky } from "@/components/chunky";
 import { PlayText, shout } from "@/features/onboarding/ui/play-text";
-import { colors } from "@/theme";
+import { colors, playColors } from "@/theme";
 
 type PlayButtonProps = {
   title: string;
@@ -13,15 +13,15 @@ type PlayButtonProps = {
   loading?: boolean;
 };
 
-/** The main button of an onboarding screen: wide, in capitals, yellow on an orange edge like the puzzle's. */
+/** The main button of an onboarding screen: wide, in capitals, yellow on a deep orange edge. */
 export function PlayButton({ title, onPress, icon, disabled, loading }: PlayButtonProps) {
   const { i18n } = useTranslation();
   const inactive = disabled || loading;
   const greyed = !!disabled && !loading;
   return (
     <Chunky
-      color={greyed ? colors.disabled : colors.yellow}
-      edgeColor={greyed ? colors.disabledEdge : colors.yellowEdge}
+      color={greyed ? colors.disabled : playColors.button}
+      edgeColor={greyed ? colors.disabledEdge : playColors.buttonEdge}
       depth={7}
       radius={20}
       disabled={inactive}
@@ -31,10 +31,10 @@ export function PlayButton({ title, onPress, icon, disabled, loading }: PlayButt
       faceStyle={styles.face}
     >
       {loading ? (
-        <ActivityIndicator color={colors.onYellow} />
+        <ActivityIndicator color={playColors.onButton} />
       ) : (
         <View style={styles.content}>
-          <PlayText variant="button" style={{ color: greyed ? colors.disabledText : colors.onYellow }}>
+          <PlayText variant="button" style={{ color: greyed ? colors.disabledText : playColors.onButton }}>
             {shout(title, i18n.language)}
           </PlayText>
           {icon}
