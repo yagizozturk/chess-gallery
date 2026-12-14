@@ -1,10 +1,11 @@
-import { router } from "expo-router";
-import { ArrowRight, Check, Crown } from "lucide-react-native";
+import { Check, Crown, Sparkles } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
+import { useCompleteOnboarding } from "@/api/onboarding";
 import type { StartLevel } from "@/api/types";
+import { suggestArtistName } from "@/features/onboarding/artist-names";
 import { START_LEVELS } from "@/features/onboarding/levels";
 import { Chunky } from "@/components/chunky";
 import { PlayButton } from "@/features/onboarding/ui/play-button";
@@ -16,16 +17,30 @@ import { colors, playColors } from "@/theme";
 export default function LevelScreen() {
   const { t } = useTranslation();
   const [level, setLevel] = useState<StartLevel | null>(null);
+  const completeOnboarding = useCompleteOnboarding();
+
+  // The player gets a generated artist name (made unique by the server) and can change it in Settings.
+  // On success the profile query updates and the root guard moves to (tabs).
+  const submit = () =>
+    level && completeOnboarding.mutate({ startLevel: level, displayName: suggestArtistName() });
 
   return (
     <PlayScreen
       footer={
-        <PlayButton
-          title={t("onboarding.level.continue")}
-          icon={<ArrowRight size={26} strokeWidth={3.5} color={colors.onYellow} />}
-          disabled={level === null}
-          onPress={() => level && router.push({ pathname: "/onboarding/name", params: { level } })}
-        />
+        <>
+          {completeOnboarding.error ? (
+            <PlayText variant="caption" style={styles.error}>
+              {t("onboarding.level.error", { message: completeOnboarding.error.message })}
+            </PlayText>
+          ) : null}
+          <PlayButton
+            title={t("onboarding.level.submit")}
+            icon={<Sparkles size={24} strokeWidth={3} color={colors.onYellow} />}
+            disabled={level === null}
+            loading={completeOnboarding.isPending}
+            onPress={submit}
+          />
+        </>
       }
     >
       <PlayCard
@@ -94,4 +109,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   checkOn: { backgroundColor: playColors.onColor, borderColor: playColors.onColor },
+  error: { color: playColors.coralDark, textAlign: "center" },
 });

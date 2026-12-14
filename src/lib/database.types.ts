@@ -518,6 +518,9 @@ isOneToOne: false
 "save_puzzle_attempt":
 { Args: { "p_attempt_id": string,"p_client_duration_ms": number,"p_correct_move_count": number,"p_hint_count": number,"p_max_correct_streak": number,"p_status": Database["public"]['Enums']["attempt_status"],"p_wrong_move_count": number }; Returns: Json
                            },
+"set_display_name":
+{ Args: { "p_display_name": string }; Returns: Json
+                           },
 "start_puzzle_attempt":
 { Args: { "p_chapter_id": string }; Returns: {
               "already_completed": boolean,"attempt_id": string,"is_final": boolean,"moves": string,"puzzle_id": string,"puzzle_rating": number,"puzzle_type": Database["public"]['Enums']["puzzle_type"],"setup_move": string,"start_fen": string,"started_at": string,"theme_slug": string,"theme_title": string

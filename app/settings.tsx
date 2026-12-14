@@ -19,6 +19,7 @@ import {
   type LinkProvider,
   type LinkResult,
 } from "@/features/auth/link-identity";
+import { NameCard } from "@/features/settings/name-card";
 import { setCoordinatesShown, useCoordinatesShown } from "@/features/settings/coordinates-setting";
 import { setSoundEnabled, useSoundEnabled } from "@/features/settings/sound-setting";
 import { colors, radius, spacing } from "@/theme";
@@ -74,6 +75,8 @@ export default function SettingsScreen() {
 
   return (
     <Screen scroll header={<ScreenHeader title={t("settings.title")} />}>
+      <NameCard />
+
       <Card>
         <AppText variant="label">{t("settings.linkSection")}</AppText>
         <AppText variant="caption">

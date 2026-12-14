@@ -17,6 +17,7 @@ React Native (Expo, TypeScript) satranç puzzle oyunu. Oyuncu puzzle çözdükç
 - Puzzle'ların type'ı var (tactic, opening, famous_game) ama hepsi bir move sequence.
 - Rakibin ilk hamlesi (setup_move) ekranda otomatik oynanır, oyuncu son hamleyi görür. Bu yüzden start_fen bu hamleden ÖNCEKİ pozisyondur.
 - Rating: Glicko-2, sunucuda hesaplanır. Başlangıç seviyesi onboarding'de sorulur (beginner 800, easy 1100, medium 1400, hard 1700, expert 2000).
+- Onboarding'de isim sorulmaz (specs/016-default-name): oyuncuya otomatik sanatçı adı verilir, Ayarlar'dan set_display_name ile değişir. display_name büyük/küçük harf duyarsız benzersizdir.
 - Currency (coin) rating'den ayrıdır ve leaderboard'u besler. Sadece ilk başarılı çözümde verilir.
 
 ## Teknik kurallar
