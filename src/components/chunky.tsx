@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, type PressableProps, StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
-import { playColors } from "@/theme";
+import { colors } from "@/theme";
 
 type ChunkyProps = Omit<PressableProps, "children" | "style"> & {
   children: ReactNode;
@@ -20,9 +20,9 @@ type ChunkyProps = Omit<PressableProps, "children" | "style"> & {
 
 /**
  * A flat colour face on a hard drop shadow; under a finger it sinks onto the shadow. The base of every
- * button on the onboarding screens, and of the puzzle screen's buttons.
+ * button in the app (Button, the puzzle's and the onboarding's buttons).
  */
-export function Chunky({ children, color, depth = 6, edgeColor = playColors.shadow, radius = 18, faceStyle, style, disabled, ...props }: ChunkyProps) {
+export function Chunky({ children, color, depth = 6, edgeColor = colors.cardEdge, radius = 18, faceStyle, style, disabled, ...props }: ChunkyProps) {
   const pressed = useSharedValue(0);
   const face = useAnimatedStyle(() => ({ transform: [{ translateY: pressed.value * depth * 0.75 }] }));
 

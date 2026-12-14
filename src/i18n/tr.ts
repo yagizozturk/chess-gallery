@@ -73,6 +73,8 @@ export const tr: Translation = {
     guest: "Misafir hesap: ilerlemen bu cihazda.",
     linked: "Hesabın bağlı.",
     settings: "Ayarlar",
+    coins: "Coin",
+    streak: "Temiz seri",
   },
   settings: {
     title: "Ayarlar",

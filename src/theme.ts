@@ -1,21 +1,30 @@
-// The app's single theme: a museum gallery — cream walls, gilded frames, deep navy.
-import { Platform, type TextStyle } from "react-native";
+// The app's look (specs/015-dark-screens): the map's dark wall behind every screen, dark raised cards,
+// violet accents, a yellow main button, rounded Lilita One / Fredoka type. The map, the puzzle and the
+// board keep palettes of their own below.
+import type { TextStyle } from "react-native";
 
 export const colors = {
-  background: "#F5EFE3", // cream wall
-  surface: "#FBF7EE", // card / label paper
-  surfaceSunken: "#ECE3D2",
-  navy: "#14213D", // primary text, primary buttons
-  navySoft: "#2B3A5C",
-  gold: "#B8923A", // frames, accents
-  goldLight: "#D9BF7A",
-  goldDark: "#8C6B22",
-  text: "#14213D",
-  textMuted: "#5E6577",
-  textOnNavy: "#F5EFE3",
-  border: "#D8CBB0",
-  danger: "#9B2C2C",
-  success: "#2F6B3B",
+  background: "#14162E", // the map's wall
+  surface: "#212543", // cards
+  surfaceSunken: "#1A1D38", // fields and wells inside a card
+  surfacePressed: "#2B2F55",
+  border: "#34365E",
+  cardEdge: "#0D111A", // the darker bottom edge under cards and chunky buttons
+  text: "#FFFFFF",
+  textMuted: "#9EA3C0",
+  accent: "#B49CFF", // labels and subtitles
+  violet: "#7B5CE6", // secondary buttons, selected states
+  violetEdge: "#5238B8",
+  yellow: "#FFD43B", // the main button
+  yellowEdge: "#F2961C",
+  onYellow: "#2A2460",
+  gold: "#FCC233", // icons, coins
+  disabled: "#2E3352",
+  disabledEdge: "#22263E",
+  disabledText: "#7C82A6",
+  danger: "#FF7A7A",
+  success: "#6EE7A0",
+  backdrop: "rgba(8, 9, 24, 0.72)", // behind modals
 } as const;
 
 /** Journey palette: parchment, walnut and gilt frames, velvet covers. */
@@ -151,52 +160,44 @@ export const puzzleColors = {
 } as const;
 
 /**
- * Onboarding: a toy-like look apart from the museum theme. Sunny yellow wall, cream card, flat colour
- * buttons on a hard drop shadow. The shadow is a dark tint, so it reads on the card and on the wall alike.
+ * Onboarding (specs/015-dark-screens): the shared dark wall and cards, with bright colour tiles and
+ * badges. The shadow is the cards' dark edge.
  */
 export const playColors = {
-  wall: "#FFD84A",
-  card: "#FFFCEF",
-  well: "#ECE7D8", // sunken field inside the card
-  ink: "#4A3F55", // text
-  inkSoft: "#7D7287",
-  shadow: "rgba(74, 63, 85, 0.2)",
+  wall: colors.background,
+  card: colors.surface,
+  well: colors.surfaceSunken, // sunken field inside the card
+  ink: colors.text, // text
+  inkSoft: colors.textMuted,
+  shadow: colors.cardEdge,
   coral: "#F2625A", // titles, ribbon
   coralDark: "#D8473F",
-  teal: "#1EC5DA", // main buttons, badge
+  teal: "#1EC5DA", // badge, selected level
   lime: "#A8DA2C",
   purple: "#B07CD6",
-  disabled: "#D6D1C4",
+  disabled: colors.disabled,
   onColor: "#FFFFFF",
 } as const;
 
-/** Rounded Google fonts of the onboarding: Lilita One for headings and buttons, Fredoka for text. */
+/** Rounded Google fonts of every screen: Lilita One for headings and buttons, Fredoka for text. */
 export const playFonts = {
   heading: "LilitaOne_400Regular",
   body: "Fredoka_500Medium",
   bodyBold: "Fredoka_600SemiBold",
 } as const;
 
-export const fonts = {
-  // Cormorant Garamond: museum-label serif for titles. Body text uses the system font.
-  display: "CormorantGaramond_600SemiBold",
-  displayBold: "CormorantGaramond_700Bold",
-  displayItalic: "CormorantGaramond_500Medium_Italic",
-  body: Platform.select({ ios: "System", default: undefined }),
-} as const;
-
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
 
-export const radius = { sm: 6, md: 10, lg: 16, pill: 999 } as const;
+export const radius = { sm: 6, md: 10, lg: 16, xl: 22, pill: 999 } as const;
 
 export const typography = {
-  hero: { fontFamily: fonts.displayBold, fontSize: 40, lineHeight: 44, color: colors.navy },
-  title: { fontFamily: fonts.display, fontSize: 30, lineHeight: 34, color: colors.navy },
-  subtitle: { fontFamily: fonts.displayItalic, fontSize: 20, lineHeight: 26, color: colors.goldDark },
-  body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23, color: colors.text },
-  caption: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.textMuted },
-  label: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, letterSpacing: 1.6, fontWeight: "600", color: colors.goldDark, textTransform: "uppercase" },
-  button: { fontFamily: fonts.body, fontSize: 17, fontWeight: "600" },
+  hero: { fontFamily: playFonts.heading, fontSize: 36, lineHeight: 42, color: colors.text },
+  title: { fontFamily: playFonts.heading, fontSize: 26, lineHeight: 32, color: colors.text },
+  subtitle: { fontFamily: playFonts.bodyBold, fontSize: 17, lineHeight: 22, color: colors.accent },
+  body: { fontFamily: playFonts.body, fontSize: 16, lineHeight: 22, color: colors.text },
+  caption: { fontFamily: playFonts.body, fontSize: 14, lineHeight: 19, color: colors.textMuted },
+  label: { fontFamily: playFonts.bodyBold, fontSize: 13, lineHeight: 16, letterSpacing: 1.4, color: colors.accent, textTransform: "uppercase" },
+  button: { fontFamily: playFonts.heading, fontSize: 21 },
 } satisfies Record<string, TextStyle>;
 
-export const theme = { colors, mapColors, darkMapColors, sectionPalettes, stepColors, tabBarColors, boardColors, puzzleColors, playColors, fonts, playFonts, spacing, radius, typography };
+export const theme = { colors, mapColors, darkMapColors, sectionPalettes, stepColors, tabBarColors, boardColors, puzzleColors, playColors, playFonts, spacing, radius, typography };

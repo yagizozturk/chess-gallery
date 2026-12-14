@@ -8,7 +8,7 @@ export default function GalleryScreen() {
     <PlaceholderScreen
       eyebrow={t("gallery.eyebrow")}
       title={t("gallery.title")}
-      symbol="photo.artframe"
+      icon={require("../../assets/icons/icon-gallery.png")}
       description={t("gallery.description")}
     />
   );

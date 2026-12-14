@@ -6,12 +6,12 @@ import { StyleSheet, View } from "react-native";
 
 import type { StartLevel } from "@/api/types";
 import { START_LEVELS } from "@/features/onboarding/levels";
-import { Chunky } from "@/features/onboarding/ui/chunky";
+import { Chunky } from "@/components/chunky";
 import { PlayButton } from "@/features/onboarding/ui/play-button";
 import { PlayCard } from "@/features/onboarding/ui/play-card";
 import { PlayScreen } from "@/features/onboarding/ui/play-screen";
 import { PlayText } from "@/features/onboarding/ui/play-text";
-import { playColors } from "@/theme";
+import { colors, playColors } from "@/theme";
 
 export default function LevelScreen() {
   const { t } = useTranslation();
@@ -22,7 +22,7 @@ export default function LevelScreen() {
       footer={
         <PlayButton
           title={t("onboarding.level.continue")}
-          icon={<ArrowRight size={26} strokeWidth={3.5} color={playColors.onColor} />}
+          icon={<ArrowRight size={26} strokeWidth={3.5} color={colors.onYellow} />}
           disabled={level === null}
           onPress={() => level && router.push({ pathname: "/onboarding/name", params: { level } })}
         />
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     height: 28,
     borderRadius: 14,
     borderWidth: 3,
-    borderColor: "rgba(74, 63, 85, 0.2)",
+    borderColor: colors.border,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -7,7 +7,9 @@ import { Alert, Pressable, StyleSheet, Switch, View } from "react-native";
 
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
+import { Card, CARD_EDGE } from "@/components/card";
 import { Screen } from "@/components/screen";
+import { ScreenHeader } from "@/components/screen-header";
 import { useAuth } from "@/features/auth/auth-provider";
 import {
   isAppleLinkAvailable,
@@ -59,9 +61,9 @@ export default function SettingsScreen() {
         title={t("settings.linkWith", { provider: PROVIDER_NAMES[provider] })}
         icon={
           provider === "apple" ? (
-            <SymbolView name={{ ios: "apple.logo" }} size={18} tintColor={colors.textOnNavy} />
+            <SymbolView name={{ ios: "apple.logo" }} size={20} tintColor={colors.onYellow} />
           ) : (
-            <SymbolView name={{ ios: "g.circle.fill", android: "login" }} size={18} tintColor={colors.navy} />
+            <SymbolView name={{ ios: "g.circle.fill", android: "login" }} size={20} tintColor={colors.text} />
           )
         }
         loading={link.isPending && link.variables === provider}
@@ -71,8 +73,8 @@ export default function SettingsScreen() {
     );
 
   return (
-    <Screen scroll edges={["bottom"]}>
-      <View style={styles.section}>
+    <Screen scroll header={<ScreenHeader title={t("settings.title")} />}>
+      <Card>
         <AppText variant="label">{t("settings.linkSection")}</AppText>
         <AppText variant="caption">
           {user?.is_anonymous ? t("settings.guestHint") : t("settings.linkedHint")}
@@ -81,14 +83,14 @@ export default function SettingsScreen() {
           {appleAvailable || linked.has("apple") ? renderProvider("apple") : null}
           {renderProvider("google")}
         </View>
-      </View>
+      </Card>
 
-      <View style={styles.section}>
+      <Card>
         <AppText variant="label">{t("settings.soundSection")}</AppText>
         <SwitchRow label={t("settings.soundLabel")} hint={t("settings.soundHint")} value={soundOn} onChange={setSoundEnabled} />
-      </View>
+      </Card>
 
-      <View style={styles.section}>
+      <Card>
         <AppText variant="label">{t("settings.boardSection")}</AppText>
         <SwitchRow
           label={t("settings.coordinatesLabel")}
@@ -96,14 +98,15 @@ export default function SettingsScreen() {
           value={coordinatesShown}
           onChange={setCoordinatesShown}
         />
-      </View>
+      </Card>
 
       <Pressable
-        style={({ pressed }) => [styles.section, styles.linkRow, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.linkRow, pressed && styles.pressed]}
         onPress={() => router.push("/licenses")}
         accessibilityRole="button"
         accessibilityLabel={t("licenses.title")}
       >
+        <SymbolView name={{ ios: "doc.text.fill", android: "description" }} size={20} tintColor={colors.accent} />
         <AppText style={styles.linkText}>{t("licenses.title")}</AppText>
         <SymbolView name={{ ios: "chevron.right", android: "chevron_right" }} size={14} tintColor={colors.textMuted} />
       </Pressable>
@@ -121,7 +124,9 @@ function SwitchRow({ label, hint, value, onChange }: { label: string; hint: stri
       <Switch
         value={value}
         onValueChange={onChange}
-        trackColor={{ true: colors.gold, false: colors.surfaceSunken }}
+        trackColor={{ true: colors.violet, false: colors.surfaceSunken }}
+        ios_backgroundColor={colors.surfaceSunken}
+        thumbColor={colors.text}
         accessibilityLabel={label}
       />
     </View>
@@ -129,19 +134,22 @@ function SwitchRow({ label, hint, value, onChange }: { label: string; hint: stri
 }
 
 const styles = StyleSheet.create({
-  section: {
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  buttons: { gap: spacing.md, marginTop: spacing.sm },
+  buttons: { gap: spacing.sm, marginTop: spacing.xs },
   linkedRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 },
   switchRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   switchText: { flex: 1, gap: 2 },
-  linkRow: { flexDirection: "row", alignItems: "center" },
+  linkRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.xl,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderBottomWidth: CARD_EDGE,
+    borderBottomColor: colors.cardEdge,
+    backgroundColor: colors.surface,
+  },
   linkText: { flex: 1 },
-  pressed: { backgroundColor: colors.surfaceSunken },
+  pressed: { backgroundColor: colors.surfacePressed },
 });

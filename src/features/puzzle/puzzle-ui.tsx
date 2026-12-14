@@ -1,15 +1,13 @@
-import { SymbolView } from "expo-symbols";
 import type { ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { AppText } from "@/components/app-text";
-import { Chunky } from "@/features/onboarding/ui/chunky";
+import { Chunky } from "@/components/chunky";
 import { playFonts, puzzleColors } from "@/theme";
 
 // The puzzle screen's controls (specs/014-puzzle-screen), on the map's dark wall.
 
-const BACK = 52;
 // The buttons' heights are fixed, so their text may only grow so much.
 const MAX_FONT_SCALE = 1.3;
 
@@ -51,24 +49,6 @@ export function PuzzleButton({ title, onPress, icon, disabled, loading, accessib
   );
 }
 
-/** The round purple back button at the top left. */
-export function BackButton({ onPress, accessibilityLabel }: { onPress: () => void; accessibilityLabel: string }) {
-  return (
-    <Chunky
-      color={puzzleColors.button}
-      edgeColor={puzzleColors.buttonEdge}
-      depth={4}
-      radius={BACK / 2}
-      onPress={onPress}
-      accessibilityLabel={accessibilityLabel}
-      hitSlop={6}
-      faceStyle={styles.backFace}
-    >
-      <SymbolView name={{ ios: "chevron.left", android: "arrow_back_ios_new" }} size={22} weight="heavy" tintColor={puzzleColors.text} />
-    </Chunky>
-  );
-}
-
 /** A four-pointed star beside the hint button. */
 export function Sparkle({ size = 18 }: { size?: number }) {
   return (
@@ -83,5 +63,4 @@ const styles = StyleSheet.create({
   buttonContent: { flexDirection: "row", alignItems: "center", gap: 10 },
   buttonText: { fontFamily: playFonts.heading, fontSize: 24, lineHeight: 30, color: puzzleColors.hintText },
   buttonTextDisabled: { color: puzzleColors.disabledText },
-  backFace: { width: BACK, height: BACK, alignItems: "center", justifyContent: "center" },
 });

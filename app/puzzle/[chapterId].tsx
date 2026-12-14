@@ -15,13 +15,14 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { useJourney } from "@/api/journey";
 import { AppText } from "@/components/app-text";
+import { BackButton } from "@/components/back-button";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
 import { GalleryBoard } from "@/features/puzzle/board/gallery-board";
 import { PieceArt } from "@/features/puzzle/board/piece-art";
 import { useBoardSize } from "@/features/puzzle/board/use-board-size";
 import { setPendingReveal } from "@/features/puzzle/pending-reveal";
 import { PuzzleResult } from "@/features/puzzle/puzzle-result";
-import { BackButton, PuzzleButton, Sparkle } from "@/features/puzzle/puzzle-ui";
+import { PuzzleButton, Sparkle } from "@/features/puzzle/puzzle-ui";
 import { usePuzzlePlayer } from "@/features/puzzle/use-puzzle-player";
 import { useCoordinatesShown } from "@/features/settings/coordinates-setting";
 import { boardColors, playFonts, puzzleColors, spacing } from "@/theme";

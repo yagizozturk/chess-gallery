@@ -72,6 +72,8 @@ export const en = {
     guest: "Guest account: your progress lives on this device.",
     linked: "Your account is linked.",
     settings: "Settings",
+    coins: "Coins",
+    streak: "Clean streak",
   },
   settings: {
     title: "Settings",

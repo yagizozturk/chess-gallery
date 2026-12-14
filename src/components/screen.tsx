@@ -6,13 +6,16 @@ import { colors, spacing } from "@/theme";
 
 type ScreenProps = {
   children: ReactNode;
+  /** Pinned to the top, outside the scroll view (ScreenHeader). */
+  header?: ReactNode;
   /** Pinned to the bottom, outside the scroll view (e.g. the main button). */
   footer?: ReactNode;
   scroll?: boolean;
   edges?: Edge[];
 };
 
-export function Screen({ children, footer, scroll = false, edges = ["top", "bottom"] }: ScreenProps) {
+/** A screen on the map's dark wall. */
+export function Screen({ children, header, footer, scroll = false, edges = ["top", "bottom"] }: ScreenProps) {
   const body = scroll ? (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       {children}
@@ -23,6 +26,7 @@ export function Screen({ children, footer, scroll = false, edges = ["top", "bott
 
   return (
     <SafeAreaView style={styles.root} edges={edges}>
+      {header}
       {body}
       {footer ? <View style={styles.footer}>{footer}</View> : null}
     </SafeAreaView>

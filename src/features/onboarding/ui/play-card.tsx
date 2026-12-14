@@ -4,7 +4,7 @@ import { StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { PlayText, shout } from "@/features/onboarding/ui/play-text";
-import { playColors } from "@/theme";
+import { colors, playColors } from "@/theme";
 
 const DEPTH = 12;
 const RADIUS = 30;
@@ -17,7 +17,7 @@ type PlayCardProps = {
   badge?: ReactNode;
 };
 
-/** The cream card of an onboarding screen, with a ribbon and a hanging badge, on a hard shadow. */
+/** The dark card of an onboarding screen, with a ribbon and a hanging badge, on a hard shadow. */
 export function PlayCard({ children, ribbon, badge }: PlayCardProps) {
   const { i18n } = useTranslation();
   return (
@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
   ribbonText: { fontSize: 22 },
   card: { alignSelf: "stretch", paddingBottom: DEPTH },
   shadow: { ...StyleSheet.absoluteFill, top: DEPTH, borderRadius: RADIUS, backgroundColor: playColors.shadow },
-  face: { backgroundColor: playColors.card, borderRadius: RADIUS, paddingBottom: 26 },
+  face: { backgroundColor: playColors.card, borderRadius: RADIUS, borderWidth: 1.5, borderColor: colors.border, paddingBottom: 26 },
   badge: {
     alignSelf: "center",
     width: 84,

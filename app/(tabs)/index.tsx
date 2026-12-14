@@ -7,7 +7,7 @@ import { queryKeys } from "@/api/keys";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { JourneyMap } from "@/features/map/journey-map";
-import { colors, mapColors, spacing } from "@/theme";
+import { colors, spacing } from "@/theme";
 
 export default function MapScreen() {
   const { t } = useTranslation();
@@ -26,11 +26,15 @@ export default function MapScreen() {
   return (
     <View style={styles.center}>
       {journey.isPending ? (
-        <ActivityIndicator color={mapColors.ink} size="large" />
+        <ActivityIndicator color={colors.gold} size="large" />
       ) : journey.isError ? (
         <>
-          <AppText variant="title">{t("loading.errorTitle")}</AppText>
-          <AppText variant="caption">{journey.error.message}</AppText>
+          <AppText variant="title" style={styles.centerText}>
+            {t("loading.errorTitle")}
+          </AppText>
+          <AppText variant="caption" style={styles.centerText}>
+            {journey.error.message}
+          </AppText>
           <Button title={t("common.retry")} onPress={() => void journey.refetch()} />
         </>
       ) : (
@@ -49,5 +53,6 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     backgroundColor: colors.background,
   },
+  centerText: { textAlign: "center" },
   empty: { textAlign: "center", color: colors.textMuted },
 });

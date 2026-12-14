@@ -14,7 +14,7 @@ import type { GuessResult } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { Rosette } from "@/features/map/art";
-import { colors, fonts, mapColors, radius, spacing, typography } from "@/theme";
+import { colors, playFonts, radius, spacing } from "@/theme";
 
 type GuessModalProps = {
   sectionId: string;
@@ -72,7 +72,9 @@ export function GuessModal({ sectionId, visible, onClose, onDismissed }: GuessMo
               </Animated.View>
               <AppText variant="label">{t("guess.correctTitle")}</AppText>
               <AppText style={styles.paintingTitle}>{result.painting?.title}</AppText>
-              <AppText variant="subtitle">{result.painting?.artist}</AppText>
+              <AppText variant="subtitle" style={styles.centerText}>
+                {result.painting?.artist}
+              </AppText>
               <Animated.View entering={ZoomIn.delay(250)} style={styles.coinChip}>
                 <AppText variant="button" style={styles.coinText}>
                   {t("common.coins", { count: result.coins })}
@@ -85,17 +87,25 @@ export function GuessModal({ sectionId, visible, onClose, onDismissed }: GuessMo
                   </AppText>
                 </Animated.View>
               ))}
-              <Button title={t("common.close")} onPress={() => onClose(result)} />
+              <View style={styles.resultButton}>
+                <Button title={t("common.close")} onPress={() => onClose(result)} />
+              </View>
             </View>
           ) : (
             <View style={styles.form}>
-              <AppText variant="title">{t("guess.title")}</AppText>
-              <AppText variant="caption">{t("guess.hint")}</AppText>
+              <AppText variant="title" style={styles.centerText}>
+                {t("guess.title")}
+              </AppText>
+              <AppText variant="caption" style={styles.centerText}>
+                {t("guess.hint")}
+              </AppText>
               <TextInput
                 value={text}
                 onChangeText={setText}
                 placeholder={t("guess.placeholder")}
                 placeholderTextColor={colors.textMuted}
+                selectionColor={colors.violet}
+                keyboardAppearance="dark"
                 autoFocus
                 autoCorrect={false}
                 maxLength={200}
@@ -134,44 +144,52 @@ export function GuessModal({ sectionId, visible, onClose, onDismissed }: GuessMo
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: "center", padding: spacing.xl, backgroundColor: "rgba(20, 33, 61, 0.55)" },
+  backdrop: { flex: 1, justifyContent: "center", padding: spacing.xl, backgroundColor: colors.backdrop },
   card: {
-    backgroundColor: mapColors.parchment,
-    borderRadius: radius.lg,
-    borderWidth: 2,
-    borderColor: mapColors.giltDark,
+    backgroundColor: colors.surface,
+    borderRadius: 26,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderBottomWidth: 6,
+    borderBottomColor: colors.cardEdge,
     padding: spacing.xl,
   },
   form: { gap: spacing.md },
   input: {
-    ...typography.title,
+    fontFamily: playFonts.heading,
     fontSize: 24,
+    color: colors.text,
+    textAlign: "center",
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1.5,
-    borderColor: mapColors.gilt,
-    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceSunken,
   },
   result: { alignItems: "center", gap: spacing.sm },
-  paintingTitle: { fontFamily: fonts.displayBold, fontSize: 30, lineHeight: 34, color: colors.navy, textAlign: "center" },
+  resultButton: { alignSelf: "stretch", marginTop: spacing.sm },
+  paintingTitle: { fontFamily: playFonts.heading, fontSize: 30, lineHeight: 36, color: colors.text, textAlign: "center" },
   coinChip: {
     marginTop: spacing.sm,
+    marginBottom: spacing.xs,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,
-    backgroundColor: mapColors.giltLight,
-    borderWidth: 1.5,
-    borderColor: mapColors.giltDark,
+    backgroundColor: colors.yellow,
+    borderBottomWidth: 3,
+    borderBottomColor: colors.yellowEdge,
   },
-  coinText: { color: colors.navy },
+  coinText: { color: colors.onYellow },
   achievementChip: {
     paddingHorizontal: spacing.md,
     paddingVertical: 6,
     borderRadius: radius.pill,
-    backgroundColor: colors.navy,
+    backgroundColor: colors.violet,
+    borderBottomWidth: 3,
+    borderBottomColor: colors.violetEdge,
   },
-  achievementText: { color: colors.goldLight },
+  achievementText: { fontFamily: playFonts.bodyBold, color: colors.text },
   wrong: { alignItems: "center", gap: 2 },
   wrongTitle: { color: colors.danger },
   centerText: { textAlign: "center" },

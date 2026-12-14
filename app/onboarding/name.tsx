@@ -7,12 +7,12 @@ import { KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from "rea
 import { useCompleteOnboarding } from "@/api/onboarding";
 import { suggestArtistName } from "@/features/onboarding/artist-names";
 import { isStartLevel } from "@/features/onboarding/levels";
-import { Chunky } from "@/features/onboarding/ui/chunky";
+import { Chunky } from "@/components/chunky";
 import { PlayButton } from "@/features/onboarding/ui/play-button";
 import { PlayCard } from "@/features/onboarding/ui/play-card";
 import { PlayScreen } from "@/features/onboarding/ui/play-screen";
 import { PlayText } from "@/features/onboarding/ui/play-text";
-import { playColors, playFonts } from "@/theme";
+import { colors, playColors, playFonts } from "@/theme";
 
 const MAX_NAME_LENGTH = 40;
 
@@ -42,7 +42,7 @@ export default function NameScreen() {
             ) : null}
             <PlayButton
               title={t("onboarding.name.submit")}
-              icon={<Sparkles size={24} strokeWidth={3} color={playColors.onColor} />}
+              icon={<Sparkles size={24} strokeWidth={3} color={colors.onYellow} />}
               loading={completeOnboarding.isPending}
               onPress={submit}
             />
@@ -66,7 +66,8 @@ export default function NameScreen() {
             value={name}
             onChangeText={setName}
             placeholder={suggestion}
-            placeholderTextColor="rgba(74, 63, 85, 0.35)"
+            placeholderTextColor="rgba(255, 255, 255, 0.3)"
+            keyboardAppearance="dark"
             maxLength={MAX_NAME_LENGTH}
             autoCapitalize="words"
             autoCorrect={false}
@@ -129,8 +130,8 @@ const styles = StyleSheet.create({
   },
   suggestionRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   pill: { flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: 6, minHeight: 50, paddingHorizontal: 18, paddingTop: 12 },
-  pillLabel: { color: playColors.ink, fontFamily: playFonts.bodyBold },
-  pillName: { color: playColors.ink, flexShrink: 1 },
+  pillLabel: { color: colors.onYellow, fontFamily: playFonts.bodyBold },
+  pillName: { color: colors.onYellow, flexShrink: 1 },
   shuffle: { width: 50, height: 50, alignItems: "center", justifyContent: "center" },
   error: { color: playColors.coralDark, textAlign: "center" },
 });

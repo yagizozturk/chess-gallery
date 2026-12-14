@@ -10,7 +10,7 @@ type PlayScreenProps = {
   footer?: ReactNode;
 };
 
-/** Yellow wall of an onboarding screen; the content is centred when it fits and scrolls when not. */
+/** The dark wall of an onboarding screen; the content is centred when it fits and scrolls when not. */
 export function PlayScreen({ children, footer }: PlayScreenProps) {
   return (
     <SafeAreaView style={styles.root} edges={["top", "bottom"]}>

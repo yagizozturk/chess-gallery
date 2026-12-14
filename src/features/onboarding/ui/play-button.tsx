@@ -1,26 +1,27 @@
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
-import { Chunky } from "@/features/onboarding/ui/chunky";
+import { Chunky } from "@/components/chunky";
 import { PlayText, shout } from "@/features/onboarding/ui/play-text";
-import { playColors } from "@/theme";
+import { colors } from "@/theme";
 
 type PlayButtonProps = {
   title: string;
   onPress: () => void;
-  color?: string;
   icon?: React.ReactNode;
   disabled?: boolean;
   loading?: boolean;
 };
 
-/** The main button of an onboarding screen: wide, in capitals, on a hard shadow. */
-export function PlayButton({ title, onPress, color = playColors.teal, icon, disabled, loading }: PlayButtonProps) {
+/** The main button of an onboarding screen: wide, in capitals, yellow on an orange edge like the puzzle's. */
+export function PlayButton({ title, onPress, icon, disabled, loading }: PlayButtonProps) {
   const { i18n } = useTranslation();
   const inactive = disabled || loading;
+  const greyed = !!disabled && !loading;
   return (
     <Chunky
-      color={inactive && !loading ? playColors.disabled : color}
+      color={greyed ? colors.disabled : colors.yellow}
+      edgeColor={greyed ? colors.disabledEdge : colors.yellowEdge}
       depth={7}
       radius={20}
       disabled={inactive}
@@ -30,10 +31,12 @@ export function PlayButton({ title, onPress, color = playColors.teal, icon, disa
       faceStyle={styles.face}
     >
       {loading ? (
-        <ActivityIndicator color={playColors.onColor} />
+        <ActivityIndicator color={colors.onYellow} />
       ) : (
         <View style={styles.content}>
-          <PlayText variant="button">{shout(title, i18n.language)}</PlayText>
+          <PlayText variant="button" style={{ color: greyed ? colors.disabledText : colors.onYellow }}>
+            {shout(title, i18n.language)}
+          </PlayText>
           {icon}
         </View>
       )}

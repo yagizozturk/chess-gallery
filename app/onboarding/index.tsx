@@ -7,7 +7,7 @@ import { PlayButton } from "@/features/onboarding/ui/play-button";
 import { PlayCard } from "@/features/onboarding/ui/play-card";
 import { PlayScreen } from "@/features/onboarding/ui/play-screen";
 import { PlayText } from "@/features/onboarding/ui/play-text";
-import { playColors } from "@/theme";
+import { colors, playColors } from "@/theme";
 
 const STEPS = [
   { key: "solve", icon: Puzzle, color: playColors.teal },
@@ -22,7 +22,7 @@ export default function WelcomeScreen() {
       footer={
         <PlayButton
           title={t("onboarding.welcome.start")}
-          icon={<ArrowRight size={26} strokeWidth={3.5} color={playColors.onColor} />}
+          icon={<ArrowRight size={26} strokeWidth={3.5} color={colors.onYellow} />}
           onPress={() => router.push("/onboarding/level")}
         />
       }

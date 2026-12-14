@@ -4,7 +4,7 @@ import Animated, { FadeInUp, FadeOutUp, LinearTransition } from "react-native-re
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText } from "@/components/app-text";
-import { colors, mapColors, radius, spacing } from "@/theme";
+import { colors, radius, spacing } from "@/theme";
 
 export type ToastTone = "info" | "gold" | "success";
 export type Toast = { title: string; message?: string; tone?: ToastTone };
@@ -42,11 +42,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             style={[styles.toast, toneStyles[toast.tone ?? "info"]]}
             accessibilityLiveRegion="polite"
           >
-            <AppText variant="button" style={[styles.title, toast.tone === "info" && styles.titleLight]}>
+            <AppText variant="button" style={[styles.title, toast.tone === "gold" && styles.onYellow]}>
               {toast.title}
             </AppText>
             {toast.message ? (
-              <AppText variant="caption" style={toast.tone === "info" ? styles.messageLight : styles.message}>
+              <AppText variant="caption" style={[styles.message, toast.tone === "gold" && styles.onYellow]}>
                 {toast.message}
               </AppText>
             ) : null}
@@ -70,22 +70,23 @@ const styles = StyleSheet.create({
     maxWidth: "100%",
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     borderWidth: 1.5,
+    borderBottomWidth: 5,
     alignItems: "center",
-    shadowColor: "#3B2A18",
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
+    shadowColor: "#000000",
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
   },
-  title: { color: colors.navy, textAlign: "center" },
-  titleLight: { color: colors.textOnNavy },
-  message: { color: colors.navySoft, textAlign: "center" },
-  messageLight: { color: colors.goldLight, textAlign: "center" },
+  title: { color: colors.text, textAlign: "center" },
+  message: { color: colors.accent, textAlign: "center" },
+  onYellow: { color: colors.onYellow },
 });
 
+// The map's dark card for news, the yellow button's colours for coins, a green edge for success.
 const toneStyles = StyleSheet.create({
-  info: { backgroundColor: colors.navy, borderColor: colors.goldDark },
-  gold: { backgroundColor: mapColors.giltLight, borderColor: mapColors.giltDark },
-  success: { backgroundColor: "#DCEBD5", borderColor: colors.success },
+  info: { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.cardEdge },
+  gold: { backgroundColor: colors.yellow, borderColor: colors.yellow, borderBottomColor: colors.yellowEdge },
+  success: { backgroundColor: colors.surface, borderColor: colors.success, borderBottomColor: colors.success },
 });

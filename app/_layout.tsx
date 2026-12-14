@@ -1,17 +1,10 @@
-import {
-  CormorantGaramond_500Medium_Italic,
-  CormorantGaramond_600SemiBold,
-  CormorantGaramond_700Bold,
-  useFonts,
-} from "@expo-google-fonts/cormorant-garamond";
-import { Fredoka_500Medium, Fredoka_600SemiBold } from "@expo-google-fonts/fredoka";
+import { Fredoka_500Medium, Fredoka_600SemiBold, useFonts } from "@expo-google-fonts/fredoka";
 import { LilitaOne_400Regular } from "@expo-google-fonts/lilita-one";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -21,15 +14,12 @@ import { ToastProvider } from "@/components/toast";
 import { AuthProvider } from "@/features/auth/auth-provider";
 import { useAppRouteState } from "@/features/auth/use-app-route-state";
 import { queryClient } from "@/lib/query-client";
-import { colors, fonts } from "@/theme";
+import { colors } from "@/theme";
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    CormorantGaramond_500Medium_Italic,
-    CormorantGaramond_600SemiBold,
-    CormorantGaramond_700Bold,
     Fredoka_500Medium,
     Fredoka_600SemiBold,
     LilitaOne_400Regular,
@@ -42,7 +32,7 @@ export default function RootLayout() {
         <AuthProvider>
           <SafeAreaProvider>
             <ToastProvider>
-              <StatusBar style="dark" />
+              <StatusBar style="light" />
               <RootNavigator />
             </ToastProvider>
           </SafeAreaProvider>
@@ -55,7 +45,6 @@ export default function RootLayout() {
 // Routing with Stack.Protected: when a guard turns false its screens leave the history and the
 // player lands on the first screen allowed. Only one group is open at a time.
 function RootNavigator() {
-  const { t } = useTranslation();
   const { state, error } = useAppRouteState();
 
   useEffect(() => {
@@ -64,25 +53,13 @@ function RootNavigator() {
 
   return (
     <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: colors.background },
-        headerStyle: { backgroundColor: colors.background },
-        headerTintColor: colors.navy,
-        headerTitleStyle: { fontFamily: fonts.display, fontSize: 22 },
-        headerShadowVisible: false,
-      }}
+      // Every screen draws its own header on the dark wall (components/screen-header.tsx).
+      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
     >
       <Stack.Protected guard={state === "app"}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen
-          name="settings"
-          options={{ headerShown: true, title: t("settings.title"), headerBackTitle: t("tabs.profile") }}
-        />
-        <Stack.Screen
-          name="licenses"
-          options={{ headerShown: true, title: t("licenses.title"), headerBackTitle: t("settings.title") }}
-        />
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="licenses" />
         <Stack.Screen
           name="puzzle/[chapterId]"
           // No swipe back: leaving a puzzle goes through "Give up" (saved as abandoned).

@@ -5,7 +5,7 @@ import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { AppText } from "@/components/app-text";
 import { PROMOTION_PIECES, type PromotionPiece } from "@/features/puzzle/board/board-rules";
 import { PieceArt } from "@/features/puzzle/board/piece-art";
-import { boardColors, colors, fonts, radius, spacing } from "@/theme";
+import { boardColors, colors, playFonts, puzzleColors, radius, spacing } from "@/theme";
 
 type PromotionPickerProps = {
   /** Colour of the pawn being promoted; null keeps the picker closed. */
@@ -45,18 +45,26 @@ export function PromotionPicker({ color, onPick, onCancel }: PromotionPickerProp
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(20, 33, 61, 0.45)" },
+  backdrop: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.backdrop },
   card: {
     alignItems: "center",
     gap: spacing.md,
     padding: spacing.lg,
-    borderRadius: radius.lg,
-    borderWidth: 2,
-    borderColor: colors.gold,
+    borderRadius: radius.xl,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderBottomWidth: 5,
+    borderBottomColor: colors.cardEdge,
     backgroundColor: colors.surface,
   },
-  title: { fontFamily: fonts.displayBold, fontSize: 22, color: colors.navy },
+  title: { fontFamily: playFonts.heading, fontSize: 24, lineHeight: 30, color: colors.text },
   pieces: { flexDirection: "row", gap: spacing.sm },
-  piece: { padding: spacing.xs, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: boardColors.light },
-  pressed: { backgroundColor: colors.goldLight },
+  piece: {
+    padding: spacing.xs,
+    borderRadius: radius.md,
+    backgroundColor: boardColors.light,
+    borderBottomWidth: 4,
+    borderBottomColor: puzzleColors.frame,
+  },
+  pressed: { backgroundColor: boardColors.dark },
 });

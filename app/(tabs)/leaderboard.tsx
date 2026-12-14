@@ -8,7 +8,7 @@ export default function LeaderboardScreen() {
     <PlaceholderScreen
       eyebrow={t("leaderboard.eyebrow")}
       title={t("leaderboard.title")}
-      symbol="trophy.fill"
+      icon={require("../../assets/icons/icon-leader.png")}
       description={t("leaderboard.description")}
     />
   );

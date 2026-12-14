@@ -1,59 +1,79 @@
+import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, type PressableProps, StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/app-text";
-import { colors, radius, spacing } from "@/theme";
+import { Chunky } from "@/components/chunky";
+import { colors, spacing } from "@/theme";
 
 type Variant = "primary" | "secondary" | "ghost";
 
 type ButtonProps = Omit<PressableProps, "children" | "style"> & {
   title: string;
+  /** primary: yellow on an orange edge; secondary: violet on a deeper violet edge; ghost: text only. */
   variant?: Variant;
   loading?: boolean;
-  icon?: React.ReactNode;
+  icon?: ReactNode;
 };
 
+const FACES = {
+  primary: { face: colors.yellow, edge: colors.yellowEdge, text: colors.onYellow },
+  secondary: { face: colors.violet, edge: colors.violetEdge, text: colors.text },
+} as const;
+// The button's height is fixed, so its text may only grow so much.
+const MAX_FONT_SCALE = 1.3;
+
+/** The app's button, in the puzzle screen's style: a flat colour face on a hard edge that sinks when pressed. */
 export function Button({ title, variant = "primary", loading = false, disabled, icon, ...props }: ButtonProps) {
-  const inactive = disabled || loading;
-  const textColor = variant === "primary" ? colors.textOnNavy : colors.navy;
+  const inactive = !!disabled || loading;
+
+  if (variant === "ghost") {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: inactive, busy: loading }}
+        disabled={inactive}
+        style={({ pressed }) => [styles.ghost, pressed && styles.ghostPressed, inactive && styles.ghostDisabled]}
+        {...props}
+      >
+        {loading ? <ActivityIndicator color={colors.accent} /> : <Label title={title} icon={icon} color={colors.accent} />}
+      </Pressable>
+    );
+  }
+
+  const look = FACES[variant];
+  const greyed = !!disabled && !loading;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled: !!inactive, busy: loading }}
+    <Chunky
+      color={greyed ? colors.disabled : look.face}
+      edgeColor={greyed ? colors.disabledEdge : look.edge}
+      depth={6}
+      radius={22}
       disabled={inactive}
-      style={({ pressed }) => [
-        styles.base,
-        styles[variant],
-        pressed && !inactive && styles.pressed,
-        inactive && styles.disabled,
-      ]}
+      accessibilityLabel={props.accessibilityLabel ?? title}
+      accessibilityState={{ disabled: inactive, busy: loading }}
+      faceStyle={styles.face}
       {...props}
     >
-      {loading ? (
-        <ActivityIndicator color={textColor} />
-      ) : (
-        <View style={styles.content}>
-          {icon}
-          <AppText variant="button" style={{ color: textColor }}>
-            {title}
-          </AppText>
-        </View>
-      )}
-    </Pressable>
+      {loading ? <ActivityIndicator color={look.text} /> : <Label title={title} icon={icon} color={greyed ? colors.disabledText : look.text} />}
+    </Chunky>
+  );
+}
+
+function Label({ title, icon, color }: { title: string; icon?: ReactNode; color: string }) {
+  return (
+    <View style={styles.content}>
+      {icon}
+      <AppText variant="button" style={{ color }} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+        {title}
+      </AppText>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  base: {
-    minHeight: 54,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.xl,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  face: { minHeight: 56, paddingHorizontal: spacing.xl, alignItems: "center", justifyContent: "center" },
   content: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  primary: { backgroundColor: colors.navy, borderWidth: 1, borderColor: colors.goldDark },
-  secondary: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.gold },
-  ghost: { backgroundColor: "transparent" },
-  pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
-  disabled: { opacity: 0.45 },
+  ghost: { minHeight: 48, paddingHorizontal: spacing.lg, alignItems: "center", justifyContent: "center" },
+  ghostPressed: { opacity: 0.7 },
+  ghostDisabled: { opacity: 0.45 },
 });
