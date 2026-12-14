@@ -69,6 +69,8 @@ export const tr: Translation = {
     settings: "Ayarlar",
     coins: "Coin",
     streak: "Temiz seri",
+    rating: "Puzzle puanı {{rating}}",
+    editName: "Adını değiştir",
   },
   settings: {
     title: "Ayarlar",

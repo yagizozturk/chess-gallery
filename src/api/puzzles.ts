@@ -52,6 +52,7 @@ export function useSavePuzzleAttempt() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.journeyAll });
       void queryClient.invalidateQueries({ queryKey: queryKeys.leaderboardAll });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.ratingAll });
     },
   });
 }

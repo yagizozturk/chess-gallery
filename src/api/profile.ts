@@ -20,6 +20,18 @@ export function useProfile(userId: string | null) {
   });
 }
 
+/** The player's puzzle rating (Glicko-2, RLS: own row only), rounded. null before onboarding. */
+export function useRating(userId: string | null) {
+  return useQuery({
+    queryKey: queryKeys.rating(userId ?? "none"),
+    enabled: userId !== null,
+    queryFn: async (): Promise<number | null> => {
+      const row = unwrap(await supabase.from("player_ratings").select("rating").eq("user_id", userId!).maybeSingle());
+      return row ? Math.round(row.rating) : null;
+    },
+  });
+}
+
 /**
  * set_display_name: changes the player's name. Fails with RpcError code "display_name_taken" when another
  * player has it (case-insensitive), "display_name_empty" or "display_name_too_long".

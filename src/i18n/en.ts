@@ -68,6 +68,8 @@ export const en = {
     settings: "Settings",
     coins: "Coins",
     streak: "Clean streak",
+    rating: "Puzzle Rating {{rating}}",
+    editName: "Change your name",
   },
   settings: {
     title: "Settings",
