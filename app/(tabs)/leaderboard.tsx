@@ -13,9 +13,9 @@ import type { LeaderboardPeriod } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { CARD_EDGE } from "@/components/card";
+import { SegmentedSwitch } from "@/components/segmented-switch";
 import { countdown } from "@/features/leaderboard/countdown";
 import { LeaderboardRow } from "@/features/leaderboard/leaderboard-row";
-import { PeriodSwitch } from "@/features/leaderboard/period-switch";
 import { Podium } from "@/features/leaderboard/podium";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
 import { colors, playFonts, radius, spacing } from "@/theme";
@@ -68,7 +68,14 @@ export default function LeaderboardScreen() {
         <View style={styles.titleOnly}>{title}</View>
       )}
       <View style={styles.switch}>
-        <PeriodSwitch value={period} onChange={setPeriod} />
+        <SegmentedSwitch
+          options={[
+            { value: "weekly", label: t("leaderboard.weekly") },
+            { value: "all_time", label: t("leaderboard.allTime") },
+          ]}
+          value={period}
+          onChange={setPeriod}
+        />
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>

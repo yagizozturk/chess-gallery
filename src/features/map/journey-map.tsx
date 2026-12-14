@@ -39,6 +39,7 @@ import { pathButtonHeight } from "@/features/map/path-button";
 import { BAND_HEIGHT, SectionBand } from "@/features/map/section-band";
 import { sectionTheme } from "@/features/map/section-theme";
 import { SideDecoration } from "@/features/map/side-decoration";
+import { takeStepFocus } from "@/features/map/step-focus";
 import { StepNode } from "@/features/map/step-node";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
 import { takePendingReveal, usePendingReveal } from "@/features/puzzle/pending-reveal";
@@ -138,6 +139,11 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
     },
     [visibleHeight],
   );
+
+  // Sent here by another screen (the gallery) to carry on: bring the step to play into view.
+  useEffect(() => {
+    if (focused && takeStepFocus() && currentRow) scrollToRow(currentRow);
+  }, [focused, currentRow, scrollToRow]);
 
   const announceGuess = useCallback(() => toast.show({ title: t("section.newGuess"), tone: "gold" }), [toast, t]);
 

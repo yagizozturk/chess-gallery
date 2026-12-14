@@ -18,8 +18,9 @@ React Native (Expo, TypeScript) satranç puzzle oyunu. Oyuncu puzzle çözdükç
 - Rakibin ilk hamlesi (setup_move) ekranda otomatik oynanır, oyuncu son hamleyi görür. Bu yüzden start_fen bu hamleden ÖNCEKİ pozisyondur.
 - Rating: Glicko-2, sunucuda hesaplanır. Başlangıç seviyesi onboarding'de sorulur (beginner 800, easy 1100, medium 1400, hard 1700, expert 2000).
 - Onboarding'de isim sorulmaz (specs/016-default-name): oyuncuya otomatik sanatçı adı verilir, Ayarlar'dan set_display_name ile değişir. display_name büyük/küçük harf duyarsız benzersizdir.
-- Currency (coin) rating'den ayrıdır ve leaderboard'u besler. Sadece ilk başarılı çözümde verilir.
+- Currency (coin; oyuncuya "brushes" / "fırça" diye görünür, kodda ve DB'de adı coins kalır) rating'den ayrıdır ve leaderboard'u besler. Sadece ilk başarılı çözümde verilir.
 - Sıralama ekranı (specs/017-leaderboard): haftalık (Pazartesi 00:00 Europe/Istanbul'da sıfırlanır) ve tüm zamanlar, tek RPC get_leaderboard. Avatar oyuncunun başlangıç seviyesinin taşıdır.
+- Galeri ekranı (specs/018-gallery): haritadaki bütün tablolar, tablo `revealed` olunca açık sayılır. Veri get_journey. Kilitli popup'taki "Yolculuğa Devam" haritayı oynanacak adıma kaydırır.
 
 ## Teknik kurallar
 - Supabase migration-first: şema sadece supabase/migrations/*.sql içinde. Lokal: `supabase start` (Docker), reset: `supabase db reset`, bulut: `supabase db push`.

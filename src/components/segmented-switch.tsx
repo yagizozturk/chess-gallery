@@ -1,35 +1,39 @@
-import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import type { LeaderboardPeriod } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { CARD_EDGE } from "@/components/card";
 import { colors, playFonts } from "@/theme";
 
 const HEIGHT = 54;
 const EDGE = 4;
-const PERIODS: { period: LeaderboardPeriod; label: "leaderboard.weekly" | "leaderboard.allTime" }[] = [
-  { period: "weekly", label: "leaderboard.weekly" },
-  { period: "all_time", label: "leaderboard.allTime" },
-];
 
-/** Weekly | All Time: a dark track, the chosen board on a raised violet half. */
-export function PeriodSwitch({ value, onChange }: { value: LeaderboardPeriod; onChange: (period: LeaderboardPeriod) => void }) {
-  const { t } = useTranslation();
+type SegmentedSwitchProps<T extends string> = {
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+};
+
+/** A dark track, the chosen option on a raised violet part (the leaderboard's period, the gallery's filter). */
+export function SegmentedSwitch<T extends string>({ options, value, onChange }: SegmentedSwitchProps<T>) {
   return (
     <View style={styles.track} role="tablist">
-      {PERIODS.map(({ period, label }) => {
-        const selected = period === value;
+      {options.map((option) => {
+        const selected = option.value === value;
         return (
           <Pressable
-            key={period}
+            key={option.value}
             role="tab"
             accessibilityState={{ selected }}
-            onPress={() => onChange(period)}
+            onPress={() => onChange(option.value)}
             style={[styles.option, selected && styles.selected]}
           >
-            <AppText style={[styles.label, selected && styles.selectedLabel]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
-              {t(label)}
+            <AppText
+              style={[styles.label, selected && styles.selectedLabel]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              maxFontSizeMultiplier={1.2}
+            >
+              {option.label}
             </AppText>
           </Pressable>
         );
@@ -50,7 +54,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.cardEdge,
     backgroundColor: colors.surfaceSunken,
   },
-  option: { flex: 1, alignItems: "center", justifyContent: "center", borderRadius: HEIGHT / 2 },
+  option: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 6, borderRadius: HEIGHT / 2 },
   selected: { backgroundColor: colors.violet, borderBottomWidth: EDGE, borderBottomColor: colors.violetEdge },
   label: { fontFamily: playFonts.heading, fontSize: 20, color: colors.accent },
   selectedLabel: { color: colors.text },
