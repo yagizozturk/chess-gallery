@@ -25,11 +25,10 @@ import { setCoordinatesShown, useCoordinatesShown } from "@/features/settings/co
 import { setSoundEnabled, useSoundEnabled } from "@/features/settings/sound-setting";
 import { boardColors, colors, playColors, playFonts, radius, spacing } from "@/theme";
 
-const KNIGHT: ImageSource = require("../assets/level/level-knight.png");
+// The login card's picture: the knight on a violet slab with a gold shield.
+const ACCOUNT_PICTURE: ImageSource = require("../assets/settings/settings-knight.png");
 // The left column's icons and the board tile share one width, so the rows' text lines up.
 const ICON_SIZE = 46;
-const SLAB_COLS = 6;
-const SLAB_SQUARE = 25;
 
 const PROVIDER_NAMES: Record<LinkProvider, string> = { apple: "Apple", google: "Google" };
 
@@ -83,7 +82,7 @@ export default function SettingsScreen() {
   return (
     <Screen scroll header={<ScreenHeader title={t("settings.title")} />}>
       <Card style={styles.accountCard}>
-        <AccountBadge />
+        <Image source={ACCOUNT_PICTURE} style={styles.picture} contentFit="contain" accessible={false} />
         <AppText variant="title" style={styles.center}>
           {user?.is_anonymous ? t("settings.accountTitle") : t("settings.accountLinkedTitle")}
         </AppText>
@@ -168,28 +167,6 @@ function SwitchRow({ icon, section, label, hint, value, onChange }: SwitchRowPro
   );
 }
 
-/** The login card's picture: the knight on a violet checkered slab, a gold shield with a tick, two sparkles. */
-function AccountBadge() {
-  return (
-    <View style={styles.badge} accessible={false} importantForAccessibility="no-hide-descendants">
-      <SymbolView name={{ ios: "sparkle", android: "auto_awesome" }} size={22} tintColor={colors.violet} style={styles.sparkleLeft} />
-      <SymbolView name={{ ios: "sparkle", android: "auto_awesome" }} size={20} tintColor={colors.violet} style={styles.sparkleRight} />
-      <View style={styles.slabEdge}>
-        <View style={styles.slab}>
-          {Array.from({ length: SLAB_COLS }, (_, i) => (
-            <View key={i} style={[styles.slabSquare, { backgroundColor: i % 2 ? boardColors.dark : boardColors.light }]} />
-          ))}
-        </View>
-      </View>
-      <Image source={KNIGHT} style={styles.knight} contentFit="contain" />
-      <View style={styles.shield}>
-        <SymbolView name={{ ios: "shield.fill", android: "shield" }} size={50} tintColor={colors.gold} />
-        <SymbolView name={{ ios: "checkmark", android: "check" }} size={20} weight="black" tintColor={colors.onYellow} style={styles.tick} />
-      </View>
-    </View>
-  );
-}
-
 /** The board row's icon: a small violet checkerboard in a cream frame. */
 function CheckerTile() {
   return (
@@ -213,21 +190,7 @@ const styles = StyleSheet.create({
   // The switch sits in its own box, centred against the text: on its own it rides at the top of the row.
   switchBox: { alignSelf: "stretch", justifyContent: "center" },
   icon: { width: ICON_SIZE, alignItems: "center", justifyContent: "center" },
-  badge: { alignSelf: "center", width: 220, height: 160, alignItems: "center", justifyContent: "flex-end" },
-  sparkleLeft: { position: "absolute", left: 22, top: 22 },
-  sparkleRight: { position: "absolute", right: 22, top: 58 },
-  slabEdge: {
-    width: SLAB_COLS * SLAB_SQUARE,
-    borderRadius: radius.md,
-    paddingBottom: 7,
-    backgroundColor: colors.violetEdge,
-    overflow: "hidden",
-  },
-  slab: { flexDirection: "row", height: 34, borderRadius: radius.md, overflow: "hidden" },
-  slabSquare: { width: SLAB_SQUARE, height: "100%" },
-  knight: { position: "absolute", bottom: 14, width: 150, height: 150 },
-  shield: { position: "absolute", right: 50, bottom: 12, alignItems: "center", justifyContent: "center" },
-  tick: { position: "absolute" },
+  picture: { alignSelf: "center", width: 240, aspectRatio: 500 / 333 },
   tile: {
     width: ICON_SIZE,
     height: ICON_SIZE,
