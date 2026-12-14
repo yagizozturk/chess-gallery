@@ -45,12 +45,6 @@ const ART = [
     file: "scripts/licenses/cburnett.txt",
   },
   {
-    name: "Cormorant Garamond",
-    license: "OFL-1.1",
-    url: "https://github.com/CatharsisFonts/Cormorant",
-    file: "node_modules/@expo-google-fonts/cormorant-garamond/LICENSE_FONT",
-  },
-  {
     name: "Material Symbols",
     license: "Apache-2.0",
     url: "https://github.com/google/material-design-icons",

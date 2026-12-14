@@ -19,11 +19,11 @@ Harita (013) ve puzzle (014) ekranlarının dili uygulamanın geri kalanına ta�
 ## Kararlar
 - Onboarding'in renkli kareleri (mercan, turkuaz, yeşil, mor) korunur, sadece zemin ve kart koyulaşır (bizim yorumumuz).
 - Profil'e seri ve coin kartları eklendi (bizim yorumumuz).
+- `@expo-google-fonts/cormorant-garamond` paketi ve Lisanslar'daki kaydı kaldırıldı (kullanıcı onayladı).
 
 ## Doğrulama
 - Jest, typecheck. iOS simülatörü (`screenshots/`).
 
 ## Açık sorular
 1. Onboarding, tahmin penceresi ve toast simülatörde görsel olarak kontrol edilmedi (onboarding'e giriş için yeni hesap gerekiyor).
-2. `@expo-google-fonts/cormorant-garamond` artık yüklenmiyor; paketi ve lisans kaydını kaldıralım mı?
-3. Bu ekranlar için kullanıcının bir mockup'ı yok; tasarım harita ve puzzle mockup'larından türetildi.
+2. Bu ekranlar için kullanıcının bir mockup'ı yok; tasarım harita ve puzzle mockup'larından türetildi.
