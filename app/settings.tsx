@@ -1,7 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useEffect, useState } from "react";
+import { Image, type ImageSource } from "expo-image";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Pressable, StyleSheet, Switch, View } from "react-native";
 
@@ -22,7 +23,13 @@ import {
 import { NameCard } from "@/features/settings/name-card";
 import { setCoordinatesShown, useCoordinatesShown } from "@/features/settings/coordinates-setting";
 import { setSoundEnabled, useSoundEnabled } from "@/features/settings/sound-setting";
-import { colors, radius, spacing } from "@/theme";
+import { boardColors, colors, playColors, playFonts, radius, spacing } from "@/theme";
+
+const KNIGHT: ImageSource = require("../assets/level/level-knight.png");
+// The left column's icons and the board tile share one width, so the rows' text lines up.
+const ICON_SIZE = 46;
+const SLAB_COLS = 6;
+const SLAB_SQUARE = 25;
 
 const PROVIDER_NAMES: Record<LinkProvider, string> = { apple: "Apple", google: "Google" };
 
@@ -75,11 +82,12 @@ export default function SettingsScreen() {
 
   return (
     <Screen scroll header={<ScreenHeader title={t("settings.title")} />}>
-      <NameCard />
-
-      <Card>
-        <AppText variant="label">{t("settings.linkSection")}</AppText>
-        <AppText variant="caption">
+      <Card style={styles.accountCard}>
+        <AccountBadge />
+        <AppText variant="title" style={styles.center}>
+          {user?.is_anonymous ? t("settings.accountTitle") : t("settings.accountLinkedTitle")}
+        </AppText>
+        <AppText style={[styles.hint, styles.center]}>
           {user?.is_anonymous ? t("settings.guestHint") : t("settings.linkedHint")}
         </AppText>
         <View style={styles.buttons}>
@@ -88,14 +96,23 @@ export default function SettingsScreen() {
         </View>
       </Card>
 
+      <NameCard />
+
       <Card>
-        <AppText variant="label">{t("settings.soundSection")}</AppText>
-        <SwitchRow label={t("settings.soundLabel")} hint={t("settings.soundHint")} value={soundOn} onChange={setSoundEnabled} />
+        <SwitchRow
+          icon={<SymbolView name={{ ios: "speaker.wave.2.fill", android: "volume_up" }} size={34} tintColor={colors.accent} />}
+          section={t("settings.soundSection")}
+          label={t("settings.soundLabel")}
+          hint={t("settings.soundHint")}
+          value={soundOn}
+          onChange={setSoundEnabled}
+        />
       </Card>
 
       <Card>
-        <AppText variant="label">{t("settings.boardSection")}</AppText>
         <SwitchRow
+          icon={<CheckerTile />}
+          section={t("settings.boardSection")}
           label={t("settings.coordinatesLabel")}
           hint={t("settings.coordinatesHint")}
           value={coordinatesShown}
@@ -109,43 +126,125 @@ export default function SettingsScreen() {
         accessibilityRole="button"
         accessibilityLabel={t("licenses.title")}
       >
-        <SymbolView name={{ ios: "doc.text.fill", android: "description" }} size={20} tintColor={colors.accent} />
-        <AppText style={styles.linkText}>{t("licenses.title")}</AppText>
-        <SymbolView name={{ ios: "chevron.right", android: "chevron_right" }} size={14} tintColor={colors.textMuted} />
+        <View style={styles.icon}>
+          <SymbolView name={{ ios: "doc.text.fill", android: "description" }} size={30} tintColor={colors.accent} />
+        </View>
+        <AppText style={[styles.rowTitle, styles.linkText]}>{t("licenses.title")}</AppText>
+        <SymbolView name={{ ios: "chevron.right", android: "chevron_right" }} size={18} weight="semibold" tintColor={colors.accent} />
       </Pressable>
     </Screen>
   );
 }
 
-function SwitchRow({ label, hint, value, onChange }: { label: string; hint: string; value: boolean; onChange: (next: boolean) => void }) {
+type SwitchRowProps = {
+  icon: ReactNode;
+  section: string;
+  label: string;
+  hint: string;
+  value: boolean;
+  onChange: (next: boolean) => void;
+};
+
+function SwitchRow({ icon, section, label, hint, value, onChange }: SwitchRowProps) {
   return (
     <View style={styles.switchRow}>
+      <View style={styles.icon}>{icon}</View>
       <View style={styles.switchText}>
-        <AppText>{label}</AppText>
-        <AppText variant="caption">{hint}</AppText>
+        <AppText variant="label">{section}</AppText>
+        <AppText style={styles.rowTitle}>{label}</AppText>
+        <AppText style={styles.hint}>{hint}</AppText>
       </View>
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ true: colors.violet, false: colors.surfaceSunken }}
-        ios_backgroundColor={colors.surfaceSunken}
-        thumbColor={colors.text}
-        accessibilityLabel={label}
-      />
+      <View style={styles.switchBox}>
+        <Switch
+          value={value}
+          onValueChange={onChange}
+          trackColor={{ true: colors.violet, false: colors.surfaceSunken }}
+          ios_backgroundColor={colors.surfaceSunken}
+          thumbColor={playColors.cream}
+          accessibilityLabel={label}
+        />
+      </View>
+    </View>
+  );
+}
+
+/** The login card's picture: the knight on a violet checkered slab, a gold shield with a tick, two sparkles. */
+function AccountBadge() {
+  return (
+    <View style={styles.badge} accessible={false} importantForAccessibility="no-hide-descendants">
+      <SymbolView name={{ ios: "sparkle", android: "auto_awesome" }} size={22} tintColor={colors.violet} style={styles.sparkleLeft} />
+      <SymbolView name={{ ios: "sparkle", android: "auto_awesome" }} size={20} tintColor={colors.violet} style={styles.sparkleRight} />
+      <View style={styles.slabEdge}>
+        <View style={styles.slab}>
+          {Array.from({ length: SLAB_COLS }, (_, i) => (
+            <View key={i} style={[styles.slabSquare, { backgroundColor: i % 2 ? boardColors.dark : boardColors.light }]} />
+          ))}
+        </View>
+      </View>
+      <Image source={KNIGHT} style={styles.knight} contentFit="contain" />
+      <View style={styles.shield}>
+        <SymbolView name={{ ios: "shield.fill", android: "shield" }} size={50} tintColor={colors.gold} />
+        <SymbolView name={{ ios: "checkmark", android: "check" }} size={20} weight="black" tintColor={colors.onYellow} style={styles.tick} />
+      </View>
+    </View>
+  );
+}
+
+/** The board row's icon: a small violet checkerboard in a cream frame. */
+function CheckerTile() {
+  return (
+    <View style={styles.tile}>
+      {Array.from({ length: 9 }, (_, i) => (
+        <View key={i} style={[styles.tileSquare, { backgroundColor: i % 2 ? boardColors.light : boardColors.dark }]} />
+      ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  buttons: { gap: spacing.sm, marginTop: spacing.xs },
+  accountCard: { alignItems: "stretch", paddingTop: spacing.md, paddingBottom: spacing.xl },
+  center: { textAlign: "center" },
+  hint: { fontFamily: playFonts.body, fontSize: 15, lineHeight: 20, color: colors.accent },
+  rowTitle: { fontFamily: playFonts.heading, fontSize: 22, lineHeight: 28, color: colors.text },
+  buttons: { gap: spacing.md, marginTop: spacing.sm },
   linkedRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 },
   switchRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   switchText: { flex: 1, gap: 2 },
+  // The switch sits in its own box, centred against the text: on its own it rides at the top of the row.
+  switchBox: { alignSelf: "stretch", justifyContent: "center" },
+  icon: { width: ICON_SIZE, alignItems: "center", justifyContent: "center" },
+  badge: { alignSelf: "center", width: 220, height: 160, alignItems: "center", justifyContent: "flex-end" },
+  sparkleLeft: { position: "absolute", left: 22, top: 22 },
+  sparkleRight: { position: "absolute", right: 22, top: 58 },
+  slabEdge: {
+    width: SLAB_COLS * SLAB_SQUARE,
+    borderRadius: radius.md,
+    paddingBottom: 7,
+    backgroundColor: colors.violetEdge,
+    overflow: "hidden",
+  },
+  slab: { flexDirection: "row", height: 34, borderRadius: radius.md, overflow: "hidden" },
+  slabSquare: { width: SLAB_SQUARE, height: "100%" },
+  knight: { position: "absolute", bottom: 14, width: 150, height: 150 },
+  shield: { position: "absolute", right: 50, bottom: 12, alignItems: "center", justifyContent: "center" },
+  tick: { position: "absolute" },
+  tile: {
+    width: ICON_SIZE,
+    height: ICON_SIZE,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    borderRadius: radius.sm,
+    borderWidth: 3,
+    borderColor: playColors.cream,
+    overflow: "hidden",
+  },
+  tileSquare: { width: "33.333%", height: "33.333%" },
   linkRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    padding: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.xl,
     borderRadius: radius.xl,
     borderWidth: 1.5,
     borderColor: colors.border,
