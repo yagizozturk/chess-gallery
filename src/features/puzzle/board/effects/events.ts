@@ -37,10 +37,13 @@ export type BoardEvent =
   | { type: "theme"; label: ThemeLabel; at: number }
   /** The move solves the puzzle. `notation`: "25. Bf6!!". */
   | { type: "solved"; square: Square; notation: string; at: number }
-  /** The other side gives up next to its king; `reaction`: which line it says before "gg". */
+  /** The other side gives up next to its king; `reaction`: which line it says before "gg" (0 to RESIGN_LINES - 1). */
   | { type: "resign"; king: Square; reaction: number; at: number }
-  /** The puzzle starts over: everything on screen goes. */
+  /** The puzzle starts over, or its celebration is skipped: everything on screen goes. */
   | { type: "reset"; at: number };
+
+/** How many lines the other side has to say when it gives up (puzzle.effects.reactions in the translations). */
+export const RESIGN_LINES = 5;
 
 export type BoardEventType = BoardEvent["type"];
 export type BoardEventOf<T extends BoardEventType> = Extract<BoardEvent, { type: T }>;

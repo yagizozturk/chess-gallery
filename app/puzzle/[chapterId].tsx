@@ -92,11 +92,16 @@ export default function PuzzleScreen() {
     ]);
   };
 
-  // Android back: the same confirmation as the close button (or Continue on the result).
+  /** The close button and Android back: Continue on the result, skip a celebration, otherwise ask first. */
+  const onBack = () => {
+    if (player.status === "result") onContinue();
+    else if (player.status === "celebrating") player.skipCelebration();
+    else confirmAbandon();
+  };
+
   useEffect(() => {
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (player.status === "result") onContinue();
-      else confirmAbandon();
+      onBack();
       return true;
     });
     return () => subscription.remove();
@@ -139,7 +144,9 @@ export default function PuzzleScreen() {
     }
   })();
 
-  const back = <BackButton onPress={player.status === "result" ? onContinue : confirmAbandon} accessibilityLabel={t("puzzle.abandon")} />;
+  const back = (
+    <BackButton onPress={onBack} accessibilityLabel={player.status === "celebrating" ? t("puzzle.effects.skip") : t("puzzle.abandon")} />
+  );
   const header = journey ? (
     <TopBar coins={journey.player.coins} cleanStreak={journey.player.clean_streak} leading={back} />
   ) : (
@@ -214,7 +221,16 @@ export default function PuzzleScreen() {
               ) : null}
             </View>
 
-            <BoardStage events={events} boardSize={boardSize} orientation={orientation} frame={FRAME} style={styles.stage}>
+            <BoardStage
+              events={events}
+              boardSize={boardSize}
+              orientation={orientation}
+              frame={FRAME}
+              // While the solving move is celebrated, a tap on the board skips to the result.
+              onSkip={player.status === "celebrating" ? player.skipCelebration : undefined}
+              skipLabel={t("puzzle.effects.skip")}
+              style={styles.stage}
+            >
               <Animated.View style={[styles.frame, shakeStyle]}>
                 {engine ? (
                   <View onLayout={player.onBoardReady}>

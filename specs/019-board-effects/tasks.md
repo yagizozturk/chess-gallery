@@ -46,21 +46,21 @@
 **Checkpoint Aşama 1**: `npm run typecheck`, `npm test` → commit (push yok).
 
 ## Phase 7: US5 Taktik anlar (P2) — Aşama 2
-- [ ] T026 [US5] Açmaz, tehdit (korumasız + yeni), atın L yolu, çatal, şişleme: src/features/puzzle/board/effects/tactics.ts
-- [ ] T027 [P] [US5] Taktik testleri: src/features/puzzle/board/effects/__tests__/tactics.test.ts
-- [ ] T028 [US5] Açmaz/tehdit/tema/kritik olayları ve testleri: puzzle-effects.ts, __tests__/puzzle-effects.test.ts
-- [ ] T029 [P] [US5] Kilit + turuncu çizgi, tehdit karesi + L ok: src/features/puzzle/board/effects/parts/tactic-marks.tsx
-- [ ] T030 [P] [US5] Tema etiketi (HUD), "!" ve "??" işaretleri: src/features/puzzle/board/effects/parts/hud-labels.tsx, src/features/puzzle/board/effects/parts/move-marks.tsx
+- [X] T026 [US5] Açmaz, tehdit (korumasız + yeni), atın L yolu, çatal, şişleme: src/features/puzzle/board/effects/tactics.ts
+- [X] T027 [P] [US5] Taktik testleri: src/features/puzzle/board/effects/__tests__/tactics.test.ts
+- [X] T028 [US5] Açmaz/tehdit/tema/kritik olayları ve testleri: puzzle-effects.ts, __tests__/puzzle-effects.test.ts
+- [X] T029 [P] [US5] Kilit + turuncu çizgi, tehdit karesi + L ok: src/features/puzzle/board/effects/parts/tactic-marks.tsx
+- [X] T030 [P] [US5] Tema etiketi (HUD), "!" ve "??" işaretleri: src/features/puzzle/board/effects/parts/hud-labels.tsx, src/features/puzzle/board/effects/parts/move-marks.tsx
 
 ## Phase 8: US6 Parlak hamle ve pes (P2) — Aşama 2
-- [ ] T031 [US6] Çözüm ve pes olayları (notasyon, rastgele tepki) ve testleri: puzzle-effects.ts
-- [ ] T032 [US6] Güçlü kamera, hız çizgileri, "!!" rozeti, notasyon: use-board-camera.ts, board-stage.tsx, parts/
-- [ ] T033 [P] [US6] Beyaz bayrak ve konuşma balonu: src/features/puzzle/board/effects/parts/resign-scene.tsx
-- [ ] T034 [US6] `celebrating` durumu, `skipCelebration`, geri ve dokunma ile atlama, test: use-puzzle-player.ts, app/puzzle/[chapterId].tsx, __tests__/use-puzzle-player.test.tsx
+- [X] T031 [US6] Çözüm ve pes olayları (notasyon, rastgele tepki) ve testleri: puzzle-effects.ts
+- [X] T032 [US6] Güçlü kamera, hız çizgileri, "!!" rozeti, notasyon: use-board-camera.ts, board-stage.tsx, parts/
+- [X] T033 [P] [US6] Beyaz bayrak ve konuşma balonu: src/features/puzzle/board/effects/parts/resign-scene.tsx
+- [X] T034 [US6] `celebrating` durumu, `skipCelebration`, geri ve dokunma ile atlama, test: use-puzzle-player.ts, app/puzzle/[chapterId].tsx, __tests__/use-puzzle-player.test.tsx
 
 ## Phase 9: Polish
-- [ ] T035 Parçacık bütçesi testi, efektlerin erişilebilirlikten gizlenmesi
-- [ ] T036 CLAUDE.md notu, spec durumu, `npm run typecheck`, `npm test` → commit Aşama 2 (push yok)
+- [X] T035 Parçacık bütçesi testi, efektlerin erişilebilirlikten gizlenmesi
+- [X] T036 CLAUDE.md notu, spec durumu, `npm run typecheck`, `npm test` → commit Aşama 2 (push yok)
 - [ ] T037 Simülatörde quickstart adımları
 
 ## Dependencies

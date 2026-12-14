@@ -67,7 +67,7 @@ export const ComboCounter = memo(function ComboCounter({ events }: { events: Boa
 
   if (lastShown.current === 0) return null;
   return (
-    <Animated.View style={[styles.pill, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <Animated.View style={[styles.pill, style]}>
       <EffectText text={t("puzzle.effects.combo", { count: lastShown.current })} size={19} color={puzzleColors.comboText} edge={null} />
     </Animated.View>
   );

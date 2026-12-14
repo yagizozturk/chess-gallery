@@ -21,6 +21,7 @@ React Native (Expo, TypeScript) satranç puzzle oyunu. Oyuncu puzzle çözdükç
 - Currency (coin; oyuncuya "brushes" / "fırça" diye görünür, kodda ve DB'de adı coins kalır) rating'den ayrıdır ve leaderboard'u besler. Sadece ilk başarılı çözümde verilir.
 - Sıralama ekranı (specs/017-leaderboard): haftalık (Pazartesi 00:00 Europe/Istanbul'da sıfırlanır) ve tüm zamanlar, tek RPC get_leaderboard. Avatar oyuncunun başlangıç seviyesinin taşıdır.
 - Galeri ekranı (specs/018-gallery): haritadaki bütün tablolar, tablo `revealed` olunca açık sayılır. Veri get_journey. Kilitli popup'taki "Yolculuğa Devam" haritayı oynanacak adıma kaydırır.
+- Tahta efektleri (specs/019-board-effects): puzzle oynatıcısı her anı tek olay akışına yazar (src/features/puzzle/board/effects/events.ts); tahtanın altındaki/üstündeki katmanlar, kamera ve titreşimler sadece dinler, tahta efekt bilmez. Ayarlar'da "Tahta efektleri": kayıt yoksa açık, "Hareketi azalt" açıksa kapalı. Efektler sayaçlara, puana ve fırçaya dokunmaz. Çözümden sonra kutlama (~3,3 sn) sonuç ekranını bekletir, kayıt arkada sürer; geri ya da tahtaya dokunmak atlar.
 
 ## Teknik kurallar
 - Supabase migration-first: şema sadece supabase/migrations/*.sql içinde. Lokal: `supabase start` (Docker), reset: `supabase db reset`, bulut: `supabase db push`.

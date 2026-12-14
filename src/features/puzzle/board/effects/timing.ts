@@ -47,6 +47,11 @@ export const MARK_MS = 800;
 export const WRONG_MARK_MS = 700;
 /** The solving move's scene (FR-014). */
 export const BRILLIANT_MS = 1200;
+/** Its camera: much closer than a move, leaning further, in, held, and back by the scene's end. */
+export const BRILLIANT_SCALE = 1.2;
+export const BRILLIANT_TILT = 8;
+export const BRILLIANT_IN_MS = 300;
+export const BRILLIANT_OUT_MS = 350;
 /** The opponent gives up: its reaction, then "gg" (FR-015). */
 export const REACTION_MS = 1100;
 export const GG_MS = 1000;
@@ -58,6 +63,8 @@ export const CELEBRATION_MS = BRILLIANT_MS + REACTION_MS + GG_MS;
 export const PARTICLE_POOLS = { trail: 4, debris: 12, star: 6, speedLines: 8 } as const;
 /** At most this many on screen at once. */
 export const PARTICLE_BUDGET = 30;
+/** Pins and threats one move shows at most (the most valuable first). */
+export const MARK_POOLS = { pins: 2, threats: 3 } as const;
 
 /** Debris of a capture by the value taken: pawn 8, knight and bishop 10, rook and queen 12 (FR-005). */
 export function debrisCount(value: number): number {

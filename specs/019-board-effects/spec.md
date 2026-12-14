@@ -1,6 +1,6 @@
 # Feature Specification: Tahta efektleri
 
-**Feature Branch**: `019-board-effects` | **Created**: 2026-12-14 | **Status**: Draft
+**Feature Branch**: `019-board-effects` | **Created**: 2026-12-14 | **Status**: Uygulandı (Aşama 1 ve 2); cihazda deneme bekliyor
 
 **Input**: Kullanıcının isteği (`specs/016-board-effects` diye yazılmıştı; 016 dolu olduğu için 019): tahtaya oyun hissi veren, sinematik animasyonlar. Referans iki "Beats of Chess" tarzı video; görselleri, yazı tipi ve marka kopyalanmaz, sadece his alınır. İki aşama: temel efektler, sinematik anlar. Ayarlarda "Tahta efektleri" anahtarı.
 

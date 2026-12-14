@@ -6,6 +6,7 @@ import { recordPuzzleMove, useSavePuzzleAttempt, useStartPuzzleAttempt } from "@
 import type { PuzzleAssignment, SaveAttemptResult } from "@/api/types";
 import { createBoardEvents } from "@/features/puzzle/board/effects/events";
 import { createPuzzleEffects, type PuzzleEffects } from "@/features/puzzle/board/effects/puzzle-effects";
+import { CELEBRATION_MS } from "@/features/puzzle/board/effects/timing";
 import type { BoardMark, BoardMove, GalleryBoardHandle } from "@/features/puzzle/board/gallery-board";
 import { useBoardFeedback } from "@/features/puzzle/board/use-board-feedback";
 import {
@@ -28,7 +29,8 @@ import {
 // the attempt; the puzzle then starts over on a new attempt (same puzzle, new clock), when the app comes
 // back to the foreground or when the server refuses a move or the save.
 // With the board effects on (specs/019-board-effects) every moment is also published on `events`, the
-// one stream the effects and their haptics listen to; nothing else about the puzzle changes.
+// one stream the effects and their haptics listen to, and the solving move is celebrated: the save runs
+// as before, the result waits until the celebration is over or skipped. Nothing else changes.
 
 /** Pause before the setup move, so the player sees the position first. */
 const SETUP_DELAY_MS = 300;
@@ -53,6 +55,8 @@ export type PuzzlePlayerStatus =
   /** The board is shown; the setup move is about to be played. */
   | "intro"
   | "playing"
+  /** Solved, with the board effects on: the celebration plays, the save runs behind it. */
+  | "celebrating"
   | "saving"
   | "result";
 
@@ -80,9 +84,11 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
   useEffect(() => {
     effectsOnRef.current = effects;
   }, [effects]);
-  /** Runs `publish` only while the effects are on: the board's analysis is not done for nothing. */
-  const fx = useCallback((publish: (puzzleEffects: PuzzleEffects) => void) => {
-    if (effectsOnRef.current && effectsRef.current) publish(effectsRef.current);
+  /** Runs `publish` only while the effects are on (the board's analysis is not done for nothing); true if it ran. */
+  const fx = useCallback((publish: (puzzleEffects: PuzzleEffects) => void): boolean => {
+    if (!effectsOnRef.current || !effectsRef.current) return false;
+    publish(effectsRef.current);
+    return true;
   }, []);
 
   const boardRef = useRef<GalleryBoardHandle>(null);
@@ -103,6 +109,8 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
   /** Grows on every wrong move (the screen shakes the board). */
   const [wrongCount, setWrongCount] = useState(0);
   const [result, setResult] = useState<SaveAttemptResult | null>(null);
+  /** The solving move's celebration is on screen (effects only). */
+  const [celebrating, setCelebrating] = useState(false);
   const [setupError, setSetupError] = useState<Error | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const startRequested = useRef(false);
@@ -129,7 +137,7 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
             startedAtRef.current = Date.now();
             lastMoveAtRef.current = Date.now();
             attemptIdRef.current = started.attempt_id;
-            effectsRef.current = createPuzzleEffects(events);
+            effectsRef.current = createPuzzleEffects(events, { theme: started.theme_slug });
             setAssignment(started);
             setEngine(state);
           } catch (error) {
@@ -158,6 +166,7 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
     timers.current.forEach(clearTimeout);
     timers.current = [];
     fx((puzzleEffects) => puzzleEffects.reset());
+    setCelebrating(false);
     save.reset();
     setEngine(null);
     setMarks([]);
@@ -286,15 +295,21 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
           });
           return;
 
-        case "solved":
+        case "solved": {
           setEngine(outcome.state);
           setLastFeedback(outcome.alternative ? "alternative" : "correct");
           feedback.solved();
-          fx((puzzleEffects) => puzzleEffects.playerMove(move, true));
+          const celebrated = fx((puzzleEffects) => puzzleEffects.playerMove(move, true));
           setMarks([{ square: move.to, tone: "correct" }]);
           setBusy(true);
+          // The scene, then the other side giving up, from the moment the piece lands.
+          if (celebrated) {
+            setCelebrating(true);
+            later(move.slideMs + CELEBRATION_MS, () => setCelebrating(false));
+          }
           later(RESULT_DELAY_MS, () => finish("completed", outcome.state));
           return;
+        }
       }
     },
     [feedback, finish, fx, later, reportMove, setEngine],
@@ -323,17 +338,26 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
     [finish, result],
   );
 
-  const status: PuzzlePlayerStatus = result
-    ? "result"
-    : save.isPending
-      ? "saving"
-      : start.isError || setupError
-        ? "error"
-        : !engine
-          ? "loading"
-          : engine.phase === "setup"
-            ? "intro"
-            : "playing";
+  /** Ends the celebration now: the result shows as soon as it is saved. */
+  const skipCelebration = useCallback(() => {
+    if (!celebrating) return;
+    setCelebrating(false);
+    fx((puzzleEffects) => puzzleEffects.reset());
+  }, [celebrating, fx]);
+
+  const status: PuzzlePlayerStatus = celebrating
+    ? "celebrating"
+    : result
+      ? "result"
+      : save.isPending
+        ? "saving"
+        : start.isError || setupError
+          ? "error"
+          : !engine
+            ? "loading"
+            : engine.phase === "setup"
+              ? "intro"
+              : "playing";
 
   return {
     status,
@@ -361,5 +385,6 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
     onMove,
     hint,
     abandon,
+    skipCelebration,
   };
 }

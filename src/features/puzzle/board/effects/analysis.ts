@@ -27,6 +27,8 @@ export type MoveFacts = {
   /** The king in check and every piece giving it (two in a double check). */
   check: { king: Square; attackers: Square[] } | null;
   mate: boolean;
+  /** The other side's king after the move. */
+  otherKing: Square | null;
 };
 
 export function other(color: Color): Color {
@@ -46,7 +48,8 @@ export function describeMove(fenBefore: string, uci: Uci): MoveFacts | null {
           color: other(move.color),
         }
       : null;
-    const king = chess.inCheck() ? chess.findPiece({ type: "k", color: chess.turn() })[0] : undefined;
+    const [otherKing] = chess.findPiece({ type: "k", color: chess.turn() });
+    const king = chess.inCheck() ? otherKing : undefined;
     return {
       from: move.from,
       to: move.to,
@@ -59,6 +62,7 @@ export function describeMove(fenBefore: string, uci: Uci): MoveFacts | null {
       captured,
       check: king ? { king, attackers: chess.attackers(king, move.color) } : null,
       mate: chess.isCheckmate(),
+      otherKing: otherKing ?? null,
     };
   } catch {
     return null;
