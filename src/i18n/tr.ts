@@ -15,16 +15,9 @@ export const tr: Translation = {
   },
   onboarding: {
     welcome: {
-      eyebrow: "Hoş geldin",
       title: "Chess Gallery",
-      subtitle: "Satranç hamleleriyle açılan bir müze.",
+      tagline: "Satranç puzzle'ları çöz.\nBaşyapıtları keşfet.",
       start: "Başla",
-      solveTitle: "Puzzle çöz",
-      solveText: "Yolculuğun her adımında bir satranç puzzle'ı seni bekliyor.",
-      revealTitle: "Karesini aç",
-      revealText: "Her çözüm, müzedeki gerçek bir tablonun bir karesini açar.",
-      guessTitle: "Tabloyu bil",
-      guessText: "Kareler açıldıkça tabloyu tahmin et; ne kadar erken, o kadar büyük ödül.",
     },
     level: {
       step: "Seviyen",

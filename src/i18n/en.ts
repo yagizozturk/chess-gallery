@@ -14,16 +14,9 @@ export const en = {
   },
   onboarding: {
     welcome: {
-      eyebrow: "Welcome",
       title: "Chess Gallery",
-      subtitle: "A museum that opens one chess move at a time.",
+      tagline: "Solve chess puzzles.\nUncover masterpieces.",
       start: "Start",
-      solveTitle: "Solve a puzzle",
-      solveText: "Every step of the journey holds a chess puzzle.",
-      revealTitle: "Reveal a tile",
-      revealText: "Each solved puzzle uncovers a tile of a real museum painting.",
-      guessTitle: "Name the painting",
-      guessText: "Guess the painting as the tiles open; the earlier, the bigger the reward.",
     },
     level: {
       step: "Your level",

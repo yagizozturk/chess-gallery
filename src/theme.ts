@@ -177,6 +177,7 @@ export const playColors = {
   purple: "#B07CD6",
   disabled: colors.disabled,
   onColor: "#FFFFFF",
+  cream: "#FAEBDA", // the welcome screen's line, the logo's "Chess"
 } as const;
 
 /** Rounded Google fonts of every screen: Lilita One for headings and buttons, Fredoka for text. */
