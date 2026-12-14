@@ -1,3 +1,4 @@
+import type { LeaderboardPeriod } from "@/api/types";
 import type { Language } from "@/i18n";
 
 export const queryKeys = {
@@ -5,4 +6,7 @@ export const queryKeys = {
   /** Prefix of every journey query. */
   journeyAll: ["journey"] as const,
   journey: (locale: Language) => ["journey", locale] as const,
+  /** Prefix of both leaderboards. */
+  leaderboardAll: ["leaderboard"] as const,
+  leaderboard: (period: LeaderboardPeriod) => ["leaderboard", period] as const,
 };

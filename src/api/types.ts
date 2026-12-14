@@ -156,3 +156,26 @@ export type SaveAttemptInput = {
   hintCount: number;
   maxCorrectStreak: number;
 };
+
+/** The two boards of the leaderboard screen (specs/017-leaderboard). */
+export type LeaderboardPeriod = "weekly" | "all_time";
+
+export type LeaderboardEntry = {
+  /** Shared by a tie (1, 1, 3). null on the player's own row when they have no coins in the period. */
+  rank: number | null;
+  display_name: string | null;
+  coins: number;
+  /** Picks the avatar piece; null before onboarding. */
+  start_level: StartLevel | null;
+  is_me: boolean;
+};
+
+export type Leaderboard = {
+  period: LeaderboardPeriod;
+  /** The weekly board's reset (next Monday 00:00, Europe/Istanbul); null for all time. */
+  ends_at: string | null;
+  /** Best first, at most 50. */
+  entries: LeaderboardEntry[];
+  /** The calling player, always, even off the board; null only without a profile. */
+  me: LeaderboardEntry | null;
+};

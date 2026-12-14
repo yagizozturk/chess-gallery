@@ -20,6 +20,7 @@ export function useGuessPainting() {
       ) as unknown as GuessResult,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.journeyAll });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.leaderboardAll });
     },
   });
 }

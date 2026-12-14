@@ -504,6 +504,9 @@ isOneToOne: false
 "get_journey":
 { Args: { "p_locale"?: string }; Returns: Json
                            },
+"get_leaderboard":
+{ Args: { "p_limit"?: number,"p_period": string }; Returns: Json
+                           },
 "guess_painting":
 { Args: { "p_locale"?: string,"p_section_id": string,"p_text": string }; Returns: Json
                            },
