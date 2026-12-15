@@ -22,7 +22,8 @@ import { colors, playFonts, radius, spacing } from "@/theme";
 // The solved popup: over the puzzle screen once the solve is saved (and the board's celebration is over).
 // A medal, how it was solved (perfect, or with a hint), the brushes and the rating change, Continue.
 
-const MEDAL: ImageSource = require("../../../assets/puzzle/solved-medal.png");
+const MEDAL: ImageSource = require("../../../assets/level/level-success-madalya.png");
+const STAR: ImageSource = require("../../../assets/level/level-star.png");
 const BRUSH: ImageSource = require("../../../assets/icons/icon-art-pen.png");
 
 const MAX_CARD = 420;
@@ -209,7 +210,7 @@ function Rewards({ result }: { result: SaveAttemptResult }) {
     <View style={styles.rewards}>
       <Row
         delay={400}
-        icon={<Image source={BRUSH} style={styles.brush} contentFit="contain" />}
+        icon={<Image source={BRUSH} style={styles.rowImage} contentFit="contain" />}
         title={t("puzzle.result.coins")}
         note={coinsNote}
         value={<CountUp to={coins.total} delay={400} format={formatCoins} />}
@@ -217,7 +218,7 @@ function Rewards({ result }: { result: SaveAttemptResult }) {
       <View style={styles.divider} />
       <Row
         delay={550}
-        icon={<SymbolView name={{ ios: "star.fill", android: "star" }} size={40} tintColor={colors.gold} />}
+        icon={<Image source={STAR} style={styles.rowImage} contentFit="contain" />}
         title={t("puzzle.result.rating")}
         note={ratingNote}
         value={<CountUp to={delta} delay={550} format={formatDelta} />}
@@ -259,7 +260,7 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md },
   rowIcon: { width: ROW_ICON, height: ROW_ICON, alignItems: "center", justifyContent: "center" },
-  brush: { width: ROW_ICON, height: ROW_ICON },
+  rowImage: { width: ROW_ICON, height: ROW_ICON },
   rowText: { flex: 1, gap: 2 },
   rowTitle: { fontFamily: playFonts.heading, fontSize: 22, lineHeight: 27, color: colors.text },
   rowNote: { fontFamily: playFonts.bodyBold, fontSize: 15, lineHeight: 20, color: colors.accent },
