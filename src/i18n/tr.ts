@@ -225,7 +225,6 @@ export const tr: Translation = {
     castling: "Rok",
   },
   puzzle: {
-    title: "Puzzle {{n}}/{{total}}",
     toPlay: { w: "Beyaz oynar", b: "Siyah oynar" },
     rating: "Puan {{rating}}",
     status: {

@@ -41,7 +41,6 @@ export const CAMERA_MAX_SCALE = 1.08;
 // ---- Stage 2 ---------------------------------------------------------------------------------------
 export const PIN_MS = 1500;
 export const THREAT_MS = 1200;
-export const LABEL_MS = 1150;
 export const MARK_MS = 800;
 /** A wrong move is taken back after 450 ms; its "??" stays a little longer. */
 export const WRONG_MARK_MS = 700;
@@ -52,6 +51,8 @@ export const BRILLIANT_SCALE = 1.2;
 export const BRILLIANT_TILT = 8;
 export const BRILLIANT_IN_MS = 300;
 export const BRILLIANT_OUT_MS = 350;
+/** Each of the game's texts in the mentor's bubble (specs/020-mentor-bubble): the solving move's three fill the celebration. */
+export const BUBBLE_LINE_MS = 1100;
 /** The opponent gives up: its reaction, then "gg" (FR-015). */
 export const REACTION_MS = 1100;
 export const GG_MS = 1000;

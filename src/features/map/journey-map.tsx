@@ -191,8 +191,6 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
         params: {
           chapterId: chapter.chapter_id,
           sectionId: section.section_id,
-          n: String(chapter.order_index),
-          total: String(section.total_tiles),
         },
       });
     } else if (section.status === "locked") {

@@ -189,19 +189,21 @@ export const puzzleColors = {
   correct: "#6EE7A0",
   wrong: "#FF7A7A",
   // Board effects (specs/019-board-effects): the texts over and above the board.
-  combo: "#FFD43B", // "COMBO x3" pill, "x2" over the piece
-  comboEdge: "#F2961C",
-  comboText: "#2A2460",
+  combo: "#FFD43B", // "x2" over the piece
   material: "#FFD43B", // "MATERIAL +9"
   effectOutline: "#1B1440", // dark edge around effect texts, so they read over any square
-  label: "#FFFFFF", // "FORK!"
-  labelEdge: "#7B5CE6",
-  notation: "#FFE27A", // "25. Bf6!!"
   markGood: "#6EE7A0", // "!"
   markBrilliant: "#1EC5DA", // "!!"
   markBad: "#FF5A6A", // "??"
   markText: "#FFFFFF",
   speedLine: "rgba(255, 255, 255, 0.55)",
+  // The mentor's bubble over the board (specs/020-mentor-bubble): cream, dark letters.
+  bubble: "#FBF3E8",
+  bubbleText: "#1F1B4D", // the status, the solving move's notation
+  bubbleCorrect: "#1F9D55",
+  bubbleWrong: "#E5484D",
+  bubbleLabel: "#6B4CD9", // "FORK!", "CHECKMATE!"
+  bubbleCombo: "#F2861C", // "COMBO x3"
 } as const;
 
 /**

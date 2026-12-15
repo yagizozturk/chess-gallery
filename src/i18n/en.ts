@@ -225,7 +225,6 @@ export const en = {
     castling: "Castling",
   },
   puzzle: {
-    title: "Puzzle {{n}} of {{total}}",
     toPlay: { w: "White to play", b: "Black to play" },
     rating: "Rating {{rating}}",
     status: {

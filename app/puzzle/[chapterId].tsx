@@ -4,13 +4,7 @@ import { SymbolView } from "expo-symbols";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Alert, BackHandler, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, {
-  FadeIn,
-  useAnimatedStyle,
-  useSharedValue,
-  withSequence,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useJourney } from "@/api/journey";
@@ -21,8 +15,8 @@ import { BoardOverEffects, BoardUnderEffects } from "@/features/puzzle/board/eff
 import { BoardStage } from "@/features/puzzle/board/effects/board-stage";
 import { useEffectHaptics } from "@/features/puzzle/board/effects/use-effect-haptics";
 import { GalleryBoard } from "@/features/puzzle/board/gallery-board";
-import { PieceArt } from "@/features/puzzle/board/piece-art";
 import { useBoardSize } from "@/features/puzzle/board/use-board-size";
+import { MENTOR_OVERLAP, Mentor, type MentorStatus } from "@/features/puzzle/mentor/mentor";
 import { setPendingReveal } from "@/features/puzzle/pending-reveal";
 import { PuzzleResult } from "@/features/puzzle/puzzle-result";
 import { PuzzleButton, Sparkle } from "@/features/puzzle/puzzle-ui";
@@ -32,7 +26,8 @@ import { useCoordinatesShown } from "@/features/settings/coordinates-setting";
 import { boardColors, playFonts, puzzleColors, spacing } from "@/theme";
 
 // The puzzle screen (specs/014-puzzle-screen): the map's dark wall, the stat pills, a violet board.
-// After the solve, the result opens as a popup over the board.
+// Over the board the mentor says the status and the game's texts in a bubble (specs/020-mentor-bubble);
+// under it, the theme, the rating and the moves. After the solve, the result opens as a popup over the board.
 // With the board effects on (specs/019-board-effects) the board stands on a stage that moves it, and
 // the effects draw under and over its pieces; off, the stage stands still and the layers are not there.
 
@@ -40,21 +35,14 @@ import { boardColors, playFonts, puzzleColors, spacing } from "@/theme";
 const FRAME = 5;
 const FRAME_EDGE = 9;
 const BOARD_RADIUS = 10;
-/** Everything above and below the board, so it shrinks on short screens. */
+/** Everything above and below the board (the bar, the mentor, the meta row, the hint), so it shrinks on short screens. */
 const AROUND_BOARD = 380;
 // The header's heights are fixed, so its text may only grow so much.
 const MAX_FONT_SCALE = 1.3;
 
 export default function PuzzleScreen() {
   const { t } = useTranslation();
-  const { chapterId, sectionId, n, total } = useLocalSearchParams<{
-    chapterId: string;
-    sectionId?: string;
-    n?: string;
-    total?: string;
-  }>();
-  const step = Number(n ?? 1);
-  const steps = Number(total ?? 1);
+  const { chapterId, sectionId } = useLocalSearchParams<{ chapterId: string; sectionId?: string }>();
   const effectsOn = useBoardEffects();
   const player = usePuzzlePlayer(chapterId, { effects: effectsOn });
   const events = effectsOn ? player.events : null;
@@ -125,25 +113,26 @@ export default function PuzzleScreen() {
     ? t(`themes.${assignment.theme_slug}` as "themes.fork", { defaultValue: assignment.theme_title ?? assignment.theme_slug })
     : null;
 
-  // The line over the board says whose move it is; feedback takes its place until the next move.
-  const status = (() => {
+  // The bubble says whose move it is; feedback takes its place until the next move.
+  const status = ((): MentorStatus => {
     switch (player.status) {
       case "loading":
-        return { text: t("puzzle.status.loading"), color: puzzleColors.text };
+        return { text: t("puzzle.status.loading"), tone: "plain" };
       case "intro":
-        return { text: t("puzzle.status.opponent"), color: puzzleColors.text };
+        return { text: t("puzzle.status.opponent"), tone: "plain" };
       case "saving":
-        return { text: t("puzzle.status.saving"), color: puzzleColors.text };
+        return { text: t("puzzle.status.saving"), tone: "plain" };
       default:
         if (engine?.phase === "solved")
-          return { text: t(player.lastFeedback === "alternative" ? "puzzle.status.alternative" : "puzzle.status.solved"), color: puzzleColors.correct };
-        if (engine?.phase === "opponent") return { text: t("puzzle.status.opponent"), color: puzzleColors.text };
-        if (player.lastFeedback === "wrong") return { text: t("puzzle.status.wrong"), color: puzzleColors.wrong };
-        if (player.lastFeedback === "correct") return { text: t("puzzle.status.correct"), color: puzzleColors.correct };
-        if (player.restarted) return { text: t("puzzle.status.restarted"), color: puzzleColors.text };
-        return { text: t(`puzzle.toPlay.${side}`), color: puzzleColors.text };
+          return { text: t(player.lastFeedback === "alternative" ? "puzzle.status.alternative" : "puzzle.status.solved"), tone: "correct" };
+        if (engine?.phase === "opponent") return { text: t("puzzle.status.opponent"), tone: "plain" };
+        if (player.lastFeedback === "wrong") return { text: t("puzzle.status.wrong"), tone: "wrong" };
+        if (player.lastFeedback === "correct") return { text: t("puzzle.status.correct"), tone: "correct" };
+        if (player.restarted) return { text: t("puzzle.status.restarted"), tone: "plain" };
+        return { text: t(`puzzle.toPlay.${side}`), tone: "plain" };
     }
   })();
+  const boardWidth = boardSize + FRAME * 2;
 
   const back = (
     <BackButton onPress={onBack} accessibilityLabel={player.status === "celebrating" ? t("puzzle.effects.skip") : t("puzzle.abandon")} />
@@ -159,9 +148,6 @@ export default function PuzzleScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.fill} edges={["top", "bottom"]}>
         {header}
-        <AppText style={styles.title} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-          {t("puzzle.title", { n: step, total: steps })}
-        </AppText>
 
         {player.status === "error" ? (
           <View style={styles.center}>
@@ -171,44 +157,8 @@ export default function PuzzleScreen() {
           </View>
         ) : (
           <View style={styles.body}>
-            <View style={styles.meta}>
-              {assignment ? (
-                <>
-                  {themeName ? (
-                    <>
-                      <View style={styles.metaItem}>
-                        <SymbolView name={{ ios: "scope", android: "track_changes" }} size={20} weight="bold" tintColor={puzzleColors.metaIcon} />
-                        <AppText style={styles.metaText} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                          {themeName}
-                        </AppText>
-                      </View>
-                      <View style={styles.metaDivider} />
-                    </>
-                  ) : null}
-                  <View style={styles.metaItem}>
-                    <SymbolView name={{ ios: "star.fill", android: "star" }} size={20} tintColor={puzzleColors.metaIcon} />
-                    <AppText style={styles.metaText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                      {t("puzzle.rating", { rating: assignment.puzzle_rating })}
-                    </AppText>
-                  </View>
-                </>
-              ) : null}
-            </View>
-
-            <View style={[styles.prompt, { width: boardSize + FRAME * 2 }]}>
-              <PieceArt type="p" color={side} size={34} />
-              <Animated.View key={status.text} entering={FadeIn.duration(180)} style={styles.promptTextBox}>
-                <AppText style={[styles.promptText, { color: status.color }]} numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                  {status.text}
-                </AppText>
-              </Animated.View>
-              {engine ? (
-                <View style={styles.moves}>
-                  <AppText style={styles.movesText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                    {t("puzzle.moves", { found: player.movesFound, total: player.movesTotal })}
-                  </AppText>
-                </View>
-              ) : null}
+            <View style={styles.mentor}>
+              <Mentor events={events} status={status} width={boardWidth} />
             </View>
 
             <BoardStage
@@ -248,6 +198,39 @@ export default function PuzzleScreen() {
               </Animated.View>
             </BoardStage>
 
+            <View style={[styles.meta, { width: boardWidth }]}>
+              {assignment ? (
+                <View style={styles.metaItems}>
+                  {themeName ? (
+                    <>
+                      <View style={styles.metaItem}>
+                        <SymbolView name={{ ios: "scope", android: "track_changes" }} size={20} weight="bold" tintColor={puzzleColors.metaIcon} />
+                        <AppText style={styles.metaText} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                          {themeName}
+                        </AppText>
+                      </View>
+                      <View style={styles.metaDivider} />
+                    </>
+                  ) : null}
+                  <View style={styles.metaItem}>
+                    <SymbolView name={{ ios: "star.fill", android: "star" }} size={20} tintColor={puzzleColors.metaIcon} />
+                    <AppText style={styles.metaText} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                      {t("puzzle.rating", { rating: assignment.puzzle_rating })}
+                    </AppText>
+                  </View>
+                </View>
+              ) : (
+                <View style={styles.metaItems} />
+              )}
+              {engine ? (
+                <View style={styles.moves}>
+                  <AppText style={styles.movesText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                    {t("puzzle.moves", { found: player.movesFound, total: player.movesTotal })}
+                  </AppText>
+                </View>
+              ) : null}
+            </View>
+
             <View style={styles.actions}>
               {player.saveFailed ? (
                 <View style={styles.saveFailed}>
@@ -281,8 +264,6 @@ export default function PuzzleScreen() {
       <PuzzleResult
         visible={player.status === "result"}
         result={player.result}
-        step={step}
-        total={steps}
         helped={(engine?.hintCount ?? 0) > 0}
         onContinue={onContinue}
       />
@@ -294,15 +275,14 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: puzzleColors.wall },
   fill: { flex: 1 },
   headerFallback: { height: TOP_BAR_HEIGHT, justifyContent: "center", paddingHorizontal: spacing.lg },
-  title: { fontFamily: playFonts.heading, fontSize: 30, lineHeight: 36, color: puzzleColors.text, textAlign: "center", marginTop: spacing.sm },
   body: { flex: 1, alignItems: "center", gap: spacing.md },
-  meta: { minHeight: 26, flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg },
+  // The character's hands rest on the board's frame, over it.
+  mentor: { zIndex: 2, marginBottom: -(spacing.md + MENTOR_OVERLAP) },
+  meta: { minHeight: 36, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.xs },
+  metaItems: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.md },
   metaItem: { flexShrink: 1, flexDirection: "row", alignItems: "center", gap: 6 },
   metaText: { flexShrink: 1, fontFamily: playFonts.bodyBold, fontSize: 18, lineHeight: 24, color: puzzleColors.meta },
   metaDivider: { width: 2, height: 22, borderRadius: 1, backgroundColor: puzzleColors.divider },
-  prompt: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 48, paddingHorizontal: spacing.xs, marginTop: spacing.xs },
-  promptTextBox: { flex: 1 },
-  promptText: { fontFamily: playFonts.heading, fontSize: 24, lineHeight: 29 },
   moves: {
     paddingHorizontal: spacing.lg,
     paddingVertical: 6,

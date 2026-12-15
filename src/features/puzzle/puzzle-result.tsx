@@ -134,15 +134,13 @@ function Row({ icon, title, note, value, delay }: RowProps) {
 type PuzzleResultProps = {
   visible: boolean;
   result: SaveAttemptResult | null;
-  step: number;
-  total: number;
   /** A hint was taken: "With a little help" instead of "Perfect!". */
   helped: boolean;
   onContinue: () => void;
 };
 
 /** The popup after a solve, over the board. Only Continue (or Android back) closes it. */
-export function PuzzleResult({ visible, result, step, total, helped, onContinue }: PuzzleResultProps) {
+export function PuzzleResult({ visible, result, helped, onContinue }: PuzzleResultProps) {
   const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
   const cardWidth = Math.min(width - 2 * spacing.lg, MAX_CARD);
@@ -153,9 +151,6 @@ export function PuzzleResult({ visible, result, step, total, helped, onContinue 
       <View style={styles.backdrop}>
         {result ? (
           <Animated.View entering={ZoomIn.springify().damping(16)} style={[styles.card, { width: cardWidth }]} accessibilityViewIsModal>
-            <AppText style={styles.step} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-              {t("puzzle.title", { n: step, total })}
-            </AppText>
             <Medal size={medal} />
             <Animated.View entering={FadeInUp.delay(200).duration(300)} style={styles.heading}>
               <AppText style={styles.title} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
@@ -242,7 +237,6 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.cardEdge,
     backgroundColor: colors.background,
   },
-  step: { fontFamily: playFonts.heading, fontSize: 22, lineHeight: 28, color: colors.accent, textAlign: "center" },
   medal: { position: "absolute", top: 0 },
   sparkle: { position: "absolute" },
   heading: { alignItems: "center", gap: spacing.xs, alignSelf: "stretch" },
