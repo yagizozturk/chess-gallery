@@ -196,7 +196,7 @@ function CheckerTile() {
 
 const SWATCHES_PER_ROW = 5;
 
-/** Board colour (specs/021-board-themes): the themes as small 2x2 boards, five to a row; the picked one in gold. */
+/** Board colour (specs/021-board-themes): the themes as small 2x2 boards in their frames, five to a row; the picked one in gold. */
 function BoardThemePicker() {
   const { t } = useTranslation();
   const picked = useBoardTheme();
@@ -222,7 +222,7 @@ function BoardThemePicker() {
                 accessibilityState={{ checked: selected }}
                 accessibilityLabel={t(`settings.boardThemes.${theme.id}`)}
               >
-                <View style={styles.swatchBoard}>
+                <View style={[styles.swatchBoard, { borderColor: theme.frame }]}>
                   {[0, 1, 2, 3].map((i) => (
                     <View
                       key={i}
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
   },
   swatchSelected: { borderColor: colors.yellow },
   swatchPressed: { opacity: 0.7 },
-  swatchBoard: { flex: 1, flexDirection: "row", flexWrap: "wrap", borderRadius: radius.sm, overflow: "hidden" },
+  swatchBoard: { flex: 1, flexDirection: "row", flexWrap: "wrap", borderRadius: radius.sm, borderWidth: 3, overflow: "hidden" },
   swatchSquare: { width: "50%", height: "50%" },
   linkRow: {
     flexDirection: "row",

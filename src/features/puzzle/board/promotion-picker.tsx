@@ -6,7 +6,7 @@ import { AppText } from "@/components/app-text";
 import { PROMOTION_PIECES, type PromotionPiece } from "@/features/puzzle/board/board-rules";
 import { PieceArt } from "@/features/puzzle/board/piece-art";
 import { useBoardTheme } from "@/features/settings/board-theme-setting";
-import { colors, playFonts, puzzleColors, radius, spacing } from "@/theme";
+import { colors, playFonts, radius, spacing } from "@/theme";
 
 type PromotionPickerProps = {
   /** Colour of the pawn being promoted; null keeps the picker closed. */
@@ -31,7 +31,7 @@ export function PromotionPicker({ color, onPick, onCancel }: PromotionPickerProp
               <Pressable
                 key={piece}
                 testID={`promote-${piece}`}
-                style={({ pressed }) => [styles.piece, { backgroundColor: pressed ? theme.dark : theme.light }]}
+                style={({ pressed }) => [styles.piece, { backgroundColor: pressed ? theme.dark : theme.light, borderBottomColor: theme.frame }]}
                 onPress={() => onPick(piece)}
                 accessibilityRole="button"
                 accessibilityLabel={t(`puzzle.promotion.${piece}`)}
@@ -65,6 +65,5 @@ const styles = StyleSheet.create({
     padding: spacing.xs,
     borderRadius: radius.md,
     borderBottomWidth: 4,
-    borderBottomColor: puzzleColors.frame,
   },
 });

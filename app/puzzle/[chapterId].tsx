@@ -32,7 +32,7 @@ import { playFonts, puzzleColors, spacing } from "@/theme";
 // With the board effects on (specs/019-board-effects) the board stands on a stage that moves it, and
 // the effects draw under and over its pieces; off, the stage stands still and the layers are not there.
 
-/** The board's violet frame: its sides, and its deeper bottom edge. */
+/** The board's frame, in the board theme's colours: its sides, and its deeper bottom edge. */
 const FRAME = 5;
 const FRAME_EDGE = 9;
 const BOARD_RADIUS = 10;
@@ -173,7 +173,7 @@ export default function PuzzleScreen() {
               skipLabel={t("puzzle.effects.skip")}
               style={styles.stage}
             >
-              <Animated.View style={[styles.frame, shakeStyle]}>
+              <Animated.View style={[styles.frame, { backgroundColor: boardTheme.frame, borderBottomColor: boardTheme.frameEdge }, shakeStyle]}>
                 {engine ? (
                   <View onLayout={player.onBoardReady}>
                     <GalleryBoard
@@ -296,9 +296,7 @@ const styles = StyleSheet.create({
   frame: {
     padding: FRAME,
     borderRadius: BOARD_RADIUS + FRAME,
-    backgroundColor: puzzleColors.frame,
     borderBottomWidth: FRAME_EDGE,
-    borderBottomColor: puzzleColors.frameEdge,
   },
   boardPlaceholder: { alignItems: "center", justifyContent: "center", borderRadius: BOARD_RADIUS },
   actions: { flex: 1, alignSelf: "stretch", justifyContent: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
