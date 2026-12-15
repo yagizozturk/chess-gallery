@@ -21,10 +21,11 @@ import {
   type LinkResult,
 } from "@/features/auth/link-identity";
 import { setBoardEffects, useBoardEffects } from "@/features/settings/board-effects-setting";
+import { setBoardTheme, useBoardTheme } from "@/features/settings/board-theme-setting";
 import { NameCard } from "@/features/settings/name-card";
 import { setCoordinatesShown, useCoordinatesShown } from "@/features/settings/coordinates-setting";
 import { setSoundEnabled, useSoundEnabled } from "@/features/settings/sound-setting";
-import { boardColors, colors, playColors, playFonts, radius, spacing } from "@/theme";
+import { boardThemes, type BoardTheme, colors, playColors, playFonts, radius, spacing } from "@/theme";
 
 // The login card's picture: the knight on a violet slab with a gold shield.
 const ACCOUNT_PICTURE: ImageSource = require("../assets/settings/settings-knight.png");
@@ -119,6 +120,7 @@ export default function SettingsScreen() {
           value={coordinatesShown}
           onChange={setCoordinatesShown}
         />
+        <BoardThemePicker />
       </Card>
 
       <Card>
@@ -180,12 +182,58 @@ function SwitchRow({ icon, section, label, hint, value, onChange }: SwitchRowPro
   );
 }
 
-/** The board row's icon: a small violet checkerboard in a cream frame. */
+/** The board row's icon: a small checkerboard in the picked colours, in a cream frame. */
 function CheckerTile() {
+  const theme = useBoardTheme();
   return (
     <View style={styles.tile}>
       {Array.from({ length: 9 }, (_, i) => (
-        <View key={i} style={[styles.tileSquare, { backgroundColor: i % 2 ? boardColors.light : boardColors.dark }]} />
+        <View key={i} style={[styles.tileSquare, { backgroundColor: i % 2 ? theme.light : theme.dark }]} />
+      ))}
+    </View>
+  );
+}
+
+const SWATCHES_PER_ROW = 5;
+
+/** Board colour (specs/021-board-themes): the themes as small 2x2 boards, five to a row; the picked one in gold. */
+function BoardThemePicker() {
+  const { t } = useTranslation();
+  const picked = useBoardTheme();
+  const rows: BoardTheme[][] = [];
+  for (let i = 0; i < boardThemes.length; i += SWATCHES_PER_ROW) rows.push(boardThemes.slice(i, i + SWATCHES_PER_ROW));
+  return (
+    <View style={styles.themes}>
+      <View style={styles.themesHeader}>
+        <AppText style={styles.hint}>{t("settings.boardThemeLabel")}</AppText>
+        <AppText style={styles.themeName}>{t(`settings.boardThemes.${picked.id}`)}</AppText>
+      </View>
+      {rows.map((row, index) => (
+        <View key={index} style={styles.swatchRow}>
+          {row.map((theme) => {
+            const selected = theme.id === picked.id;
+            return (
+              <Pressable
+                key={theme.id}
+                testID={`board-theme-${theme.id}`}
+                style={({ pressed }) => [styles.swatch, selected && styles.swatchSelected, pressed && styles.swatchPressed]}
+                onPress={() => setBoardTheme(theme.id)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                accessibilityLabel={t(`settings.boardThemes.${theme.id}`)}
+              >
+                <View style={styles.swatchBoard}>
+                  {[0, 1, 2, 3].map((i) => (
+                    <View
+                      key={i}
+                      style={[styles.swatchSquare, { backgroundColor: (i === 0 || i === 3) ? theme.light : theme.dark }]}
+                    />
+                  ))}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
       ))}
     </View>
   );
@@ -215,6 +263,27 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   tileSquare: { width: "33.333%", height: "33.333%" },
+  themes: {
+    gap: spacing.sm,
+    paddingTop: spacing.md,
+    borderTopWidth: 1.5,
+    borderTopColor: colors.border,
+  },
+  themesHeader: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
+  themeName: { fontFamily: playFonts.heading, fontSize: 18, lineHeight: 24, color: colors.text },
+  swatchRow: { flexDirection: "row", gap: spacing.sm },
+  swatch: {
+    flex: 1,
+    aspectRatio: 1,
+    padding: 3,
+    borderRadius: radius.md,
+    borderWidth: 3,
+    borderColor: "transparent",
+  },
+  swatchSelected: { borderColor: colors.yellow },
+  swatchPressed: { opacity: 0.7 },
+  swatchBoard: { flex: 1, flexDirection: "row", flexWrap: "wrap", borderRadius: radius.sm, overflow: "hidden" },
+  swatchSquare: { width: "50%", height: "50%" },
   linkRow: {
     flexDirection: "row",
     alignItems: "center",

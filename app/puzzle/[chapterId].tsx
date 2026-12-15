@@ -22,8 +22,9 @@ import { PuzzleResult } from "@/features/puzzle/puzzle-result";
 import { PuzzleButton, Sparkle } from "@/features/puzzle/puzzle-ui";
 import { usePuzzlePlayer } from "@/features/puzzle/use-puzzle-player";
 import { useBoardEffects } from "@/features/settings/board-effects-setting";
+import { useBoardTheme } from "@/features/settings/board-theme-setting";
 import { useCoordinatesShown } from "@/features/settings/coordinates-setting";
-import { boardColors, playFonts, puzzleColors, spacing } from "@/theme";
+import { playFonts, puzzleColors, spacing } from "@/theme";
 
 // The puzzle screen (specs/014-puzzle-screen): the map's dark wall, the stat pills, a violet board.
 // Over the board the mentor says the status and the game's texts in a bubble (specs/020-mentor-bubble);
@@ -44,6 +45,7 @@ export default function PuzzleScreen() {
   const { t } = useTranslation();
   const { chapterId, sectionId } = useLocalSearchParams<{ chapterId: string; sectionId?: string }>();
   const effectsOn = useBoardEffects();
+  const boardTheme = useBoardTheme();
   const player = usePuzzlePlayer(chapterId, { effects: effectsOn });
   const events = effectsOn ? player.events : null;
   useEffectHaptics(events);
@@ -191,7 +193,7 @@ export default function PuzzleScreen() {
                     />
                   </View>
                 ) : (
-                  <View style={[styles.boardPlaceholder, { width: boardSize, height: boardSize }]}>
+                  <View style={[styles.boardPlaceholder, { width: boardSize, height: boardSize, backgroundColor: boardTheme.dark }]}>
                     <ActivityIndicator color={puzzleColors.text} />
                   </View>
                 )}
@@ -298,7 +300,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: FRAME_EDGE,
     borderBottomColor: puzzleColors.frameEdge,
   },
-  boardPlaceholder: { alignItems: "center", justifyContent: "center", borderRadius: BOARD_RADIUS, backgroundColor: boardColors.dark },
+  boardPlaceholder: { alignItems: "center", justifyContent: "center", borderRadius: BOARD_RADIUS },
   actions: { flex: 1, alignSelf: "stretch", justifyContent: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   hintRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   hintButton: { flex: 1 },

@@ -115,12 +115,30 @@ export const tabBarColors = {
 } as const;
 
 /**
- * Chess board (specs/014-puzzle-screen): lavender and violet squares in a violet frame, the same on every
- * section. Gold for the last move, teal for hints, colour marks for feedback.
+ * The board's squares (specs/021-board-themes): the player picks one in Settings → Board colour, lavender
+ * until they do. Each square name takes the opposite square's colour. The frame stays violet on every one.
+ */
+export const boardThemes = [
+  { id: "lavender", light: "#B9A8F0", dark: "#7D63D8", coordinateOnLight: "rgba(78, 56, 170, 0.8)", coordinateOnDark: "rgba(232, 225, 255, 0.85)" },
+  { id: "walnut", light: "#EED8B8", dark: "#AE7D56", coordinateOnLight: "#946541", coordinateOnDark: "#F5E6CF" },
+  { id: "maple", light: "#F5E3C3", dark: "#CF9257", coordinateOnLight: "#B27438", coordinateOnDark: "#FBEFD9" },
+  { id: "ocean", light: "#D8E4F0", dark: "#6E93C2", coordinateOnLight: "#4F76A8", coordinateOnDark: "#E8F0F8" },
+  { id: "meadow", light: "#EBF0D0", dark: "#7C9E58", coordinateOnLight: "#5F8040", coordinateOnDark: "#F4F7E4" },
+  { id: "sage", light: "#C8D5C2", dark: "#7C9677", coordinateOnLight: "#5E7859", coordinateOnDark: "#E2EBDE" },
+  { id: "marble", light: "#DFE1E6", dark: "#959AA6", coordinateOnLight: "#717684", coordinateOnDark: "#F0F1F4" },
+  { id: "rose", light: "#F6D7E0", dark: "#CC8199", coordinateOnLight: "#A9607A", coordinateOnDark: "#FBE9EE" },
+  { id: "coral", light: "#F7D8D0", dark: "#D4705C", coordinateOnLight: "#B5523F", coordinateOnDark: "#FCEBE6" },
+  { id: "dusk", light: "#9CA5C9", dark: "#515C8E", coordinateOnLight: "#3D4775", coordinateOnDark: "#C9CFE6" },
+] as const;
+
+export type BoardTheme = (typeof boardThemes)[number];
+export type BoardThemeId = BoardTheme["id"];
+
+/**
+ * Chess board (specs/014-puzzle-screen): the squares come from boardThemes, in a violet frame. Gold for the
+ * last move, teal for hints, colour marks for feedback.
  */
 export const boardColors = {
-  light: "#B9A8F0",
-  dark: "#7D63D8",
   lastMove: "rgba(255, 222, 110, 0.78)",
   check: "#E0525A",
   selected: "rgba(20, 22, 46, 0.28)",
@@ -131,9 +149,6 @@ export const boardColors = {
   wrong: "rgba(224, 82, 90, 0.65)",
   // Squares the selected piece can move to: a dot, or a ring around a piece it can take.
   legalTarget: "rgba(20, 22, 46, 0.32)",
-  // Square names on the edge: each square's opposite colour, faint.
-  coordinateOnLight: "rgba(78, 56, 170, 0.8)",
-  coordinateOnDark: "rgba(232, 225, 255, 0.85)",
   // The pieces' own colours (assets/pieces: ivory and charcoal), for effects that take a piece's colour.
   whitePiece: "#FDFAF3",
   blackPiece: "#2B3040",
@@ -265,4 +280,4 @@ export const typography = {
   button: { fontFamily: playFonts.heading, fontSize: 21 },
 } satisfies Record<string, TextStyle>;
 
-export const theme = { colors, mapColors, darkMapColors, sectionPalettes, stepColors, tabBarColors, boardColors, puzzleColors, playColors, levelColors, playFonts, spacing, radius, typography };
+export const theme = { colors, mapColors, darkMapColors, sectionPalettes, stepColors, tabBarColors, boardThemes, boardColors, puzzleColors, playColors, levelColors, playFonts, spacing, radius, typography };
