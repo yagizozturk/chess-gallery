@@ -4,6 +4,7 @@
 - Migration `20261213120000_section_gates.sql`: `section_gates (section_id PK, kind decoration_kind, storage_path, aspect)`. `aspect` = yükseklik / genişlik. RLS açık, istemci okuyamaz ve yazamaz. Dosyalar `decorations` bucket'ında, yol `{section_id}/gate-{hash}.{ext}`.
 - `get_journey` her section'a `gate: { kind, path, aspect } | null` ekler.
 - `scripts/set-gate.ts` (`npm run gate:set`): `--section --file|--remove --target`. PNG, WebP ve GIF dosyalarının oranını sharp okur, Lottie'ninkini `w/h` alanlarından alır. SVG verilirse sharp onu 1290 px genişlikte PNG'ye çevirir.
+- Güncelleme (2026-12-15): `scripts/sync-gates.ts` (`npm run gate:sync -- --target`) kapıları elle düzenlenen `assets/map/gates.json`'dan yükler: tablo adı (büyük/küçük harf duyarsız) → `assets/map` içindeki dosya ya da `null`. Listede olmayan tablonun kapısına dokunulmaz, aynı dosya tekrar yüklenmez, yanlış ad ya da dosya varsa hiçbir şey değişmez. Yükleme kodu `scripts/lib/gate.ts`'te, `gate:set` de onu kullanır.
 - pgTAP: `009_section_gates.test.sql`.
 
 ## Harita (istemci)
