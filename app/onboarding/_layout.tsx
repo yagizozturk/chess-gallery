@@ -1,5 +1,6 @@
 import { Stack } from "expo-router";
 
+import { lightStatusBar } from "@/lib/status-bar";
 import { playColors } from "@/theme";
 
 export default function OnboardingLayout() {
@@ -7,7 +8,7 @@ export default function OnboardingLayout() {
     <Stack
       screenOptions={{
         headerShown: false,
-        statusBarStyle: "light",
+        ...lightStatusBar,
         contentStyle: { backgroundColor: playColors.wall },
       }}
     />

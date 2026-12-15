@@ -14,6 +14,7 @@ import { ToastProvider } from "@/components/toast";
 import { AuthProvider } from "@/features/auth/auth-provider";
 import { useAppRouteState } from "@/features/auth/use-app-route-state";
 import { queryClient } from "@/lib/query-client";
+import { lightStatusBar } from "@/lib/status-bar";
 import { colors } from "@/theme";
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -56,8 +57,8 @@ function RootNavigator() {
     <Stack
       // Every screen draws its own header on the dark wall (components/screen-header.tsx). Light status bar
       // text: on iOS each screen sets it (UIViewControllerBasedStatusBarAppearance), and without this a
-      // screen falls back to the system's dark text.
-      screenOptions={{ headerShown: false, statusBarStyle: "light", contentStyle: { backgroundColor: colors.background } }}
+      // screen falls back to the system's dark text (not in Expo Go: src/lib/status-bar.ts).
+      screenOptions={{ headerShown: false, ...lightStatusBar, contentStyle: { backgroundColor: colors.background } }}
     >
       <Stack.Protected guard={state === "app"}>
         <Stack.Screen name="(tabs)" />
