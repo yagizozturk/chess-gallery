@@ -226,7 +226,7 @@ export const tr: Translation = {
   },
   puzzle: {
     toPlay: { w: "Beyaz oynar", b: "Siyah oynar" },
-    rating: "{{rating}} ({{level}})",
+    rating: "Puan: {{rating}}",
     status: {
       loading: "Tahta hazırlanıyor…",
       opponent: "Rakip oynuyor…",

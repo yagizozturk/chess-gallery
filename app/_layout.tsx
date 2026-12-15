@@ -54,8 +54,10 @@ function RootNavigator() {
 
   return (
     <Stack
-      // Every screen draws its own header on the dark wall (components/screen-header.tsx).
-      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
+      // Every screen draws its own header on the dark wall (components/screen-header.tsx). Light status bar
+      // text: on iOS each screen sets it (UIViewControllerBasedStatusBarAppearance), and without this a
+      // screen falls back to the system's dark text.
+      screenOptions={{ headerShown: false, statusBarStyle: "light", contentStyle: { backgroundColor: colors.background } }}
     >
       <Stack.Protected guard={state === "app"}>
         <Stack.Screen name="(tabs)" />

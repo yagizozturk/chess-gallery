@@ -12,7 +12,7 @@ React Native (Expo, TypeScript) satranç puzzle oyunu. Oyuncu puzzle çözdükç
 - Tablonun adı tahmin edilene veya section bitene kadar "Tablo ?" görünür. Tablo tam ekran görüntüleyicide büyütülür; doğru tahminden ve son adımdan sonra kendiliğinden açılır. Yakınlaştırma yok.
 - Section renkleri haritadaki sıraya göre src/theme.ts içindeki sectionPalettes'ten gelir, başka yerde tanımlanmaz.
 - İlerleme sıralıdır, oyuncu tablo seçemez.
-- Puzzle ekranı haritanın koyu temasında (specs/014-puzzle-screen): tab bar yok, tahta hep mor, tahtanın altında alt alta puzzle'ın en ağır teması ve puanı "1258 (Medium)" (start_puzzle_attempt döner; seviye onboarding'in Elo aralıklarıyla). Renkler theme.ts içinde puzzleColors ve boardColors.
+- Puzzle ekranı haritanın koyu temasında (specs/014-puzzle-screen): tab bar yok, tahta hep mor, tahtanın altında alt alta puzzle'ın en ağır teması ve puanı "Rating: 1500" (start_puzzle_attempt döner). Renkler theme.ts içinde puzzleColors ve boardColors.
 - Tahtanın üstünde assets/char/ içinden rastgele bir karakter (yeni PNG klasöre konur, aynı 500 genişlik tuval) kodla çizilen baloncukta konuşur (specs/020-mentor-bubble): durum satırı ve oyunun büyük yazıları (COMBO, PIN!, CHECKMATE!, çözüm notasyonu) sırayla baloncukta. "Puzzle n of N" yazılmaz.
 - Bütün ekranlar haritanın koyu temasında (specs/015-dark-screens): ortak palet theme.ts içinde `colors`, yazılar Lilita One / Fredoka. Ortak parçalar src/components: Button (sarı/mor, Chunky), Card, ScreenHeader (mor geri butonu), Screen.
 - Puzzle'ların type'ı var (tactic, opening, famous_game) ama hepsi bir move sequence.

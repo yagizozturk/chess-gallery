@@ -10,7 +10,6 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { useJourney } from "@/api/journey";
 import { AppText } from "@/components/app-text";
 import { BackButton } from "@/components/back-button";
-import { levelOfRating } from "@/features/onboarding/levels";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
 import { BoardOverEffects, BoardUnderEffects } from "@/features/puzzle/board/effects/board-layers";
 import { BoardStage } from "@/features/puzzle/board/effects/board-stage";
@@ -213,10 +212,7 @@ export default function PuzzleScreen() {
                   <View style={styles.metaItem}>
                     <SymbolView name={{ ios: "star.fill", android: "star" }} size={20} tintColor={puzzleColors.metaIcon} />
                     <AppText style={styles.metaText} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                      {t("puzzle.rating", {
-                        rating: assignment.puzzle_rating,
-                        level: t(`levels.${levelOfRating(assignment.puzzle_rating)}.title`),
-                      })}
+                      {t("puzzle.rating", { rating: assignment.puzzle_rating })}
                     </AppText>
                   </View>
                 </View>

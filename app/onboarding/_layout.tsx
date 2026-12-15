@@ -7,6 +7,7 @@ export default function OnboardingLayout() {
     <Stack
       screenOptions={{
         headerShown: false,
+        statusBarStyle: "light",
         contentStyle: { backgroundColor: playColors.wall },
       }}
     />

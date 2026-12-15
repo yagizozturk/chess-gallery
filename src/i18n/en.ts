@@ -226,8 +226,7 @@ export const en = {
   },
   puzzle: {
     toPlay: { w: "White to play", b: "Black to play" },
-    // A puzzle's rating and the level it falls in: "1250 (Medium)".
-    rating: "{{rating}} ({{level}})",
+    rating: "Rating: {{rating}}",
     status: {
       loading: "Setting up the board…",
       opponent: "Your opponent moves…",
