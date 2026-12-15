@@ -19,11 +19,4 @@ describe("licence notices", () => {
     }
   });
 
-  it("carry the Cburnett copyright and BSD terms", () => {
-    const pieces = notices.art.find(({ name }) => name.includes("Cburnett"));
-    expect(pieces?.license).toBe("BSD-3-Clause");
-    const text = notices.texts[pieces!.text];
-    expect(text).toContain("Copyright (c) 2006 Colin M.L. Burnett");
-    expect(text).toContain("Redistributions in binary form must reproduce the above copyright notice");
-  });
 });

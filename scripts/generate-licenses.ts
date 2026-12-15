@@ -39,12 +39,6 @@ const LICENSE_FROM: Record<string, string> = {
 
 const ART = [
   {
-    name: "Chess pieces by Colin M.L. Burnett (Cburnett)",
-    license: "BSD-3-Clause",
-    url: "https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard",
-    file: "scripts/licenses/cburnett.txt",
-  },
-  {
     name: "Material Symbols",
     license: "Apache-2.0",
     url: "https://github.com/google/material-design-icons",

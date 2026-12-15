@@ -134,12 +134,9 @@ export const boardColors = {
   // Square names on the edge: each square's opposite colour, faint.
   coordinateOnLight: "rgba(78, 56, 170, 0.8)",
   coordinateOnDark: "rgba(232, 225, 255, 0.85)",
-  // Pieces: ivory and ink, until the user's piece art (assets/pieces) replaces them.
+  // The pieces' own colours (assets/pieces: ivory and charcoal), for effects that take a piece's colour.
   whitePiece: "#FDFAF3",
-  whitePieceLine: "#14213D",
   blackPiece: "#2B3040",
-  blackPieceLine: "#0E1526",
-  blackPieceDetail: "#EADFC6",
   // Board effects (specs/019-board-effects). A move: a warm white trail, a light column, a glowing square.
   effectTrail: "#FFF4CF",
   effectLight: "#FFF8E1",

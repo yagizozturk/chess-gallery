@@ -53,6 +53,7 @@
 
 ## Kararlar
 1. **Taş seti** → Cburnett kalıyor (BSD lisansı, tema renkleriyle). ChessVolt'taki Merida (GPL) ve Cardinal (ticari kullanıma kapalı) lisansları yüzünden alınmadı.
+   - Güncelleme (2026-12-15): Cburnett yerine oyunun kendi fildişi/kömür seti geldi. Kaynaklar assets/pieces/{ivory,charcoal}_chess (1024 px kare tuval, ortak alt çizgi), `npm run pieces:build` 256 px'e küçültüp assets/pieces/board/ içine yazar. Cburnett lisans notu kaldırıldı.
 2. **Lisanslar** → Ayarlar → Lisanslar sayfası (US5).
 3. **Kare adları** → kenarda, küçük ve soluk; Ayarlar'dan kapatılabilir, varsayılan açık (US4).
 
