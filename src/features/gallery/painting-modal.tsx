@@ -9,6 +9,7 @@ import Animated, { ZoomIn } from "react-native-reanimated";
 import type { JourneySection } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
+import { Card, MODAL_EDGE } from "@/components/card";
 import { Chunky } from "@/components/chunky";
 import { ProgressBar } from "@/components/progress-bar";
 import { solvedCount } from "@/features/gallery/gallery-items";
@@ -48,25 +49,27 @@ export function PaintingModal({ visible, section, number, onClose, onContinue, o
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t("common.close")} />
         {section ? (
-          <Animated.View entering={ZoomIn.springify().damping(16)} style={[styles.card, { width: cardWidth }]}>
-            {section.revealed ? (
-              <Unlocked section={section} paintingWidth={paintingWidth} onClose={onClose} onUrlExpired={onUrlExpired} />
-            ) : (
-              <Locked section={section} number={number} paintingWidth={paintingWidth} onContinue={onContinue} />
-            )}
-            <Chunky
-              color={colors.violet}
-              edgeColor={colors.violetEdge}
-              depth={4}
-              radius={CLOSE / 2}
-              onPress={onClose}
-              accessibilityLabel={t("common.close")}
-              hitSlop={8}
-              style={styles.close}
-              faceStyle={styles.closeFace}
-            >
-              <X size={26} strokeWidth={3.5} color={colors.text} />
-            </Chunky>
+          <Animated.View entering={ZoomIn.springify().damping(16)} style={{ width: cardWidth }}>
+            <Card style={styles.card} edge={MODAL_EDGE}>
+              {section.revealed ? (
+                <Unlocked section={section} paintingWidth={paintingWidth} onClose={onClose} onUrlExpired={onUrlExpired} />
+              ) : (
+                <Locked section={section} number={number} paintingWidth={paintingWidth} onContinue={onContinue} />
+              )}
+              <Chunky
+                color={colors.violet}
+                edgeColor={colors.violetEdge}
+                depth={4}
+                radius={CLOSE / 2}
+                onPress={onClose}
+                accessibilityLabel={t("common.close")}
+                hitSlop={8}
+                style={styles.close}
+                faceStyle={styles.closeFace}
+              >
+                <X size={26} strokeWidth={3.5} color={colors.text} />
+              </Chunky>
+            </Card>
           </Animated.View>
         ) : null}
       </View>
@@ -163,8 +166,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl + 8,
     borderWidth: 2,
     borderColor: colors.violetEdge,
-    borderBottomWidth: 6,
-    borderBottomColor: colors.cardEdge,
     backgroundColor: colors.surface,
   },
   close: { position: "absolute", top: spacing.md, right: spacing.md },

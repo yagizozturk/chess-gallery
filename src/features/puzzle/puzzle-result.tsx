@@ -16,6 +16,7 @@ import Svg, { Line } from "react-native-svg";
 
 import type { SaveAttemptResult } from "@/api/types";
 import { AppText } from "@/components/app-text";
+import { Card, MODAL_EDGE } from "@/components/card";
 import { PuzzleButton, Sparkle } from "@/features/puzzle/puzzle-ui";
 import { colors, playFonts, radius, spacing } from "@/theme";
 
@@ -150,27 +151,29 @@ export function PuzzleResult({ visible, result, helped, onContinue }: PuzzleResu
     <Modal visible={visible && result !== null} transparent animationType="fade" statusBarTranslucent onRequestClose={onContinue}>
       <View style={styles.backdrop}>
         {result ? (
-          <Animated.View entering={ZoomIn.springify().damping(16)} style={[styles.card, { width: cardWidth }]} accessibilityViewIsModal>
-            <Medal size={medal} />
-            <Animated.View entering={FadeInUp.delay(200).duration(300)} style={styles.heading}>
-              <AppText style={styles.title} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                {t("puzzle.result.title")}
-              </AppText>
-              <View style={styles.how}>
-                {helped ? (
-                  <SymbolView name={{ ios: "lightbulb.max.fill", android: "lightbulb" }} size={26} tintColor={colors.yellow} />
-                ) : (
-                  <SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={24} tintColor={colors.yellow} />
-                )}
-                <AppText style={styles.howText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                  {t(helped ? "puzzle.result.helped" : "puzzle.result.perfect")}
+          <Animated.View entering={ZoomIn.springify().damping(16)} style={{ width: cardWidth }} accessibilityViewIsModal>
+            <Card style={styles.card} edge={MODAL_EDGE}>
+              <Medal size={medal} />
+              <Animated.View entering={FadeInUp.delay(200).duration(300)} style={styles.heading}>
+                <AppText style={styles.title} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                  {t("puzzle.result.title")}
                 </AppText>
-              </View>
-            </Animated.View>
-            <Rewards result={result} />
-            <Animated.View entering={FadeInUp.delay(700).duration(300)} style={styles.button}>
-              <PuzzleButton title={t("puzzle.result.continue")} onPress={onContinue} />
-            </Animated.View>
+                <View style={styles.how}>
+                  {helped ? (
+                    <SymbolView name={{ ios: "lightbulb.max.fill", android: "lightbulb" }} size={26} tintColor={colors.yellow} />
+                  ) : (
+                    <SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={24} tintColor={colors.yellow} />
+                  )}
+                  <AppText style={styles.howText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                    {t(helped ? "puzzle.result.helped" : "puzzle.result.perfect")}
+                  </AppText>
+                </View>
+              </Animated.View>
+              <Rewards result={result} />
+              <Animated.View entering={FadeInUp.delay(700).duration(300)} style={styles.button}>
+                <PuzzleButton title={t("puzzle.result.continue")} onPress={onContinue} />
+              </Animated.View>
+            </Card>
           </Animated.View>
         ) : null}
       </View>
@@ -233,8 +236,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl + 8,
     borderWidth: 2,
     borderColor: colors.violetEdge,
-    borderBottomWidth: 6,
-    borderBottomColor: colors.cardEdge,
     backgroundColor: colors.background,
   },
   medal: { position: "absolute", top: 0 },

@@ -13,6 +13,7 @@ import { useGuessPainting } from "@/api/sections";
 import type { GuessResult } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
+import { Card, MODAL_EDGE } from "@/components/card";
 import { Rosette } from "@/features/map/art";
 import { colors, playFonts, radius, spacing } from "@/theme";
 
@@ -64,79 +65,81 @@ export function GuessModal({ sectionId, visible, onClose, onDismissed }: GuessMo
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => onClose(result)} onDismiss={onDismissed}>
       <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <Pressable style={StyleSheet.absoluteFill} onPress={() => onClose(result)} accessibilityLabel={t("common.close")} />
-        <Animated.View style={[styles.card, shakeStyle]}>
-          {result?.is_correct ? (
-            <View style={styles.result}>
-              <Animated.View entering={ZoomIn.springify().damping(12)}>
-                <Rosette size={64} />
-              </Animated.View>
-              <AppText variant="label">{t("guess.correctTitle")}</AppText>
-              <AppText style={styles.paintingTitle}>{result.painting?.title}</AppText>
-              <AppText variant="subtitle" style={styles.centerText}>
-                {result.painting?.artist}
-              </AppText>
-              <Animated.View entering={ZoomIn.delay(250)} style={styles.coinChip}>
-                <AppText variant="button" style={styles.coinText}>
-                  {t("common.coins", { count: result.coins })}
+        <Animated.View style={shakeStyle}>
+          <Card style={styles.card} edge={MODAL_EDGE}>
+            {result?.is_correct ? (
+              <View style={styles.result}>
+                <Animated.View entering={ZoomIn.springify().damping(12)}>
+                  <Rosette size={64} />
+                </Animated.View>
+                <AppText variant="label">{t("guess.correctTitle")}</AppText>
+                <AppText style={styles.paintingTitle}>{result.painting?.title}</AppText>
+                <AppText variant="subtitle" style={styles.centerText}>
+                  {result.painting?.artist}
                 </AppText>
-              </Animated.View>
-              {result.achievements.map((key, index) => (
-                <Animated.View key={key} entering={ZoomIn.delay(450 + index * 200)} style={styles.achievementChip}>
-                  <AppText variant="caption" style={styles.achievementText}>
-                    {t("guess.achievementUnlocked", { name: t(`achievements.${key}` as "achievements.sharp_eye") })}
+                <Animated.View entering={ZoomIn.delay(250)} style={styles.coinChip}>
+                  <AppText variant="button" style={styles.coinText}>
+                    {t("common.coins", { count: result.coins })}
                   </AppText>
                 </Animated.View>
-              ))}
-              <View style={styles.resultButton}>
-                <Button title={t("common.close")} onPress={() => onClose(result)} />
-              </View>
-            </View>
-          ) : (
-            <View style={styles.form}>
-              <AppText variant="title" style={styles.centerText}>
-                {t("guess.title")}
-              </AppText>
-              <AppText variant="caption" style={styles.centerText}>
-                {t("guess.hint")}
-              </AppText>
-              <TextInput
-                value={text}
-                onChangeText={setText}
-                placeholder={t("guess.placeholder")}
-                placeholderTextColor={colors.textMuted}
-                selectionColor={colors.violet}
-                keyboardAppearance="dark"
-                autoFocus
-                autoCorrect={false}
-                maxLength={200}
-                returnKeyType="send"
-                onSubmitEditing={submit}
-                editable={!result}
-                style={styles.input}
-                accessibilityLabel={t("guess.placeholder")}
-              />
-              {result ? (
-                <View style={styles.wrong}>
-                  <AppText variant="button" style={styles.wrongTitle}>
-                    {t("guess.wrongTitle")}
-                  </AppText>
-                  <AppText variant="caption" style={styles.centerText}>
-                    {t("guess.wrongBody", { count: result.tiles_until_next_guess })}
-                  </AppText>
+                {result.achievements.map((key, index) => (
+                  <Animated.View key={key} entering={ZoomIn.delay(450 + index * 200)} style={styles.achievementChip}>
+                    <AppText variant="caption" style={styles.achievementText}>
+                      {t("guess.achievementUnlocked", { name: t(`achievements.${key}` as "achievements.sharp_eye") })}
+                    </AppText>
+                  </Animated.View>
+                ))}
+                <View style={styles.resultButton}>
+                  <Button title={t("common.close")} onPress={() => onClose(result)} />
                 </View>
-              ) : null}
-              {guess.error ? (
-                <AppText variant="caption" style={styles.error}>
-                  {t("guess.error", { message: guess.error.message })}
+              </View>
+            ) : (
+              <View style={styles.form}>
+                <AppText variant="title" style={styles.centerText}>
+                  {t("guess.title")}
                 </AppText>
-              ) : null}
-              {result ? (
-                <Button title={t("common.close")} variant="secondary" onPress={() => onClose(result)} />
-              ) : (
-                <Button title={t("guess.submit")} loading={guess.isPending} disabled={!text.trim()} onPress={submit} />
-              )}
-            </View>
-          )}
+                <AppText variant="caption" style={styles.centerText}>
+                  {t("guess.hint")}
+                </AppText>
+                <TextInput
+                  value={text}
+                  onChangeText={setText}
+                  placeholder={t("guess.placeholder")}
+                  placeholderTextColor={colors.textMuted}
+                  selectionColor={colors.violet}
+                  keyboardAppearance="dark"
+                  autoFocus
+                  autoCorrect={false}
+                  maxLength={200}
+                  returnKeyType="send"
+                  onSubmitEditing={submit}
+                  editable={!result}
+                  style={styles.input}
+                  accessibilityLabel={t("guess.placeholder")}
+                />
+                {result ? (
+                  <View style={styles.wrong}>
+                    <AppText variant="button" style={styles.wrongTitle}>
+                      {t("guess.wrongTitle")}
+                    </AppText>
+                    <AppText variant="caption" style={styles.centerText}>
+                      {t("guess.wrongBody", { count: result.tiles_until_next_guess })}
+                    </AppText>
+                  </View>
+                ) : null}
+                {guess.error ? (
+                  <AppText variant="caption" style={styles.error}>
+                    {t("guess.error", { message: guess.error.message })}
+                  </AppText>
+                ) : null}
+                {result ? (
+                  <Button title={t("common.close")} variant="secondary" onPress={() => onClose(result)} />
+                ) : (
+                  <Button title={t("guess.submit")} loading={guess.isPending} disabled={!text.trim()} onPress={submit} />
+                )}
+              </View>
+            )}
+          </Card>
         </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
@@ -150,8 +153,6 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     borderWidth: 1.5,
     borderColor: colors.border,
-    borderBottomWidth: 6,
-    borderBottomColor: colors.cardEdge,
     padding: spacing.xl,
   },
   form: { gap: spacing.md },

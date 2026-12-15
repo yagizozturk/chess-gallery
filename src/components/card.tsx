@@ -3,23 +3,43 @@ import { StyleSheet, View, type ViewStyle } from "react-native";
 
 import { colors, radius, spacing } from "@/theme";
 
-/** A dark raised card on the wall: a faint border and a deeper bottom edge, like the tab bar and the band. */
-export function Card({ children, style }: { children: ReactNode; style?: ViewStyle | ViewStyle[] }) {
-  return <View style={[styles.card, style]}>{children}</View>;
-}
-
 /** The card's darker bottom edge. */
 export const CARD_EDGE = 5;
+/** A modal card's deeper edge. */
+export const MODAL_EDGE = 6;
+
+type CardProps = {
+  children: ReactNode;
+  /** The face: padding, colours, border, radius. */
+  style?: ViewStyle | ViewStyle[];
+  /** How far the face stands above its edge. */
+  edge?: number;
+  edgeColor?: string;
+};
+
+/**
+ * A dark raised card on the wall: a face with one even border on a darker edge drawn as its own layer
+ * under it, like Chunky. A thicker bottom border in another colour would meet the side borders in a seam
+ * on the rounded corners.
+ */
+export function Card({ children, style, edge = CARD_EDGE, edgeColor = colors.cardEdge }: CardProps) {
+  const face = StyleSheet.flatten([styles.face, style]) ?? styles.face;
+  return (
+    <View style={{ paddingBottom: edge }}>
+      <View style={[styles.edge, { top: edge, borderRadius: face.borderRadius, backgroundColor: edgeColor }]} />
+      <View style={face}>{children}</View>
+    </View>
+  );
+}
 
 const styles = StyleSheet.create({
-  card: {
+  face: {
     gap: spacing.md,
     padding: spacing.lg,
     borderRadius: radius.xl,
     borderWidth: 1.5,
     borderColor: colors.border,
-    borderBottomWidth: CARD_EDGE,
-    borderBottomColor: colors.cardEdge,
     backgroundColor: colors.surface,
   },
+  edge: { ...StyleSheet.absoluteFill },
 });
