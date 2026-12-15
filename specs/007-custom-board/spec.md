@@ -55,7 +55,7 @@
 1. **Taş seti** → Cburnett kalıyor (BSD lisansı, tema renkleriyle). ChessVolt'taki Merida (GPL) ve Cardinal (ticari kullanıma kapalı) lisansları yüzünden alınmadı.
    - Güncelleme (2026-12-15): Cburnett yerine oyunun kendi fildişi/kömür seti geldi. Kaynaklar assets/pieces/{ivory,charcoal}_chess (1024 px kare tuval, ortak alt çizgi), `npm run pieces:build` 256 px'e küçültüp assets/pieces/board/ içine yazar. Cburnett lisans notu kaldırıldı.
    - Güncelleme (2026-12-15): fildişi/kömür set beğenilmedi, tahta şimdilik assets/pieces/cases setini kullanıyor (150 px kare, {w|b}{k|q|r|b|n|p}.png, doğrudan bağlı). Lisansı belirsiz, yayından önce netleştirilmeli.
-   - Güncelleme (2026-12-15): tahta assets/pieces/cases-2d setine geçti (cases'in renkli, gölgeli hali; aynı 150 px kare ve alt çizgi).
+   - Güncelleme (2026-12-15): tahta assets/pieces/cases-2d setine geçti (cases'in renkli, gölgeli hali; aynı 150 px kare ve alt çizgi). Eski setler (fildişi/kömür, cases) ve `pieces:build` silindi.
 2. **Lisanslar** → Ayarlar → Lisanslar sayfası (US5).
 3. **Kare adları** → kenarda, küçük ve soluk; Ayarlar'dan kapatılabilir, varsayılan açık (US4).
 
