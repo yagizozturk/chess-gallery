@@ -1,21 +1,40 @@
-import { useEffect, useState } from "react";
+import { Image, type ImageSource } from "expo-image";
+import { SymbolView } from "expo-symbols";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, View } from "react-native";
-import Animated, { FadeIn, FadeInUp, ZoomIn } from "react-native-reanimated";
+import { Modal, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated, {
+  FadeInUp,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+  ZoomIn,
+} from "react-native-reanimated";
+import Svg, { Line } from "react-native-svg";
 
 import type { SaveAttemptResult } from "@/api/types";
 import { AppText } from "@/components/app-text";
-import { Rosette } from "@/features/map/art";
-import { PuzzleButton } from "@/features/puzzle/puzzle-ui";
-import { playFonts, puzzleColors, radius, spacing } from "@/theme";
+import { PuzzleButton, Sparkle } from "@/features/puzzle/puzzle-ui";
+import { colors, playFonts, radius, spacing } from "@/theme";
 
-const ROW_STAGGER_MS = 140;
+// The solved popup: over the puzzle screen once the solve is saved (and the board's celebration is over).
+// A medal, how it was solved (perfect, or with a hint), the brushes and the rating change, Continue.
+
+const MEDAL: ImageSource = require("../../../assets/puzzle/solved-medal.png");
+const BRUSH: ImageSource = require("../../../assets/icons/icon-art-pen.png");
+
+const MAX_CARD = 420;
+const MAX_MEDAL = 170;
+const MIN_MEDAL = 110;
+const ROW_ICON = 46;
 const COUNT_MS = 650;
+// The card's heights are fixed, so its text may only grow so much.
+const MAX_FONT_SCALE = 1.3;
 
-type Row = { key: string; label: string; value: string; count?: number; strong?: boolean };
-
-/** A number that counts up from 0 once its row appears. */
-function CountUp({ to, delay, prefix = "" }: { to: number; delay: number; prefix?: string }) {
+/** A number that counts from 0 to `to` once its row appears. */
+function CountUp({ to, delay, format }: { to: number; delay: number; format: (value: number) => string }) {
   const [value, setValue] = useState(0);
 
   useEffect(() => {
@@ -36,174 +55,215 @@ function CountUp({ to, delay, prefix = "" }: { to: number; delay: number; prefix
     };
   }, [delay, to]);
 
+  return <>{format(value)}</>;
+}
+
+const formatCoins = (value: number) => `+${value}`;
+const formatDelta = (value: number) => (value > 0 ? `+${value}` : value < 0 ? `−${Math.abs(value)}` : "±0");
+
+/** The medal with gold rays above its sides and two violet sparkles beside it; the rays breathe. */
+function Medal({ size }: { size: number }) {
+  const width = size * 1.8;
+  const cx = width / 2;
+  const cy = size * 0.42;
+  const rays = [155, 125, 55, 25].map((degrees) => {
+    const angle = (degrees * Math.PI) / 180;
+    const from = size * 0.6;
+    const to = size * 0.78;
+    return {
+      x1: cx + Math.cos(angle) * from,
+      y1: cy - Math.sin(angle) * from,
+      x2: cx + Math.cos(angle) * to,
+      y2: cy - Math.sin(angle) * to,
+    };
+  });
+
+  const glow = useSharedValue(1);
+  useEffect(() => {
+    glow.value = withRepeat(withSequence(withTiming(1.08, { duration: 700 }), withTiming(1, { duration: 700 })), -1);
+  }, [glow]);
+  const glowStyle = useAnimatedStyle(() => ({ transform: [{ scale: glow.value }] }));
+
+  const sparkle = Math.round(size * 0.16);
   return (
-    <>
-      {prefix}
-      {value}
-    </>
+    <View style={{ width, height: size }}>
+      <Animated.View entering={ZoomIn.delay(350).springify().damping(12)} style={StyleSheet.absoluteFill}>
+        <Animated.View style={[StyleSheet.absoluteFill, glowStyle]}>
+          <Svg width={width} height={size}>
+            {rays.map((ray, index) => (
+              <Line key={index} {...ray} stroke={colors.yellow} strokeWidth={size * 0.065} strokeLinecap="round" />
+            ))}
+          </Svg>
+        </Animated.View>
+        <View style={[styles.sparkle, { left: cx - size * 0.82, top: cy + size * 0.02 }]}>
+          <Sparkle size={sparkle} />
+        </View>
+        <View style={[styles.sparkle, { left: cx + size * 0.66, top: cy + size * 0.24 }]}>
+          <Sparkle size={sparkle} />
+        </View>
+      </Animated.View>
+      <Animated.View entering={ZoomIn.delay(100).springify().damping(11)} style={[styles.medal, { left: (width - size) / 2 }]}>
+        <Image source={MEDAL} style={{ width: size, height: size }} contentFit="contain" accessibilityIgnoresInvertColors />
+      </Animated.View>
+    </View>
   );
 }
 
-function multiplier(value: number): string {
-  return `×${value.toFixed(2)}`;
+type RowProps = { icon: ReactNode; title: string; note: string; value: ReactNode; delay: number };
+
+function Row({ icon, title, note, value, delay }: RowProps) {
+  return (
+    <Animated.View entering={FadeInUp.delay(delay).duration(300)} style={styles.row} accessible>
+      <View style={styles.rowIcon}>{icon}</View>
+      <View style={styles.rowText}>
+        <AppText style={styles.rowTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+          {title}
+        </AppText>
+        <AppText style={styles.rowNote} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+          {note}
+        </AppText>
+      </View>
+      <AppText style={styles.rowValue} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+        {value}
+      </AppText>
+    </Animated.View>
+  );
 }
 
 type PuzzleResultProps = {
-  result: SaveAttemptResult;
+  visible: boolean;
+  result: SaveAttemptResult | null;
   step: number;
   total: number;
+  /** A hint was taken: "With a little help" instead of "Perfect!". */
+  helped: boolean;
   onContinue: () => void;
 };
 
-/** After a solve, on the puzzle screen's dark wall: the coin breakdown counting up, the rating change, achievements, Continue. */
-export function PuzzleResult({ result, step, total, onContinue }: PuzzleResultProps) {
+/** The popup after a solve, over the board. Only Continue (or Android back) closes it. */
+export function PuzzleResult({ visible, result, step, total, helped, onContinue }: PuzzleResultProps) {
   const { t } = useTranslation();
-  const { coins } = result;
-  const breakdown = coins.breakdown;
-
-  const rows: Row[] = [];
-  if (breakdown) {
-    rows.push(
-      { key: "base", label: t("puzzle.result.base"), value: String(breakdown.base) },
-      { key: "difficulty", label: t("puzzle.result.difficulty"), value: multiplier(breakdown.difficulty) },
-      { key: "accuracy", label: t("puzzle.result.accuracy"), value: t("puzzle.result.percent", { value: Math.round(breakdown.accuracy) }) },
-      { key: "time", label: t("puzzle.result.time"), value: multiplier(breakdown.time) },
-      { key: "streak", label: t("puzzle.result.streak"), value: multiplier(breakdown.streak) },
-      { key: "puzzle", label: t("puzzle.result.puzzle"), value: "", count: coins.puzzle, strong: true },
-    );
-  }
-  if (coins.final_bonus > 0) {
-    rows.push({ key: "final", label: t("puzzle.result.finalBonus"), value: "", count: coins.final_bonus, strong: true });
-  }
-  if (coins.full_collection > 0) {
-    rows.push({ key: "collection", label: t("puzzle.result.fullCollection"), value: "", count: coins.full_collection, strong: true });
-  }
-  if (coins.achievements > 0) {
-    rows.push({ key: "achievements", label: t("puzzle.result.achievements"), value: "", count: coins.achievements, strong: true });
-  }
-  const totalDelay = (rows.length + 1) * ROW_STAGGER_MS;
-
-  const delta = result.rating_delta === null ? null : Math.round(result.rating_delta);
-  const ratingAfter = result.rating_after === null ? null : Math.round(result.rating_after);
+  const { width, height } = useWindowDimensions();
+  const cardWidth = Math.min(width - 2 * spacing.lg, MAX_CARD);
+  const medal = Math.round(Math.max(MIN_MEDAL, Math.min(MAX_MEDAL, cardWidth * 0.42, height * 0.2)));
 
   return (
-    <View style={styles.root}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Animated.View entering={ZoomIn.springify().damping(14)} style={styles.rosette}>
-          <Rosette size={76} />
-        </Animated.View>
-        <AppText style={[styles.title, !result.clean && styles.titleAssisted]}>
-          {t(result.clean ? "puzzle.result.title" : "puzzle.result.titleAssisted")}
-        </AppText>
-        <AppText style={styles.subtitle}>
-          {t("puzzle.result.subtitle", { n: step, total })}
-        </AppText>
-
-        <View style={styles.card}>
-          <AppText style={styles.cardTitle}>{t("puzzle.result.coinsTitle")}</AppText>
-          {rows.length === 0 ? (
-            <AppText style={styles.note}>
-              {t("puzzle.result.noCoins")}
+    <Modal visible={visible && result !== null} transparent animationType="fade" statusBarTranslucent onRequestClose={onContinue}>
+      <View style={styles.backdrop}>
+        {result ? (
+          <Animated.View entering={ZoomIn.springify().damping(16)} style={[styles.card, { width: cardWidth }]} accessibilityViewIsModal>
+            <AppText style={styles.step} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+              {t("puzzle.title", { n: step, total })}
             </AppText>
-          ) : (
-            rows.map((row, index) => (
-              <Animated.View
-                key={row.key}
-                entering={FadeInUp.delay(index * ROW_STAGGER_MS).duration(300)}
-                style={[styles.row, row.key === "puzzle" && styles.rowDivider]}
-              >
-                <AppText style={[styles.rowLabel, row.strong && styles.rowStrong]}>{row.label}</AppText>
-                <AppText style={[styles.rowValue, row.strong && styles.rowStrong]}>
-                  {row.count !== undefined ? <CountUp to={row.count} delay={index * ROW_STAGGER_MS} prefix="+" /> : row.value}
-                </AppText>
-              </Animated.View>
-            ))
-          )}
-          {rows.length > 0 ? (
-            <Animated.View entering={FadeInUp.delay(totalDelay).duration(300)} style={[styles.row, styles.totalRow]}>
-              <AppText style={styles.totalLabel}>{t("puzzle.result.total")}</AppText>
-              <AppText style={styles.totalValue}>
-                <CountUp to={coins.total} delay={totalDelay} />
+            <Medal size={medal} />
+            <Animated.View entering={FadeInUp.delay(200).duration(300)} style={styles.heading}>
+              <AppText style={styles.title} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                {t("puzzle.result.title")}
               </AppText>
-            </Animated.View>
-          ) : null}
-        </View>
-
-        <Animated.View entering={FadeIn.delay(totalDelay + 200)} style={styles.card}>
-          <AppText style={styles.cardTitle}>{t("puzzle.result.rating")}</AppText>
-          {result.rated && delta !== null && ratingAfter !== null ? (
-            <View style={styles.ratingLine}>
-              <AppText style={styles.ratingValue}>{ratingAfter}</AppText>
-              <AppText style={[styles.ratingDelta, { color: delta >= 0 ? puzzleColors.correct : puzzleColors.wrong }]}>
-                {delta >= 0 ? `+${delta}` : `−${Math.abs(delta)}`}
-              </AppText>
-            </View>
-          ) : (
-            <AppText style={styles.note}>
-              {t("puzzle.result.ratingUnrated")}
-            </AppText>
-          )}
-        </Animated.View>
-
-        {result.achievements.length > 0 ? (
-          <Animated.View entering={ZoomIn.delay(totalDelay + 400)} style={[styles.card, styles.achievements]}>
-            {result.achievements.map((slug) => (
-              <View key={slug} style={styles.achievement}>
-                <Rosette size={32} />
-                <AppText style={styles.achievementName}>
-                  {t(`achievements.${slug}` as "achievements.full_collection", { defaultValue: slug })}
+              <View style={styles.how}>
+                {helped ? (
+                  <SymbolView name={{ ios: "lightbulb.max.fill", android: "lightbulb" }} size={26} tintColor={colors.yellow} />
+                ) : (
+                  <SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={24} tintColor={colors.yellow} />
+                )}
+                <AppText style={styles.howText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                  {t(helped ? "puzzle.result.helped" : "puzzle.result.perfect")}
                 </AppText>
               </View>
-            ))}
+            </Animated.View>
+            <Rewards result={result} />
+            <Animated.View entering={FadeInUp.delay(700).duration(300)} style={styles.button}>
+              <PuzzleButton title={t("puzzle.result.continue")} onPress={onContinue} />
+            </Animated.View>
           </Animated.View>
         ) : null}
-
-        {result.revealed_tile_index !== null ? (
-          <AppText style={styles.tileNote}>
-            {t("puzzle.result.tileOpened")}
-          </AppText>
-        ) : null}
-      </ScrollView>
-      <View style={styles.footer}>
-        <PuzzleButton title={t("puzzle.result.continue")} onPress={onContinue} />
       </View>
+    </Modal>
+  );
+}
+
+/** The brushes this solve earned and what the rating did, in one box. */
+function Rewards({ result }: { result: SaveAttemptResult }) {
+  const { t } = useTranslation();
+  const { coins } = result;
+  const finalBonus = coins.final_bonus > 0;
+  const collectionBonus = coins.full_collection > 0 || coins.achievements > 0;
+  const coinsNote =
+    coins.total === 0
+      ? t("puzzle.result.noCoins")
+      : finalBonus && collectionBonus
+        ? t("puzzle.result.coinsBoth")
+        : finalBonus
+          ? t("puzzle.result.coinsFinal")
+          : collectionBonus
+            ? t("puzzle.result.coinsCollection")
+            : t("puzzle.result.coinsEarned");
+
+  const rated = result.rated && result.rating_delta !== null && result.rating_after !== null;
+  const delta = rated ? Math.round(result.rating_delta ?? 0) : 0;
+  const ratingNote = rated
+    ? t("puzzle.result.ratingNow", { rating: Math.round(result.rating_after ?? 0) })
+    : t("puzzle.result.ratingUnrated");
+
+  return (
+    <View style={styles.rewards}>
+      <Row
+        delay={400}
+        icon={<Image source={BRUSH} style={styles.brush} contentFit="contain" />}
+        title={t("puzzle.result.coins")}
+        note={coinsNote}
+        value={<CountUp to={coins.total} delay={400} format={formatCoins} />}
+      />
+      <View style={styles.divider} />
+      <Row
+        delay={550}
+        icon={<SymbolView name={{ ios: "star.fill", android: "star" }} size={40} tintColor={colors.gold} />}
+        title={t("puzzle.result.rating")}
+        note={ratingNote}
+        value={<CountUp to={delta} delay={550} format={formatDelta} />}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  content: { alignItems: "center", padding: spacing.xl, paddingTop: spacing.xxl, gap: spacing.md },
-  rosette: { marginBottom: spacing.xs },
-  title: { fontFamily: playFonts.heading, fontSize: 36, lineHeight: 42, color: puzzleColors.text, textAlign: "center" },
-  // The longer "solved with help" line.
-  titleAssisted: { fontSize: 28, lineHeight: 34 },
-  subtitle: { fontFamily: playFonts.bodyBold, fontSize: 17, lineHeight: 22, color: puzzleColors.meta, marginTop: -spacing.sm },
+  backdrop: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.backdrop },
   card: {
-    alignSelf: "stretch",
-    backgroundColor: puzzleColors.card,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: puzzleColors.cardBorder,
-    padding: spacing.lg,
-    gap: spacing.sm,
+    alignItems: "center",
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.xl,
+    borderRadius: radius.xl + 8,
+    borderWidth: 2,
+    borderColor: colors.violetEdge,
+    borderBottomWidth: 6,
+    borderBottomColor: colors.cardEdge,
+    backgroundColor: colors.background,
   },
-  cardTitle: { fontFamily: playFonts.bodyBold, fontSize: 13, lineHeight: 16, letterSpacing: 1.4, textTransform: "uppercase", color: puzzleColors.meta },
-  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
-  rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: puzzleColors.cardBorder, paddingTop: spacing.sm },
-  rowLabel: { fontFamily: playFonts.body, fontSize: 16, color: puzzleColors.meta },
-  rowValue: { fontFamily: playFonts.body, fontSize: 16, color: puzzleColors.text, fontVariant: ["tabular-nums"] },
-  rowStrong: { fontFamily: playFonts.bodyBold, color: puzzleColors.text },
-  totalRow: { borderTopWidth: 1, borderTopColor: puzzleColors.divider, paddingTop: spacing.sm, marginTop: spacing.xs },
-  totalLabel: { fontFamily: playFonts.heading, fontSize: 24, lineHeight: 30, color: puzzleColors.text },
-  totalValue: { fontFamily: playFonts.heading, fontSize: 30, lineHeight: 36, color: puzzleColors.metaIcon, fontVariant: ["tabular-nums"] },
-  note: { fontFamily: playFonts.body, fontSize: 15, lineHeight: 20, color: puzzleColors.meta },
-  ratingLine: { flexDirection: "row", alignItems: "baseline", gap: spacing.md },
-  ratingValue: { fontFamily: playFonts.heading, fontSize: 30, lineHeight: 36, color: puzzleColors.text, fontVariant: ["tabular-nums"] },
-  ratingDelta: { fontFamily: playFonts.bodyBold, fontSize: 20, fontVariant: ["tabular-nums"] },
-  achievements: { gap: spacing.md },
-  achievement: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  achievementName: { fontFamily: playFonts.bodyBold, fontSize: 18, color: puzzleColors.text },
-  tileNote: { fontFamily: playFonts.bodyBold, fontSize: 15, color: puzzleColors.metaIcon, textAlign: "center" },
-  footer: { padding: spacing.xl, paddingTop: spacing.sm },
+  step: { fontFamily: playFonts.heading, fontSize: 22, lineHeight: 28, color: colors.accent, textAlign: "center" },
+  medal: { position: "absolute", top: 0 },
+  sparkle: { position: "absolute" },
+  heading: { alignItems: "center", gap: spacing.xs, alignSelf: "stretch" },
+  title: { fontFamily: playFonts.heading, fontSize: 38, lineHeight: 46, color: colors.text, textAlign: "center" },
+  how: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  howText: { fontFamily: playFonts.heading, fontSize: 22, lineHeight: 28, color: colors.accent },
+  rewards: {
+    alignSelf: "stretch",
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.xl,
+    borderWidth: 2,
+    borderColor: colors.violetEdge,
+    backgroundColor: colors.surface,
+  },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md },
+  rowIcon: { width: ROW_ICON, height: ROW_ICON, alignItems: "center", justifyContent: "center" },
+  brush: { width: ROW_ICON, height: ROW_ICON },
+  rowText: { flex: 1, gap: 2 },
+  rowTitle: { fontFamily: playFonts.heading, fontSize: 22, lineHeight: 27, color: colors.text },
+  rowNote: { fontFamily: playFonts.bodyBold, fontSize: 15, lineHeight: 20, color: colors.accent },
+  rowValue: { fontFamily: playFonts.heading, fontSize: 28, lineHeight: 34, color: colors.text, fontVariant: ["tabular-nums"] },
+  divider: { height: 2, borderRadius: 1, backgroundColor: colors.violetEdge, opacity: 0.6 },
+  button: { alignSelf: "stretch", marginTop: spacing.xs },
 });

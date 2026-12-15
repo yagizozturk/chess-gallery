@@ -32,6 +32,7 @@ import { useCoordinatesShown } from "@/features/settings/coordinates-setting";
 import { boardColors, playFonts, puzzleColors, spacing } from "@/theme";
 
 // The puzzle screen (specs/014-puzzle-screen): the map's dark wall, the stat pills, a violet board.
+// After the solve, the result opens as a popup over the board.
 // With the board effects on (specs/019-board-effects) the board stands on a stage that moves it, and
 // the effects draw under and over its pieces; off, the stage stands still and the layers are not there.
 
@@ -152,17 +153,6 @@ export default function PuzzleScreen() {
   ) : (
     <View style={styles.headerFallback}>{back}</View>
   );
-
-  if (player.status === "result" && player.result) {
-    return (
-      <View style={styles.root}>
-        <StatusBar style="light" />
-        <SafeAreaView style={styles.fill} edges={["top", "bottom"]}>
-          <PuzzleResult result={player.result} step={step} total={steps} onContinue={onContinue} />
-        </SafeAreaView>
-      </View>
-    );
-  }
 
   return (
     <View style={styles.root}>
@@ -288,6 +278,14 @@ export default function PuzzleScreen() {
           </View>
         )}
       </SafeAreaView>
+      <PuzzleResult
+        visible={player.status === "result"}
+        result={player.result}
+        step={step}
+        total={steps}
+        helped={(engine?.hintCount ?? 0) > 0}
+        onContinue={onContinue}
+      />
     </View>
   );
 }
