@@ -172,7 +172,6 @@ export const puzzleColors = {
   text: "#FFFFFF",
   meta: "#B49CFF", // theme and rating under the title
   metaIcon: "#FCC233",
-  divider: "#4A4380",
   button: "#7B5CE6", // the back button and the moves pill
   buttonEdge: "#5238B8",
   frame: "#6B4CD9", // the board's frame

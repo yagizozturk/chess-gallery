@@ -1,4 +1,4 @@
-import { Image, type ImageSource } from "expo-image";
+import { Image } from "expo-image";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
@@ -8,21 +8,26 @@ import Svg, { Path } from "react-native-svg";
 import { type BoardEvents, eventOf } from "@/features/puzzle/board/effects/events";
 import { useMoments, useTimers } from "@/features/puzzle/board/effects/layout";
 import { type BubbleLine, bubbleLinesOf, scheduleBubbleLines } from "@/features/puzzle/mentor/bubble-lines";
+import { type Character, nextCharacter } from "@/features/puzzle/mentor/characters";
 import { playFonts, puzzleColors } from "@/theme";
 
 // =================================================================================================
-// The mentor over the board (specs/020-mentor-bubble): the character leans on the board's frame and
-// talks in a bubble drawn here. The bubble always says the status ("White to play", "Correct!"); with
+// The mentor over the board (specs/020-mentor-bubble): a character from assets/char, at random on each
+// puzzle, leans on the board's frame and talks in a bubble drawn here. The bubble always says the status ("White to play", "Correct!"); with
 // the board effects on, the game's texts (FORK!, CHECKMATE!, COMBO x3, the solving move) take their
 // turns in it first. Screen readers hear the status only.
 // =================================================================================================
 
-const MENTOR_ART: ImageSource = require("../../../../assets/puzzle/mentor.png");
-/** The art's size on screen; its width keeps the PNG's shape (298 x 402, cropped from assets/char/old-father.png). */
-const MENTOR_HEIGHT = 130;
-const MENTOR_WIDTH = Math.round((MENTOR_HEIGHT * 298) / 402);
-/** How far the art comes down over the board's frame: the body ends on its edge, the hands rest on it. */
-export const MENTOR_OVERLAP = 8;
+/** The character's canvas on screen (assets/char: 500 wide); its height keeps the PNG's shape. */
+const CANVAS_WIDTH = 160;
+/** The empty sides of the canvas (the figure stands in x 100–400 of 500): left out of the row. */
+const CANVAS_SIDE = 0.2;
+/** The empty top of the canvas, left out of the row. */
+const CANVAS_TOP = 0.07;
+/** Where the body ends, from the canvas' bottom: there the board's frame starts, and the hands rest on it. */
+const BODY_END = 0.115;
+/** The canvas' height when the folder is empty. */
+const EMPTY_HEIGHT = 140;
 const BUBBLE_HEIGHT = 78;
 const TAIL_WIDTH = 22;
 const TAIL_HEIGHT = 20;
@@ -54,6 +59,9 @@ export function Mentor({ events, status, width }: MentorProps) {
   const { t } = useTranslation();
   const said = useBubbleLine(events);
   const pop = useSharedValue(1);
+  // A new character on each puzzle.
+  const [character] = useState(nextCharacter);
+  const canvasHeight = character ? (CANVAS_WIDTH * character.height) / character.width : EMPTY_HEIGHT;
 
   const lineText = (line: BubbleLine) => {
     switch (line.kind) {
@@ -76,10 +84,10 @@ export function Mentor({ events, status, width }: MentorProps) {
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() }] }));
 
   return (
-    <View style={[styles.row, { width }]}>
-      <Image source={MENTOR_ART} style={styles.mentor} contentFit="contain" accessible={false} />
+    <View style={[styles.row, { width, marginBottom: -BODY_END * canvasHeight }]}>
+      <CharacterArt character={character} height={canvasHeight} />
       <Animated.View
-        style={[styles.bubble, popStyle]}
+        style={[styles.bubble, { marginBottom: 0.18 * canvasHeight }, popStyle]}
         accessible
         accessibilityRole="text"
         accessibilityLabel={status.text}
@@ -106,6 +114,18 @@ export function Mentor({ events, status, width }: MentorProps) {
       </Animated.View>
     </View>
   );
+}
+
+/** The character on its canvas, the canvas' empty top and sides left out of the row. */
+function CharacterArt({ character, height }: { character: Character | null; height: number }) {
+  const place = {
+    width: CANVAS_WIDTH,
+    height,
+    marginTop: -CANVAS_TOP * height,
+    marginHorizontal: -CANVAS_SIDE * CANVAS_WIDTH,
+  };
+  if (!character) return <View style={place} />;
+  return <Image source={character.source} style={place} contentFit="contain" accessible={false} />;
 }
 
 /** The game text the bubble says now, or null for the status. */
@@ -148,12 +168,10 @@ function useBubbleLine(events: BoardEvents | null): { id: number; line: BubbleLi
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 4 },
-  mentor: { width: MENTOR_WIDTH, height: MENTOR_HEIGHT },
   bubble: {
     flex: 1,
     height: BUBBLE_HEIGHT,
-    // Beside the face, not the hands.
-    marginBottom: MENTOR_HEIGHT * 0.22,
+    // Beside the face, not the hands (marginBottom, by the canvas).
     marginLeft: TAIL_WIDTH - 4,
     paddingHorizontal: 16,
     justifyContent: "center",

@@ -10,13 +10,14 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { useJourney } from "@/api/journey";
 import { AppText } from "@/components/app-text";
 import { BackButton } from "@/components/back-button";
+import { levelOfRating } from "@/features/onboarding/levels";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
 import { BoardOverEffects, BoardUnderEffects } from "@/features/puzzle/board/effects/board-layers";
 import { BoardStage } from "@/features/puzzle/board/effects/board-stage";
 import { useEffectHaptics } from "@/features/puzzle/board/effects/use-effect-haptics";
 import { GalleryBoard } from "@/features/puzzle/board/gallery-board";
 import { useBoardSize } from "@/features/puzzle/board/use-board-size";
-import { MENTOR_OVERLAP, Mentor, type MentorStatus } from "@/features/puzzle/mentor/mentor";
+import { Mentor, type MentorStatus } from "@/features/puzzle/mentor/mentor";
 import { setPendingReveal } from "@/features/puzzle/pending-reveal";
 import { PuzzleResult } from "@/features/puzzle/puzzle-result";
 import { PuzzleButton, Sparkle } from "@/features/puzzle/puzzle-ui";
@@ -202,20 +203,20 @@ export default function PuzzleScreen() {
               {assignment ? (
                 <View style={styles.metaItems}>
                   {themeName ? (
-                    <>
-                      <View style={styles.metaItem}>
-                        <SymbolView name={{ ios: "scope", android: "track_changes" }} size={20} weight="bold" tintColor={puzzleColors.metaIcon} />
-                        <AppText style={styles.metaText} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                          {themeName}
-                        </AppText>
-                      </View>
-                      <View style={styles.metaDivider} />
-                    </>
+                    <View style={styles.metaItem}>
+                      <SymbolView name={{ ios: "scope", android: "track_changes" }} size={20} weight="bold" tintColor={puzzleColors.metaIcon} />
+                      <AppText style={styles.metaText} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                        {themeName}
+                      </AppText>
+                    </View>
                   ) : null}
                   <View style={styles.metaItem}>
                     <SymbolView name={{ ios: "star.fill", android: "star" }} size={20} tintColor={puzzleColors.metaIcon} />
                     <AppText style={styles.metaText} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                      {t("puzzle.rating", { rating: assignment.puzzle_rating })}
+                      {t("puzzle.rating", {
+                        rating: assignment.puzzle_rating,
+                        level: t(`levels.${levelOfRating(assignment.puzzle_rating)}.title`),
+                      })}
                     </AppText>
                   </View>
                 </View>
@@ -277,12 +278,12 @@ const styles = StyleSheet.create({
   headerFallback: { height: TOP_BAR_HEIGHT, justifyContent: "center", paddingHorizontal: spacing.lg },
   body: { flex: 1, alignItems: "center", gap: spacing.md },
   // The character's hands rest on the board's frame, over it.
-  mentor: { zIndex: 2, marginBottom: -(spacing.md + MENTOR_OVERLAP) },
+  mentor: { zIndex: 2, marginBottom: -spacing.md },
   meta: { minHeight: 36, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.xs },
-  metaItems: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.md },
-  metaItem: { flexShrink: 1, flexDirection: "row", alignItems: "center", gap: 6 },
+  // The theme over the rating.
+  metaItems: { flex: 1, gap: 2 },
+  metaItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   metaText: { flexShrink: 1, fontFamily: playFonts.bodyBold, fontSize: 18, lineHeight: 24, color: puzzleColors.meta },
-  metaDivider: { width: 2, height: 22, borderRadius: 1, backgroundColor: puzzleColors.divider },
   moves: {
     paddingHorizontal: spacing.lg,
     paddingVertical: 6,
