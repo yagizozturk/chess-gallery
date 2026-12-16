@@ -3,15 +3,7 @@ import { SymbolView } from "expo-symbols";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, {
-  FadeInUp,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-  ZoomIn,
-} from "react-native-reanimated";
+import Animated, { FadeIn, FadeInUp, Keyframe } from "react-native-reanimated";
 import Svg, { Line } from "react-native-svg";
 
 import type { SaveAttemptResult } from "@/api/types";
@@ -34,6 +26,13 @@ const ROW_ICON = 46;
 const COUNT_MS = 650;
 // The card's heights are fixed, so its text may only grow so much.
 const MAX_FONT_SCALE = 1.3;
+
+/** The card comes in with one swell and settles: no spring, nothing that sways back and forth. */
+const CARD_POP = new Keyframe({
+  0: { opacity: 0, transform: [{ scale: 0.85 }] },
+  60: { opacity: 1, transform: [{ scale: 1.05 }] },
+  100: { opacity: 1, transform: [{ scale: 1 }] },
+}).duration(320);
 
 /** A number that counts from 0 to `to` once its row appears. */
 function CountUp({ to, delay, format }: { to: number; delay: number; format: (value: number) => string }) {
@@ -63,7 +62,7 @@ function CountUp({ to, delay, format }: { to: number; delay: number; format: (va
 const formatCoins = (value: number) => `+${value}`;
 const formatDelta = (value: number) => (value > 0 ? `+${value}` : value < 0 ? `−${Math.abs(value)}` : "±0");
 
-/** The medal with gold rays above its sides and two violet sparkles beside it; the rays breathe. */
+/** The medal with gold rays above its sides and two violet sparkles beside it; they fade in and stay still. */
 function Medal({ size }: { size: number }) {
   const width = size * 1.8;
   const cx = width / 2;
@@ -80,23 +79,15 @@ function Medal({ size }: { size: number }) {
     };
   });
 
-  const glow = useSharedValue(1);
-  useEffect(() => {
-    glow.value = withRepeat(withSequence(withTiming(1.08, { duration: 700 }), withTiming(1, { duration: 700 })), -1);
-  }, [glow]);
-  const glowStyle = useAnimatedStyle(() => ({ transform: [{ scale: glow.value }] }));
-
   const sparkle = Math.round(size * 0.16);
   return (
     <View style={{ width, height: size }}>
-      <Animated.View entering={ZoomIn.delay(350).springify().damping(12)} style={StyleSheet.absoluteFill}>
-        <Animated.View style={[StyleSheet.absoluteFill, glowStyle]}>
-          <Svg width={width} height={size}>
-            {rays.map((ray, index) => (
-              <Line key={index} {...ray} stroke={colors.yellow} strokeWidth={size * 0.065} strokeLinecap="round" />
-            ))}
-          </Svg>
-        </Animated.View>
+      <Animated.View entering={FadeIn.delay(300).duration(250)} style={StyleSheet.absoluteFill}>
+        <Svg width={width} height={size}>
+          {rays.map((ray, index) => (
+            <Line key={index} {...ray} stroke={colors.yellow} strokeWidth={size * 0.065} strokeLinecap="round" />
+          ))}
+        </Svg>
         <View style={[styles.sparkle, { left: cx - size * 0.82, top: cy + size * 0.02 }]}>
           <Sparkle size={sparkle} />
         </View>
@@ -104,7 +95,7 @@ function Medal({ size }: { size: number }) {
           <Sparkle size={sparkle} />
         </View>
       </Animated.View>
-      <Animated.View entering={ZoomIn.delay(100).springify().damping(11)} style={[styles.medal, { left: (width - size) / 2 }]}>
+      <Animated.View entering={FadeIn.delay(100).duration(250)} style={[styles.medal, { left: (width - size) / 2 }]}>
         <Image source={MEDAL} style={{ width: size, height: size }} contentFit="contain" accessibilityIgnoresInvertColors />
       </Animated.View>
     </View>
@@ -151,7 +142,7 @@ export function PuzzleResult({ visible, result, helped, onContinue }: PuzzleResu
     <Modal visible={visible && result !== null} transparent animationType="fade" statusBarTranslucent onRequestClose={onContinue}>
       <View style={styles.backdrop}>
         {result ? (
-          <Animated.View entering={ZoomIn.springify().damping(16)} style={{ width: cardWidth }} accessibilityViewIsModal>
+          <Animated.View entering={CARD_POP} style={{ width: cardWidth }} accessibilityViewIsModal>
             <Card style={styles.card} edge={MODAL_EDGE}>
               <Medal size={medal} />
               <Animated.View entering={FadeInUp.delay(200).duration(300)} style={styles.heading}>

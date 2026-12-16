@@ -14,7 +14,7 @@ import { playFonts, puzzleColors } from "@/theme";
 // =================================================================================================
 // The mentor over the board (specs/020-mentor-bubble): a character from assets/char, at random on each
 // puzzle, leans on the board's frame and talks in a bubble drawn here. The bubble always says the status ("White to play", "Correct!"); with
-// the board effects on, the game's texts (FORK!, CHECKMATE!, COMBO x3, the solving move) take their
+// the board effects on, the game's texts (FORK!, CHECKMATE!, COMBO x3) take their
 // turns in it first. Screen readers hear the status only.
 // =================================================================================================
 
@@ -43,16 +43,16 @@ type MentorProps = {
   width: number;
 };
 
+// A wrong move is said in the plain colour, not in red.
 const TONE_COLORS: Record<MentorStatus["tone"], string> = {
   plain: puzzleColors.bubbleText,
   correct: puzzleColors.bubbleCorrect,
-  wrong: puzzleColors.bubbleWrong,
+  wrong: puzzleColors.bubbleText,
 };
 
 const LINE_COLORS: Record<BubbleLine["kind"], string> = {
   label: puzzleColors.bubbleLabel,
   combo: puzzleColors.bubbleCombo,
-  notation: puzzleColors.bubbleText,
 };
 
 export function Mentor({ events, status, width }: MentorProps) {
@@ -69,13 +69,11 @@ export function Mentor({ events, status, width }: MentorProps) {
         return t(`puzzle.effects.labels.${line.label}`);
       case "combo":
         return t("puzzle.effects.combo", { count: line.count });
-      case "notation":
-        return line.notation;
     }
   };
   const text = said ? lineText(said.line) : status.text;
   const color = said ? LINE_COLORS[said.line.kind] : TONE_COLORS[status.tone];
-  const big = said !== null && said.line.kind !== "notation";
+  const big = said !== null;
 
   // Each game text makes the bubble swell a little.
   useEffect(() => {

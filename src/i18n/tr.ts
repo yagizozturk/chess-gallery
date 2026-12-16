@@ -280,7 +280,7 @@ export const tr: Translation = {
       coinsCollection: "Tam koleksiyon bonusu dahil.",
       coinsBoth: "Final ve tam koleksiyon bonusları dahil.",
       noCoins: "Bu puzzle için zaten kazandın.",
-      rating: "Puan",
+      rating: "Puzzle Puanın",
       ratingNow: "Şimdi {{rating}}.",
       ratingUnrated: "Sadece ilk denemende değişir.",
       continue: "Devam",

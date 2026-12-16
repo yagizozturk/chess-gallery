@@ -4,7 +4,6 @@ import { SymbolView } from "expo-symbols";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Alert, BackHandler, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useJourney } from "@/api/journey";
@@ -57,20 +56,6 @@ export default function PuzzleScreen() {
     horizontalPadding: spacing.lg + FRAME,
     maxHeight: height - insets.top - insets.bottom - AROUND_BOARD,
   });
-
-  // A wrong move shakes the board.
-  const shake = useSharedValue(0);
-  useEffect(() => {
-    if (player.wrongCount === 0) return;
-    shake.value = withSequence(
-      withTiming(-9, { duration: 50 }),
-      withTiming(9, { duration: 70 }),
-      withTiming(-6, { duration: 60 }),
-      withTiming(4, { duration: 50 }),
-      withTiming(0, { duration: 40 }),
-    );
-  }, [player.wrongCount, shake]);
-  const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
 
   const confirmAbandon = () => {
     if (player.status === "loading" || player.status === "error") {
@@ -173,7 +158,7 @@ export default function PuzzleScreen() {
               skipLabel={t("puzzle.effects.skip")}
               style={styles.stage}
             >
-              <Animated.View style={[styles.frame, { backgroundColor: boardTheme.frame, borderBottomColor: boardTheme.frameEdge }, shakeStyle]}>
+              <View style={[styles.frame, { backgroundColor: boardTheme.frame, borderBottomColor: boardTheme.frameEdge }]}>
                 {engine ? (
                   <View onLayout={player.onBoardReady}>
                     <GalleryBoard
@@ -197,7 +182,7 @@ export default function PuzzleScreen() {
                     <ActivityIndicator color={puzzleColors.text} />
                   </View>
                 )}
-              </Animated.View>
+              </View>
             </BoardStage>
 
             <View style={[styles.meta, { width: boardWidth }]}>

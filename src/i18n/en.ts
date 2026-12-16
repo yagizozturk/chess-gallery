@@ -280,7 +280,7 @@ export const en = {
       coinsCollection: "Full collection bonus included.",
       coinsBoth: "Final and full collection bonuses included.",
       noCoins: "Already earned for this puzzle.",
-      rating: "Rating",
+      rating: "Your Puzzle Rating",
       ratingNow: "Now {{rating}}.",
       ratingUnrated: "Only changes on your first try.",
       continue: "Continue",

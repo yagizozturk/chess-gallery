@@ -106,8 +106,6 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
   const [marks, setMarks] = useState<BoardMark[]>([]);
   const [busy, setBusy] = useState(false);
   const [lastFeedback, setLastFeedback] = useState<MoveFeedback>(null);
-  /** Grows on every wrong move (the screen shakes the board). */
-  const [wrongCount, setWrongCount] = useState(0);
   const [result, setResult] = useState<SaveAttemptResult | null>(null);
   /** The solving move's celebration is on screen (effects only). */
   const [celebrating, setCelebrating] = useState(false);
@@ -260,7 +258,6 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
         case "wrong":
           setEngine(outcome.state);
           setLastFeedback("wrong");
-          setWrongCount((n) => n + 1);
           feedback.wrong();
           fx((puzzleEffects) => puzzleEffects.wrongMove(move));
           setMarks([
@@ -371,7 +368,6 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
     /** The player may move. */
     interactive: status === "playing" && !busy && engine?.phase === "player",
     lastFeedback,
-    wrongCount,
     restarted,
     /** Hints left in this puzzle (two in all). */
     hintsLeft: engine ? hintsLeft(engine) : 0,

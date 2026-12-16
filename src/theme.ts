@@ -209,9 +209,8 @@ export const puzzleColors = {
   speedLine: "rgba(255, 255, 255, 0.55)",
   // The mentor's bubble over the board (specs/020-mentor-bubble): cream, dark letters.
   bubble: "#FBF3E8",
-  bubbleText: "#1F1B4D", // the status, the solving move's notation
+  bubbleText: "#1F1B4D", // the status
   bubbleCorrect: "#1F9D55",
-  bubbleWrong: "#E5484D",
   bubbleLabel: "#6B4CD9", // "FORK!", "CHECKMATE!"
   bubbleCombo: "#F2861C", // "COMBO x3"
 } as const;

@@ -21,7 +21,7 @@ describe("mentor bubble lines", () => {
     ]);
   });
 
-  it("orders the solving move's texts: the label, the combo, the notation", () => {
+  it("orders the solving move's texts: the label, the combo; the move itself is not said", () => {
     const moment: BoardEvent[] = [
       { type: "correct", square: "f7", combo: 3, critical: false, at: AT },
       { type: "solved", square: "f7", notation: "25. Qf7#!!", at: AT },
@@ -30,12 +30,11 @@ describe("mentor bubble lines", () => {
     expect(bubbleLinesOf(moment).map(({ line }) => line)).toEqual([
       { kind: "label", label: "mate" },
       { kind: "combo", count: 3 },
-      { kind: "notation", notation: "25. Qf7#!!" },
     ]);
   });
 
-  it("skips a solving move without notation", () => {
-    expect(bubbleLinesOf([{ type: "solved", square: "f7", notation: "", at: AT }])).toEqual([]);
+  it("does not say the solving move's notation", () => {
+    expect(bubbleLinesOf([{ type: "solved", square: "f7", notation: "25. Qf7#!!", at: AT }])).toEqual([]);
   });
 
   it("says the lines one after another, each when its event comes", () => {
@@ -54,7 +53,7 @@ describe("mentor bubble lines", () => {
     expect(first).toMatchObject({ start: 500, end: 500 + BUBBLE_LINE_MS });
   });
 
-  it("fits the solving move's three lines into its celebration", () => {
+  it("fits the solving move's lines into its celebration", () => {
     const lines = bubbleLinesOf([
       { type: "theme", label: "mate", at: 0 },
       { type: "correct", square: "f7", combo: 3, critical: false, at: 0 },
