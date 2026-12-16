@@ -16,9 +16,9 @@ export function figureDecorations(figures: readonly MapFigure[] | undefined, pub
 }
 
 /** A figure takes this share of its place's side… */
-export const FIGURE_SCALE = 0.85;
+export const FIGURE_SCALE = 1;
 /** …and stands this far from the screen's edge, level with the middle of its place. */
-export const FIGURE_EDGE = 4;
+export const FIGURE_EDGE = 8;
 /** No brick or star of the wall this close to a figure: they are wiped out whole. */
 const WALL_CLEARANCE = 10;
 
