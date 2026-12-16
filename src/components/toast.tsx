@@ -1,9 +1,10 @@
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, { FadeInUp, FadeOutUp, LinearTransition } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText } from "@/components/app-text";
+import { Card } from "@/components/card";
 import { colors, radius, spacing } from "@/theme";
 
 export type ToastTone = "info" | "gold" | "success";
@@ -39,17 +40,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             entering={FadeInUp.springify().damping(16)}
             exiting={FadeOutUp.duration(250)}
             layout={LinearTransition}
-            style={[styles.toast, toneStyles[toast.tone ?? "info"]]}
+            style={styles.toast}
             accessibilityLiveRegion="polite"
           >
-            <AppText variant="button" style={[styles.title, toast.tone === "gold" && styles.onYellow]}>
-              {toast.title}
-            </AppText>
-            {toast.message ? (
-              <AppText variant="caption" style={[styles.message, toast.tone === "gold" && styles.onYellow]}>
-                {toast.message}
+            <Card style={[styles.face, tones[toast.tone ?? "info"].face]} edgeColor={tones[toast.tone ?? "info"].edge}>
+              <AppText variant="button" style={[styles.title, toast.tone === "gold" && styles.onYellow]}>
+                {toast.title}
               </AppText>
-            ) : null}
+              {toast.message ? (
+                <AppText variant="caption" style={[styles.message, toast.tone === "gold" && styles.onYellow]}>
+                  {toast.message}
+                </AppText>
+              ) : null}
+            </Card>
           </Animated.View>
         ))}
       </View>
@@ -68,16 +71,17 @@ const styles = StyleSheet.create({
   toast: {
     minWidth: "70%",
     maxWidth: "100%",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: radius.xl,
-    borderWidth: 1.5,
-    borderBottomWidth: 5,
-    alignItems: "center",
     shadowColor: "#000000",
     shadowOpacity: 0.35,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
+  },
+  face: {
+    gap: 0,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: radius.xl,
+    alignItems: "center",
   },
   title: { color: colors.text, textAlign: "center" },
   message: { color: colors.accent, textAlign: "center" },
@@ -85,8 +89,8 @@ const styles = StyleSheet.create({
 });
 
 // The map's dark card for news, the yellow button's colours for coins, a green edge for success.
-const toneStyles = StyleSheet.create({
-  info: { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.cardEdge },
-  gold: { backgroundColor: colors.yellow, borderColor: colors.yellow, borderBottomColor: colors.yellowEdge },
-  success: { backgroundColor: colors.surface, borderColor: colors.success, borderBottomColor: colors.success },
-});
+const tones: Record<ToastTone, { face: ViewStyle; edge: string }> = {
+  info: { face: { backgroundColor: colors.surface, borderColor: colors.border }, edge: colors.cardEdge },
+  gold: { face: { backgroundColor: colors.yellow, borderColor: colors.yellow }, edge: colors.yellowEdge },
+  success: { face: { backgroundColor: colors.surface, borderColor: colors.success }, edge: colors.success },
+};
