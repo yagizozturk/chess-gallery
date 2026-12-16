@@ -25,7 +25,7 @@ import { Chunky } from "@/components/chunky";
 import { TAB_BAR_HEIGHT } from "@/components/tab-bar";
 import { useToast } from "@/components/toast";
 import { DECORATIONS_BUCKET, decorationsByBend } from "@/features/map/decorations";
-import { figuresByBend } from "@/features/map/figures";
+import { figureDecorations, figuresByBend } from "@/features/map/figures";
 import { FinalPainting, finalPaintingSize } from "@/features/map/final-painting";
 import { GateArt } from "@/features/map/gate-art";
 import { glideDuration } from "@/features/map/glide";
@@ -95,6 +95,7 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
   const { sections } = journey;
   const rows = useMemo(() => buildMapRows(sections, width), [sections, width]);
   const currentId = currentChapterId(journey);
+  const figurePool = useMemo(() => figureDecorations(journey.figures, decorationUrl), [journey.figures]);
   const currentRow = rows.find((row) => row.key === currentId);
 
   const [viewportHeight, setViewportHeight] = useState(0);
@@ -259,7 +260,7 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
     const places = sidePlaces(steps, width);
     const decorations = decorationsByBend(section.decorations, places.length, decorationUrl);
     // The figures take a hollow or two the decorations leave empty.
-    const figures = figuresByBend(section.section_id, steps, places, decorations);
+    const figures = figuresByBend(section.section_id, steps, places, decorations, figurePool);
     // The path below this step is walked once the step under it is solved.
     const walked = section.chapters[row.stepIndex - 1]?.completed ?? false;
     const press = () => onStepPress(section, row, state);

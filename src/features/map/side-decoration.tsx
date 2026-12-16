@@ -20,13 +20,9 @@ export function SideDecoration({ decoration, place }: { decoration: MapDecoratio
       importantForAccessibility="no-hide-descendants"
       style={{ position: "absolute", left, top, width: size, height: size }}
     >
+      {decoration.clear ? <ClearWall size={size} /> : null}
       {decoration.type === "lottie" ? (
         <LoopingLottie uri={decoration.uri} width={size} height={size} />
-      ) : decoration.type === "asset" ? (
-        <>
-          <ClearWall size={size} />
-          <Image source={decoration.source} contentFit="contain" style={{ width: size, height: size }} />
-        </>
       ) : (
         <Image source={{ uri: decoration.uri }} contentFit="contain" cachePolicy="disk" style={{ width: size, height: size }} />
       )}

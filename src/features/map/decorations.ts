@@ -7,10 +7,10 @@ export const DECORATIONS_BUCKET = "decorations";
  * What can stand beside the route, in a square box:
  *   lottie  a Lottie JSON file from its public URL. Loops while the map is open.
  *   image   a still PNG, or an animated GIF or WebP, from its public URL.
- *   asset   a picture in the app (the figures, assets/map/fig-*.png).
+ * clear: the wall's own colour behind it, so the backdrop's bricks do not show through (the figures).
  * SVG files are not offered: the CSS and SMIL animations inside them do not play in React Native.
  */
-export type MapDecoration = { type: "lottie" | "image"; uri: string } | { type: "asset"; source: number };
+export type MapDecoration = { type: "lottie" | "image"; uri: string; clear?: boolean };
 
 /**
  * A section's decorations by bend, from the top down (the first on the right, the next on the left…),

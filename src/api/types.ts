@@ -98,8 +98,18 @@ export type JourneySection = {
   name: string | null;
 };
 
+/** A figure the map puts at random beside the route where a section has no decoration (map_figures). */
+export type MapFigure = {
+  /** lottie: Lottie JSON. image: PNG, WebP or GIF. */
+  kind: DecorationKind;
+  /** Path in the public decorations bucket (figures/…). */
+  path: string;
+};
+
 export type Journey = {
   sections: JourneySection[];
+  /** Every figure, the same for all sections (npm run figure:sync). */
+  figures: MapFigure[];
   focus_section_id: string | null;
   urls_expire_at: string;
   /**
