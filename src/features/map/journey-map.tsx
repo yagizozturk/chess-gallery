@@ -270,6 +270,11 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
 
     return (
       <View style={{ height: row.height }}>
+        {/* Under the path: a figure's cleared wall must not hide a dot. */}
+        {places.map((place, bend) => {
+          const decoration = place.slot === row.slot ? (decorations[bend] ?? figures[bend]) : null;
+          return decoration ? <SideDecoration key={bend} decoration={decoration} place={place} /> : null;
+        })}
         {pathDots(row.slot, steps, width).map((dot, i) => (
           <View
             key={i}
@@ -277,10 +282,6 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
             style={[styles.dot, { left: dot.x - PATH_DOT / 2, top: dot.y - PATH_DOT / 2, backgroundColor: walked ? darkMapColors.dot : darkMapColors.dotAhead }]}
           />
         ))}
-        {places.map((place, bend) => {
-          const decoration = place.slot === row.slot ? (decorations[bend] ?? figures[bend]) : null;
-          return decoration ? <SideDecoration key={bend} decoration={decoration} place={place} /> : null;
-        })}
         {node}
       </View>
     );
