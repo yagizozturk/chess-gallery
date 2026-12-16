@@ -15,7 +15,7 @@ export const FINAL_CENTER = 96;
 export const SECTION_GAP = 56;
 
 /** Width of a step's button. */
-export const STEP_SIZE = 80;
+export const STEP_SIZE = 68;
 /** The painting on the final step: the largest canvas, and the frame around it. */
 export const FINAL_CANVAS = { maxWidth: 96, maxHeight: 112, frame: 8 };
 /** Half the height of the painting with its frame at the most, for the path to keep clear of. */
