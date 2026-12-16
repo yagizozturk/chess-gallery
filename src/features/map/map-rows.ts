@@ -2,8 +2,9 @@ import type { Journey, JourneySection, SectionChapter } from "@/api/types";
 
 // The map as one flat list, in the order it is seen from the top: the last section first. A section is
 // climbed from the bottom: its first step is its lowest row, its final step (the painting) its highest,
-// and under the first step stands its gate, or a gap without one. Every row's height is known up front,
-// so the list can jump straight to any step.
+// under the first step stands its gate (most sections have none), and under that the line where the
+// section starts, with its number and name. Every row's height is known up front, so the list can jump
+// straight to any step.
 
 /** Distance between two steps. */
 export const STEP_HEIGHT = 128;
@@ -11,8 +12,8 @@ export const STEP_HEIGHT = 128;
 export const FINAL_HEIGHT = 176;
 /** Middle of the painting, from the top of its row. */
 export const FINAL_CENTER = 96;
-/** Under the first step of a section without a gate. */
-export const SECTION_GAP = 56;
+/** The line where a section starts, with "SECTION n" and its name, at the bottom of the section. */
+export const DIVIDER_HEIGHT = 136;
 
 /** Width of a step's button. */
 export const STEP_SIZE = 68;
@@ -26,8 +27,8 @@ type RowPlace = { key: string; sectionIndex: number; offset: number; height: num
 /** slot: the step's place in its section counted from the top (0: the final step). */
 export type StepRow = RowPlace & { type: "step"; stepIndex: number; slot: number };
 export type GateRow = RowPlace & { type: "gate" };
-export type GapRow = RowPlace & { type: "gap" };
-export type MapRow = StepRow | GateRow | GapRow;
+export type DividerRow = RowPlace & { type: "divider" };
+export type MapRow = StepRow | GateRow | DividerRow;
 
 /** The gate's height on a screen this wide. */
 export function gateHeight(aspect: number, width: number): number {
@@ -37,7 +38,7 @@ export function gateHeight(aspect: number, width: number): number {
 export function buildMapRows(sections: JourneySection[], width: number): MapRow[] {
   const rows: MapRow[] = [];
   let offset = 0;
-  const push = (row: Omit<StepRow, "offset"> | Omit<GateRow, "offset"> | Omit<GapRow, "offset">) => {
+  const push = (row: Omit<StepRow, "offset"> | Omit<GateRow, "offset"> | Omit<DividerRow, "offset">) => {
     rows.push({ ...row, offset } as MapRow);
     offset += row.height;
   };
@@ -58,8 +59,11 @@ export function buildMapRows(sections: JourneySection[], width: number): MapRow[
       });
     }
     const gate = section.gate;
-    const height = gate ? gateHeight(gate.aspect, width) : SECTION_GAP;
-    push({ type: gate ? "gate" : "gap", key: `${section.section_id}:below`, sectionIndex, height, centerY: height / 2 });
+    if (gate) {
+      const height = gateHeight(gate.aspect, width);
+      push({ type: "gate", key: `${section.section_id}:gate`, sectionIndex, height, centerY: height / 2 });
+    }
+    push({ type: "divider", key: `${section.section_id}:divider`, sectionIndex, height: DIVIDER_HEIGHT, centerY: DIVIDER_HEIGHT / 2 });
   }
   return rows;
 }

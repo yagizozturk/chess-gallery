@@ -94,6 +94,8 @@ export type JourneySection = {
   decorations: SectionDecoration[];
   /** Most sections have none. */
   gate: SectionGate | null;
+  /** The section's own name in the player's language ("The Grand Gallery"), not the painting's; null without one. */
+  name: string | null;
 };
 
 export type Journey = {

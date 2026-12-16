@@ -37,6 +37,7 @@ import {
 import { PaintingViewer } from "@/features/map/painting-viewer";
 import { pathButtonHeight } from "@/features/map/path-button";
 import { BAND_HEIGHT, SectionBand } from "@/features/map/section-band";
+import { SectionDivider } from "@/features/map/section-divider";
 import { sectionTheme } from "@/features/map/section-theme";
 import { SideDecoration } from "@/features/map/side-decoration";
 import { takeStepFocus } from "@/features/map/step-focus";
@@ -284,8 +285,12 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
 
   const renderRow = ({ item: row }: { item: MapRow }) => {
     if (row.type === "step") return renderStep(row);
-    const gate = sections[row.sectionIndex]!.gate;
-    if (row.type === "gate" && gate) return <GateArt gate={gate} uri={decorationUrl(gate.path)} width={width} height={row.height} />;
+    const section = sections[row.sectionIndex]!;
+    if (row.type === "divider") {
+      return <SectionDivider number={row.sectionIndex + 1} name={section.name} theme={sectionTheme(row.sectionIndex)} height={row.height} />;
+    }
+    const gate = section.gate;
+    if (gate) return <GateArt gate={gate} uri={decorationUrl(gate.path)} width={width} height={row.height} />;
     return <View style={{ height: row.height }} />;
   };
 

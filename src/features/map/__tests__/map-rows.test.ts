@@ -9,7 +9,7 @@ import {
   FINAL_HEIGHT,
   pathDots,
   rowIndexAt,
-  SECTION_GAP,
+  DIVIDER_HEIGHT,
   sectionAt,
   sidePlaces,
   STEP_HEIGHT,
@@ -45,6 +45,7 @@ function section(id: string, total: number, done: number, overrides: Partial<Jou
     painting: { id: `p-${id}`, width: 100, height: 100 },
     decorations: [],
     gate: null,
+    name: null,
     ...overrides,
   };
 }
@@ -59,12 +60,12 @@ describe("buildMapRows", () => {
   const withGate = [section("a", 4, 2, { gate: { kind: "image", path: "a/gate.png", aspect: 0.5 } }), twoSections[1]!];
   const rows = buildMapRows(withGate, 400);
 
-  it("lists the last section first, each from its final step down to its first, then its gate or a gap", () => {
+  it("lists the last section first, each from its final step down to its first, then its gate if any and the line where it starts", () => {
     expect(rows.map((row) => row.key)).toEqual([
-      "b9", "b8", "b7", "b6", "b5", "b4", "b3", "b2", "b1", "b:below",
-      "a4", "a3", "a2", "a1", "a:below",
+      "b9", "b8", "b7", "b6", "b5", "b4", "b3", "b2", "b1", "b:divider",
+      "a4", "a3", "a2", "a1", "a:gate", "a:divider",
     ]);
-    expect(rows.map((row) => row.type).filter((type) => type !== "step")).toEqual(["gap", "gate"]);
+    expect(rows.map((row) => row.type).filter((type) => type !== "step")).toEqual(["divider", "gate", "divider"]);
   });
 
   it("numbers slots from the top of each section", () => {
@@ -78,7 +79,7 @@ describe("buildMapRows", () => {
       expect(row.offset).toBe(offset);
       offset += row.height;
     }
-    expect(offset).toBe(11 * STEP_HEIGHT + 2 * FINAL_HEIGHT + SECTION_GAP + 200);
+    expect(offset).toBe(11 * STEP_HEIGHT + 2 * FINAL_HEIGHT + 2 * DIVIDER_HEIGHT + 200);
   });
 
   it("is empty without sections", () => {
