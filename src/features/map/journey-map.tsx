@@ -3,19 +3,32 @@ import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type FlatList, Platform, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, { FadeInDown, FadeOutDown, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
+import { type FlatList, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated, {
+  cancelAnimation,
+  Easing,
+  FadeInDown,
+  FadeOutDown,
+  scrollTo,
+  useAnimatedReaction,
+  useAnimatedRef,
+  useAnimatedScrollHandler,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
 import type { GuessResult, Journey, JourneySection } from "@/api/types";
-import { AppText } from "@/components/app-text";
+import { Chunky } from "@/components/chunky";
 import { TAB_BAR_HEIGHT } from "@/components/tab-bar";
 import { useToast } from "@/components/toast";
 import { DECORATIONS_BUCKET, decorationsByBend } from "@/features/map/decorations";
 import { figuresByBend } from "@/features/map/figures";
 import { FinalPainting, finalPaintingSize } from "@/features/map/final-painting";
 import { GateArt } from "@/features/map/gate-art";
+import { glideDuration } from "@/features/map/glide";
 import { GuessModal } from "@/features/map/guess-modal";
 import { KNIGHT_MARKER, KnightMarker } from "@/features/map/knight-marker";
 import { MapBackdrop } from "@/features/map/map-backdrop";
@@ -46,10 +59,12 @@ import { StepNode } from "@/features/map/step-node";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
 import { takePendingReveal, usePendingReveal } from "@/features/puzzle/pending-reveal";
 import { supabase } from "@/lib/supabase";
-import { darkMapColors, radius, spacing } from "@/theme";
+import { darkMapColors, spacing } from "@/theme";
 
 /** Where on the screen the map puts the step it scrolls to, as a share of the visible height. */
 const FOCUS_AT = 0.5;
+/** The square button that glides back to the step to play. */
+const RETURN_SIZE = 58;
 /** Under the first section. The tab bar sits below the list, not over it. */
 const LIST_BOTTOM = spacing.xxl;
 
@@ -74,7 +89,7 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
   const focused = useIsFocused();
   const insets = useSafeAreaInsets();
   const { width, height: windowHeight } = useWindowDimensions();
-  const listRef = useRef<FlatList<MapRow>>(null);
+  const listRef = useAnimatedRef<FlatList<MapRow>>();
   const pending = usePendingReveal();
 
   const { sections } = journey;
@@ -120,11 +135,27 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
     },
     [followScroll],
   );
+  // A glide to a step: the list is moved frame by frame on the UI thread, from `glideFrom` to `glideTo`
+  // as `glide` runs from 0 to 1. A finger on the list stops it.
+  const glide = useSharedValue(1);
+  const glideFrom = useSharedValue(0);
+  const glideTo = useSharedValue(0);
+  useAnimatedReaction(
+    () => glide.value,
+    (progress, previous) => {
+      if (previous === null || progress === previous) return;
+      scrollTo(listRef, 0, glideFrom.value + (glideTo.value - glideFrom.value) * progress, false);
+    },
+  );
+
   const scrollHandler = useAnimatedScrollHandler(
     {
       onScroll: (event) => {
         scrollOffset.value = event.contentOffset.y;
         scheduleOnRN(onScrolled, event.contentOffset.y);
+      },
+      onBeginDrag: () => {
+        cancelAnimation(glide);
       },
     },
     [onScrolled],
@@ -133,12 +164,22 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
   // The step to play can move without a scroll (a solve, a guess).
   useEffect(followScroll, [followScroll]);
 
+  const reduceMotion = useReducedMotion();
+  /** Brings a row to the middle of the screen, gliding at a moderate pace (glide.ts); at once with Reduce Motion on. */
   const scrollToRow = useCallback(
     (row: MapRow) => {
-      const offset = row.offset + row.centerY - visibleHeight * FOCUS_AT;
-      listRef.current?.scrollToOffset({ offset: Math.max(0, offset), animated: true });
+      const offset = Math.max(0, row.offset + row.centerY - visibleHeight * FOCUS_AT);
+      if (reduceMotion) {
+        listRef.current?.scrollToOffset({ offset, animated: false });
+        return;
+      }
+      cancelAnimation(glide);
+      glideFrom.value = scrollOffset.value;
+      glideTo.value = offset;
+      glide.value = 0;
+      glide.value = withTiming(1, { duration: glideDuration(offset - scrollOffset.value), easing: Easing.inOut(Easing.cubic) });
     },
-    [visibleHeight],
+    [visibleHeight, reduceMotion, listRef, glide, glideFrom, glideTo, scrollOffset],
   );
 
   // Sent here by another screen (the gallery) to carry on: bring the step to play into view.
@@ -336,6 +377,7 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
         />
       </View>
 
+      {/* The step to play is off screen: a button at the bottom right glides back to it, its arrow pointing the way. */}
       {currentRow && direction ? (
         <Animated.View
           entering={FadeInDown.duration(200)}
@@ -343,20 +385,23 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
           pointerEvents="box-none"
           style={styles.returnHost}
         >
-          <Pressable
+          <Chunky
+            color={darkMapColors.button}
+            edgeColor={darkMapColors.buttonEdge}
+            depth={5}
+            radius={18}
             onPress={() => scrollToRow(currentRow)}
             accessibilityRole="button"
-            style={({ pressed }) => [styles.returnButton, pressed && styles.pressed]}
+            accessibilityLabel={t("map.returnToStep")}
+            faceStyle={styles.returnFace}
           >
             <SymbolView
               name={direction === "up" ? { ios: "arrow.up", android: "arrow_upward" } : { ios: "arrow.down", android: "arrow_downward" }}
-              size={17}
+              size={28}
+              weight="bold"
               tintColor={darkMapColors.buttonIcon}
             />
-            <AppText variant="button" style={styles.returnText}>
-              {t("map.returnToStep")}
-            </AppText>
-          </Pressable>
+          </Chunky>
         </Animated.View>
       ) : null}
 
@@ -379,18 +424,6 @@ const styles = StyleSheet.create({
   list: { flex: 1, overflow: "hidden" },
   place: { position: "absolute" },
   dot: { position: "absolute", width: PATH_DOT, height: PATH_DOT, borderRadius: PATH_DOT / 2 },
-  returnHost: { position: "absolute", left: 0, right: 0, bottom: spacing.lg, alignItems: "center" },
-  returnButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    minHeight: 46,
-    paddingHorizontal: spacing.xl,
-    borderRadius: radius.pill,
-    backgroundColor: darkMapColors.button,
-    borderBottomWidth: 3,
-    borderBottomColor: darkMapColors.buttonEdge,
-  },
-  returnText: { color: darkMapColors.buttonText },
-  pressed: { transform: [{ scale: 0.96 }] },
+  returnHost: { position: "absolute", right: spacing.lg, bottom: spacing.lg },
+  returnFace: { width: RETURN_SIZE, height: RETURN_SIZE, alignItems: "center", justifyContent: "center" },
 });
