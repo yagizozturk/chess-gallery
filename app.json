@@ -6,7 +6,7 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#F5EFE3",
+    "backgroundColor": "#14162E",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.chessgallery.app",
@@ -32,7 +32,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F5EFE3"
+          "backgroundColor": "#14162E"
         }
       ],
       [

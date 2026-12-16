@@ -4,8 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -13,6 +12,7 @@ import "@/i18n";
 import { ToastProvider } from "@/components/toast";
 import { AuthProvider } from "@/features/auth/auth-provider";
 import { useAppRouteState } from "@/features/auth/use-app-route-state";
+import { AppSplash } from "@/features/splash/app-splash";
 import { queryClient } from "@/lib/query-client";
 import { lightStatusBar } from "@/lib/status-bar";
 import { colors } from "@/theme";
@@ -49,39 +49,39 @@ export default function RootLayout() {
 function RootNavigator() {
   const { state, error } = useAppRouteState();
 
-  useEffect(() => {
-    if (state !== "loading" || error) SplashScreen.hide();
-  }, [state, error]);
-
   return (
-    <Stack
-      // Every screen draws its own header on the dark wall (components/screen-header.tsx). Light status bar
-      // text: on iOS each screen sets it (UIViewControllerBasedStatusBarAppearance), and without this a
-      // screen falls back to the system's dark text (not in Expo Go: src/lib/status-bar.ts).
-      screenOptions={{ headerShown: false, ...lightStatusBar, contentStyle: { backgroundColor: colors.background } }}
-    >
-      <Stack.Protected guard={state === "app"}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="settings" />
-        <Stack.Screen name="licenses" />
-        <Stack.Screen
-          name="puzzle/[chapterId]"
-          // No swipe back: leaving a puzzle goes through "Give up" (saved as abandoned).
-          options={{ animation: "slide_from_bottom", gestureEnabled: false }}
-        />
-      </Stack.Protected>
+    <View style={styles.root}>
+      <Stack
+        // Every screen draws its own header on the dark wall (components/screen-header.tsx). Light status bar
+        // text: on iOS each screen sets it (UIViewControllerBasedStatusBarAppearance), and without this a
+        // screen falls back to the system's dark text (not in Expo Go: src/lib/status-bar.ts).
+        screenOptions={{ headerShown: false, ...lightStatusBar, contentStyle: { backgroundColor: colors.background } }}
+      >
+        <Stack.Protected guard={state === "app"}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="settings" />
+          <Stack.Screen name="licenses" />
+          <Stack.Screen
+            name="puzzle/[chapterId]"
+            // No swipe back: leaving a puzzle goes through "Give up" (saved as abandoned).
+            options={{ animation: "slide_from_bottom", gestureEnabled: false }}
+          />
+        </Stack.Protected>
 
-      <Stack.Protected guard={state === "onboarding"}>
-        <Stack.Screen name="onboarding" />
-      </Stack.Protected>
+        <Stack.Protected guard={state === "onboarding"}>
+          <Stack.Screen name="onboarding" />
+        </Stack.Protected>
 
-      <Stack.Protected guard={state === "loading"}>
-        <Stack.Screen name="loading" />
-      </Stack.Protected>
+        <Stack.Protected guard={state === "loading"}>
+          <Stack.Screen name="loading" />
+        </Stack.Protected>
 
-      {/* OAuth (Google link) returns here; the auth session has already handled the URL. */}
-      <Stack.Screen name="auth/callback" />
-    </Stack>
+        {/* OAuth (Google link) returns here; the auth session has already handled the URL. */}
+        <Stack.Screen name="auth/callback" />
+      </Stack>
+      {/* After a cold start: the logo over the first screen for a moment; it hides the native splash. */}
+      <AppSplash ready={state !== "loading" || !!error} />
+    </View>
   );
 }
 
