@@ -34,7 +34,7 @@ import {
   type StepRow,
   type StepState,
 } from "@/features/map/map-rows";
-import { PaintingViewer, type Unveiling } from "@/features/map/painting-viewer";
+import { PaintingViewer } from "@/features/map/painting-viewer";
 import { pathButtonHeight } from "@/features/map/path-button";
 import { BAND_HEIGHT, SectionBand } from "@/features/map/section-band";
 import { sectionTheme } from "@/features/map/section-theme";
@@ -58,7 +58,7 @@ const decorationUrl = (path: string) => supabase.storage.from(DECORATIONS_BUCKET
 type SectionPanel = { sectionId: string | null; open: boolean };
 const CLOSED: SectionPanel = { sectionId: null, open: false };
 /** The viewer, opened by a tap or (unveiling, coins) by the moment the painting is won. */
-type ViewerPanel = SectionPanel & { unveiling: Unveiling | null; coins: number };
+type ViewerPanel = SectionPanel & { unveiling: boolean; coins: number };
 
 type JourneyMapProps = { journey: Journey; onUrlExpired: () => void };
 
@@ -100,10 +100,9 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
   const [bandSection, setBandSection] = useState(() => sectionAt(rows, scrollY.current, visibleHeight));
   const [direction, setDirection] = useState<"up" | "down" | null>(null);
   const [guess, setGuess] = useState<SectionPanel>(CLOSED);
-  const [viewer, setViewer] = useState<ViewerPanel>({ ...CLOSED, unveiling: null, coins: 0 });
+  const [viewer, setViewer] = useState<ViewerPanel>({ ...CLOSED, unveiling: false, coins: 0 });
   /** The viewer to open once the guess modal is gone. */
   const [nextViewer, setNextViewer] = useState<ViewerPanel | null>(null);
-  const [lift, setLift] = useState<{ sectionId: string; tileIndex: number; guessUnlocked: boolean } | null>(null);
 
   const followScroll = useCallback(() => {
     setBandSection(sectionAt(rows, scrollY.current, visibleHeight));
@@ -147,8 +146,8 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
 
   const announceGuess = useCallback(() => toast.show({ title: t("section.newGuess"), tone: "gold" }), [toast, t]);
 
-  // Back from a solved puzzle: once the new tile is in the data, its cloth lifts in the band, the next
-  // step comes into view if it is not, and a regained guess is announced.
+  // Back from a solved puzzle: once the new tile is in the data, the next step comes into view if it
+  // is not, and a regained guess is announced. The tile's cloth already lifted in the solved popup.
   useEffect(() => {
     if (!pending || !focused) return;
     const section = sections.find((s) => s.section_id === pending.sectionId);
@@ -156,32 +155,18 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
     const reveal = takePendingReveal();
     if (!reveal || !section) return;
     const { tileIndex, guessUnlocked } = reveal;
-    // The final step: the whole painting opens full screen, its last cloth lifting there unless the
-    // painting was guessed (and so uncovered) before.
+    // The final step: the whole painting opens full screen, its covers lifting there unless the
+    // painting was guessed (and so uncovered) before. Its last tile already opened in the popup.
     if (tileIndex !== null && section.tiles_open >= section.total_tiles) {
-      const unveiling = section.guessed_correctly ? null : { tileIndex };
-      setViewer({ sectionId: section.section_id, open: true, unveiling, coins: 0 });
+      setViewer({ sectionId: section.section_id, open: true, unveiling: !section.guessed_correctly, coins: 0 });
       return;
     }
-    if (tileIndex !== null && !section.revealed) setLift({ sectionId: section.section_id, tileIndex, guessUnlocked });
-    else if (guessUnlocked) announceGuess();
+    if (guessUnlocked) announceGuess();
     const next = rows.find((row) => row.key === section.next_chapter_id);
     if (next && stepDirection(next, scrollY.current, visibleHeight)) scrollToRow(next);
   }, [pending, focused, sections, rows, visibleHeight, scrollToRow, announceGuess]);
 
-  // The notice covers part of the band, so it waits for the cloth.
-  const onLiftDone = useCallback(() => {
-    setLift(null);
-    if (lift?.guessUnlocked) announceGuess();
-  }, [lift, announceGuess]);
-
-  // The band shows another section: there is no cloth to lift in sight.
-  const bandSectionId = sections[bandSection]?.section_id;
-  useEffect(() => {
-    if (lift && lift.sectionId !== bandSectionId) onLiftDone();
-  }, [lift, bandSectionId, onLiftDone]);
-
-  const openPainting = (sectionId: string) => setViewer({ sectionId, open: true, unveiling: null, coins: 0 });
+  const openPainting = (sectionId: string) => setViewer({ sectionId, open: true, unveiling: false, coins: 0 });
 
   const onStepPress = (section: JourneySection, row: StepRow, state: StepState) => {
     const chapter = section.chapters[row.stepIndex]!;
@@ -203,7 +188,7 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
   const onGuessClosed = (result: GuessResult | null) => {
     setGuess((panel) => ({ ...panel, open: false }));
     if (!result?.is_correct || !guess.sectionId) return;
-    const next: ViewerPanel = { sectionId: guess.sectionId, open: true, unveiling: "all", coins: result.coins };
+    const next: ViewerPanel = { sectionId: guess.sectionId, open: true, unveiling: true, coins: result.coins };
     // iOS cannot present a modal while another one is leaving: onDismissed opens it there.
     if (Platform.OS === "ios") setNextViewer(next);
     else setViewer(next);
@@ -316,8 +301,6 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
         number={bandSection + 1}
         theme={sectionTheme(bandSection)}
         holdReveal={(guess.open && guess.sectionId === band.section_id) || nextViewer?.sectionId === band.section_id}
-        liftTileIndex={lift?.sectionId === band.section_id ? lift.tileIndex : null}
-        onLiftDone={onLiftDone}
         onGuess={() => setGuess({ sectionId: band.section_id, open: true })}
         onOpenPainting={() => openPainting(band.section_id)}
         onUrlExpired={onUrlExpired}

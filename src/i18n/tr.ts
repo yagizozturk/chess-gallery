@@ -274,6 +274,7 @@ export const tr: Translation = {
       title: "Puzzle çözüldü!",
       perfect: "Kusursuz!",
       helped: "Biraz yardımla",
+      painting: "Tablon, az önce açtığın parçayla",
       coins: "Fırça",
       coinsEarned: "İlk çözümün için.",
       coinsFinal: "Final tablosu bonusu dahil.",

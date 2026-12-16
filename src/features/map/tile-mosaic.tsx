@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
@@ -15,6 +15,9 @@ import { ClothCover } from "@/features/map/art";
 
 export type MosaicTile = { tile_index: number; url: string | null };
 
+/** How long a freshly opened tile's cloth holds before it lifts. */
+const LIFT_HOLD_MS = 700;
+
 type TileMosaicProps = {
   rows: number;
   cols: number;
@@ -26,9 +29,8 @@ type TileMosaicProps = {
   revealed?: boolean;
   /** An image failed to load (most likely an expired signed URL): ask for fresh URLs. */
   onUrlExpired?: () => void;
-  /** A tile that just opened: its cloth lifts off once (after a puzzle). */
+  /** A tile that just opened: its cloth lifts off once (the solved popup). */
   liftTileIndex?: number | null;
-  onLiftDone?: () => void;
 };
 
 /**
@@ -48,7 +50,6 @@ export function TileMosaic({
   revealed = false,
   onUrlExpired,
   liftTileIndex = null,
-  onLiftDone,
 }: TileMosaicProps) {
   const urls = new Map(tiles.map((tile) => [tile.tile_index, tile.url]));
   const showFull = revealed && !!fullImageUrl;
@@ -78,7 +79,7 @@ export function TileMosaic({
           />
         ) : null}
         {url && index === liftTileIndex ? (
-          <LiftingCover width={cellWidth} height={cellHeight} seed={index} onDone={onLiftDone} />
+          <LiftingCover width={cellWidth} height={cellHeight} seed={index} />
         ) : (
           <Cover width={cellWidth} height={cellHeight} seed={index} on={!url && !uncovered} />
         )}
@@ -131,23 +132,12 @@ function Cover({ width, height, seed, on }: { width: number; height: number; see
   );
 }
 
-/** The cloth over a freshly opened tile: it holds a moment, then lifts up and away. */
-function LiftingCover({ width, height, seed, onDone }: { width: number; height: number; seed: number; onDone?: () => void }) {
+/** The cloth over a freshly opened tile: it holds while the popup settles, then lifts up and away. */
+function LiftingCover({ width, height, seed }: { width: number; height: number; seed: number }) {
   const progress = useSharedValue(0);
-  // The latest onDone, without starting the lift over when the parent renders again.
-  const done = useRef(onDone);
-  useEffect(() => {
-    done.current = onDone;
-  }, [onDone]);
 
   useEffect(() => {
-    const finish = () => done.current?.();
-    progress.value = withDelay(
-      450,
-      withTiming(1, { duration: 750, easing: Easing.in(Easing.cubic) }, (finished) => {
-        if (finished) scheduleOnRN(finish);
-      }),
-    );
+    progress.value = withDelay(LIFT_HOLD_MS, withTiming(1, { duration: 750, easing: Easing.in(Easing.cubic) }));
   }, [progress]);
 
   const animated = useAnimatedStyle(() => ({

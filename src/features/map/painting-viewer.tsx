@@ -1,5 +1,5 @@
 import X from "lucide-react-native/icons/x";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
@@ -24,11 +24,6 @@ const PLINTH = { slab: 16, ledge: 14, base: 92 };
 const PLINTH_HEIGHT = PLINTH.slab + PLINTH.ledge + PLINTH.base;
 /** The covered painting is seen for a moment before its covers lift. */
 const UNVEIL_DELAY_MS = 600;
-/** The last tile's cloth reports when it is off; should its image be missing, stop waiting after this. */
-const LIFT_LIMIT_MS = 2500;
-
-/** What lifts once the viewer is open: every cover left (a correct guess), or the last tile's. */
-export type Unveiling = "all" | { tileIndex: number };
 
 type PaintingViewerProps = {
   section: JourneySection | undefined;
@@ -36,8 +31,8 @@ type PaintingViewerProps = {
   number: number;
   theme: SectionTheme;
   visible: boolean;
-  /** The painting has just been won: it opens as it was and is uncovered here. */
-  unveiling: Unveiling | null;
+  /** The painting has just been won (a correct guess, or the last tile): it opens covered and every cover lifts. */
+  unveiling: boolean;
   onClose: () => void;
   onUrlExpired: () => void;
 };
@@ -62,14 +57,13 @@ function ViewerContent({ section, number, theme, unveiling, onClose, onUrlExpire
   const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [covered, setCovered] = useState(unveiling !== null);
-  const uncover = useCallback(() => setCovered(false), []);
+  const [covered, setCovered] = useState(unveiling);
 
   useEffect(() => {
     if (!unveiling) return;
-    const timeout = setTimeout(uncover, unveiling === "all" ? UNVEIL_DELAY_MS : LIFT_LIMIT_MS);
+    const timeout = setTimeout(() => setCovered(false), UNVEIL_DELAY_MS);
     return () => clearTimeout(timeout);
-  }, [unveiling, uncover]);
+  }, [unveiling]);
 
   const { painting } = section;
   const revealed = section.revealed && !covered;
@@ -118,8 +112,6 @@ function ViewerContent({ section, number, theme, unveiling, onClose, onUrlExpire
               fullImageUrl={painting.full_image_url}
               revealed={revealed}
               onUrlExpired={onUrlExpired}
-              liftTileIndex={covered && unveiling && unveiling !== "all" ? unveiling.tileIndex : null}
-              onLiftDone={uncover}
             />
           </View>
         </View>

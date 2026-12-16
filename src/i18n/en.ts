@@ -274,6 +274,7 @@ export const en = {
       title: "Puzzle solved!",
       perfect: "Perfect!",
       helped: "With a little help",
+      painting: "Your painting, with the piece you just opened",
       coins: "Brushes",
       coinsEarned: "For your first solve.",
       coinsFinal: "Final painting bonus included.",

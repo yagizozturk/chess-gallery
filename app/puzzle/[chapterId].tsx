@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
@@ -7,6 +8,7 @@ import { ActivityIndicator, Alert, BackHandler, StyleSheet, useWindowDimensions,
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useJourney } from "@/api/journey";
+import { queryKeys } from "@/api/keys";
 import { AppText } from "@/components/app-text";
 import { BackButton } from "@/components/back-button";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
@@ -50,6 +52,7 @@ export default function PuzzleScreen() {
   useEffectHaptics(events);
   const coordinates = useCoordinatesShown();
   const { data: journey } = useJourney();
+  const queryClient = useQueryClient();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const boardSize = useBoardSize({
@@ -249,6 +252,8 @@ export default function PuzzleScreen() {
         visible={player.status === "result"}
         result={player.result}
         helped={(engine?.hintCount ?? 0) > 0}
+        section={journey?.sections.find((s) => s.section_id === sectionId) ?? null}
+        onUrlExpired={() => void queryClient.invalidateQueries({ queryKey: queryKeys.journeyAll })}
         onContinue={onContinue}
       />
     </View>

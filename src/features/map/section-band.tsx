@@ -33,8 +33,6 @@ type SectionBandProps = {
   theme: SectionTheme;
   /** Keep the covers on although the painting is revealed (the guess result is still open). */
   holdReveal: boolean;
-  liftTileIndex: number | null;
-  onLiftDone: () => void;
   onGuess: () => void;
   onOpenPainting: () => void;
   onUrlExpired: () => void;
@@ -46,7 +44,7 @@ type SectionBandProps = {
  * section's colour, lighter at the top, a soft cloud behind the painting.
  */
 export function SectionBand(props: SectionBandProps) {
-  const { section, number, theme, holdReveal, liftTileIndex, onLiftDone, onGuess, onOpenPainting, onUrlExpired } = props;
+  const { section, number, theme, holdReveal, onGuess, onOpenPainting, onUrlExpired } = props;
   const { t } = useTranslation();
   const locked = section.status === "locked";
   const revealed = section.revealed && !holdReveal;
@@ -104,8 +102,6 @@ export function SectionBand(props: SectionBandProps) {
                 fullImageUrl={section.painting.full_image_url}
                 revealed={revealed}
                 onUrlExpired={onUrlExpired}
-                liftTileIndex={liftTileIndex}
-                onLiftDone={onLiftDone}
               />
             </Pressable>
           </View>

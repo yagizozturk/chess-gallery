@@ -6,14 +6,16 @@ import { Modal, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, FadeInUp, Keyframe } from "react-native-reanimated";
 import Svg, { Line } from "react-native-svg";
 
-import type { SaveAttemptResult } from "@/api/types";
+import type { JourneySection, SaveAttemptResult } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { Card, MODAL_EDGE } from "@/components/card";
+import { TileMosaic } from "@/features/map/tile-mosaic";
 import { PuzzleButton, Sparkle } from "@/features/puzzle/puzzle-ui";
-import { colors, playFonts, radius, spacing } from "@/theme";
+import { colors, darkMapColors, playFonts, radius, spacing } from "@/theme";
 
 // The solved popup: over the puzzle screen once the solve is saved (and the board's celebration is over).
-// A medal, how it was solved (perfect, or with a hint), the brushes and the rating change, Continue.
+// The painting so far, the new tile's cloth lifting (a medal when no tile opened), how it was solved
+// (perfect, or with a hint), the brushes and the rating change, Continue.
 
 const MEDAL: ImageSource = require("../../../assets/level/level-success-madalya.png");
 const STAR: ImageSource = require("../../../assets/level/level-star.png");
@@ -23,6 +25,10 @@ const MAX_CARD = 420;
 const MAX_MEDAL = 170;
 const MIN_MEDAL = 110;
 const ROW_ICON = 46;
+/** The painting's cream frame, as on the map's band. */
+const PAINTING_FRAME = 5;
+const MIN_PAINTING = 140;
+const MAX_PAINTING = 240;
 const COUNT_MS = 650;
 // The card's heights are fixed, so its text may only grow so much.
 const MAX_FONT_SCALE = 1.3;
@@ -102,6 +108,54 @@ function Medal({ size }: { size: number }) {
   );
 }
 
+type PaintingSoFarProps = {
+  section: JourneySection;
+  tileIndex: number;
+  maxWidth: number;
+  maxHeight: number;
+  onUrlExpired: () => void;
+};
+
+/**
+ * The painting as the player now has it, the tile this solve opened lifting its cloth. Until the
+ * journey comes back with the tile's URL the tile stays covered; its cloth lifts once the URL is there.
+ * A painting already guessed is shown whole (as on the map). No name: that waits for the guess.
+ */
+function PaintingSoFar({ section, tileIndex, maxWidth, maxHeight, onUrlExpired }: PaintingSoFarProps) {
+  const { t } = useTranslation();
+  const { painting } = section;
+  const aspect = painting.width > 0 && painting.height > 0 ? painting.width / painting.height : section.grid_cols / section.grid_rows;
+  let width = maxWidth - 2 * PAINTING_FRAME;
+  let height = width / aspect;
+  if (height > maxHeight) {
+    height = maxHeight;
+    width = height * aspect;
+  }
+  const revealed = section.guessed_correctly;
+
+  return (
+    <Animated.View
+      entering={FadeIn.delay(100).duration(250)}
+      style={styles.painting}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={t("puzzle.result.painting")}
+    >
+      <TileMosaic
+        rows={section.grid_rows}
+        cols={section.grid_cols}
+        width={Math.round(width)}
+        height={Math.round(height)}
+        tiles={section.tiles}
+        fullImageUrl={painting.full_image_url}
+        revealed={revealed}
+        onUrlExpired={onUrlExpired}
+        liftTileIndex={revealed ? null : tileIndex}
+      />
+    </Animated.View>
+  );
+}
+
 type RowProps = { icon: ReactNode; title: string; note: string; value: ReactNode; delay: number };
 
 function Row({ icon, title, note, value, delay }: RowProps) {
@@ -128,15 +182,22 @@ type PuzzleResultProps = {
   result: SaveAttemptResult | null;
   /** A hint was taken: "With a little help" instead of "Perfect!". */
   helped: boolean;
+  /** The puzzle's section from the journey, for the painting; null when it is not known. */
+  section: JourneySection | null;
+  /** A tile image failed to load (most likely an expired signed URL): ask for fresh URLs. */
+  onUrlExpired: () => void;
   onContinue: () => void;
 };
 
 /** The popup after a solve, over the board. Only Continue (or Android back) closes it. */
-export function PuzzleResult({ visible, result, helped, onContinue }: PuzzleResultProps) {
+export function PuzzleResult({ visible, result, helped, section, onUrlExpired, onContinue }: PuzzleResultProps) {
   const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
   const cardWidth = Math.min(width - 2 * spacing.lg, MAX_CARD);
   const medal = Math.round(Math.max(MIN_MEDAL, Math.min(MAX_MEDAL, cardWidth * 0.42, height * 0.2)));
+  const paintingHeight = Math.round(Math.max(MIN_PAINTING, Math.min(MAX_PAINTING, height * 0.26)));
+  const tileIndex = result?.revealed_tile_index ?? null;
+  const showPainting = section !== null && section.status !== "locked" && tileIndex !== null;
 
   return (
     <Modal visible={visible && result !== null} transparent animationType="fade" statusBarTranslucent onRequestClose={onContinue}>
@@ -144,7 +205,17 @@ export function PuzzleResult({ visible, result, helped, onContinue }: PuzzleResu
         {result ? (
           <Animated.View entering={CARD_POP} style={{ width: cardWidth }} accessibilityViewIsModal>
             <Card style={styles.card} edge={MODAL_EDGE}>
-              <Medal size={medal} />
+              {showPainting ? (
+                <PaintingSoFar
+                  section={section}
+                  tileIndex={tileIndex}
+                  maxWidth={cardWidth - 2 * spacing.lg}
+                  maxHeight={paintingHeight}
+                  onUrlExpired={onUrlExpired}
+                />
+              ) : (
+                <Medal size={medal} />
+              )}
               <Animated.View entering={FadeInUp.delay(200).duration(300)} style={styles.heading}>
                 <AppText style={styles.title} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
                   {t("puzzle.result.title")}
@@ -230,6 +301,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   medal: { position: "absolute", top: 0 },
+  painting: {
+    padding: PAINTING_FRAME,
+    borderRadius: 8,
+    backgroundColor: darkMapColors.frame,
+    borderBottomWidth: 4,
+    borderBottomColor: darkMapColors.frameShade,
+  },
   sparkle: { position: "absolute" },
   heading: { alignItems: "center", gap: spacing.xs, alignSelf: "stretch" },
   title: { fontFamily: playFonts.heading, fontSize: 38, lineHeight: 46, color: colors.text, textAlign: "center" },
