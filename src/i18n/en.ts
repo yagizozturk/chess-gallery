@@ -113,7 +113,7 @@ export const en = {
     },
     effectsSection: "Effects",
     effectsLabel: "Board effects",
-    effectsHint: "Trails, sparks, camera moves and celebrations. Off at first when Reduce Motion is on.",
+    effectsHint: "Trails, sparks, camera moves and celebrations. Starts off if Reduce Motion is on in your phone's settings.",
     nameSection: "Username",
     nameHint: "This name appears on the leaderboard.",
     nameLabel: "Username",

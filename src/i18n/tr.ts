@@ -114,7 +114,7 @@ export const tr: Translation = {
     },
     effectsSection: "Efektler",
     effectsLabel: "Tahta efektleri",
-    effectsHint: "İz, kıvılcım, kamera hareketi ve kutlamalar. Hareketi azalt açıksa kapalı başlar.",
+    effectsHint: "İz, kıvılcım, kamera hareketi ve kutlamalar. Telefonunun ayarlarında Hareketi Azalt açıksa kapalı başlar.",
     nameSection: "Kullanıcı adı",
     nameHint: "Sıralamada bu ad görünür.",
     nameLabel: "Kullanıcı adı",
