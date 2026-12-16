@@ -5,7 +5,7 @@ import type { PuzzleType } from "@/api/types";
 import { KnightMarker } from "@/features/map/knight-marker";
 import { STEP_SIZE, type StepState } from "@/features/map/map-rows";
 import { PathButton, type PathButtonColors } from "@/features/map/path-button";
-import type { SectionTheme } from "@/features/map/section-theme";
+import { type SectionTheme, stepTone } from "@/features/map/section-theme";
 import { stepIcon } from "@/features/map/step-icons";
 
 type StepNodeProps = {
@@ -18,8 +18,8 @@ type StepNodeProps = {
 
 /**
  * A step on the map below the painting. Where the player is, the knight on its pedestal; elsewhere a
- * coin in the section's colour whose tone says the state (theme.ts sectionPalettes): playable bright,
- * solved dark with a tick, locked faded. Playable and locked steps show their type's icon.
+ * coin whose colour says the state (section-theme.ts stepTone): solved in the section's bright colour
+ * with a white tick, playable bright with its type's icon, locked grey with a faint icon.
  */
 export function StepNode({ number, type, state, theme, onPress }: StepNodeProps) {
   const { t } = useTranslation();
@@ -29,12 +29,7 @@ export function StepNode({ number, type, state, theme, onPress }: StepNodeProps)
     return <KnightMarker onPress={onPress} accessibilityLabel={label} accessibilityState={{ selected: true }} />;
   }
 
-  const colors: PathButtonColors =
-    state === "completed"
-      ? theme.completed
-      : state === "locked"
-        ? theme.locked
-        : { top: theme.accent, base: theme.accentDark, icon: "#FFFFFF" };
+  const colors: PathButtonColors = stepTone(state, theme);
 
   return (
     <PathButton

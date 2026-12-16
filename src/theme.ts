@@ -81,6 +81,10 @@ export const darkMapColors = {
   chipEdge: "#EBCDB6",
   text: "#F3EEF9",
   textMuted: "#9EA3C0",
+  // Steps not reached yet, in every section: grey, so the coloured (solved and playable) ones stand out.
+  lockedStep: "#3A3D54",
+  lockedStepEdge: "#282A3E",
+  lockedStepIcon: "#62667F",
 } as const;
 
 /**
@@ -97,48 +101,36 @@ export const sectionPalettes = [
     accent: "#8670C8",
     accentDark: "#473D85",
     bandEdge: "#2B2360",
-    completed: { top: "#473D85", base: "#2B2360", icon: "#BCB0E1" },
-    locked: { top: "#282651", base: "#1E1C44", icon: "#473E73" },
   },
   {
     name: "teal",
     accent: "#2EB8A6",
     accentDark: "#17675E",
     bandEdge: "#0C423C",
-    completed: { top: "#17675E", base: "#0C423C", icon: "#8CD8CE" },
-    locked: { top: "#153641", base: "#102A34", icon: "#205F64" },
   },
   {
     name: "coral",
     accent: "#F07A5F",
     accentDark: "#9A3A28",
     bandEdge: "#662418",
-    completed: { top: "#9A3A28", base: "#662418", icon: "#F7B6A7" },
-    locked: { top: "#4A242C", base: "#391C24", icon: "#774344" },
   },
   {
     name: "azure",
     accent: "#4C93E6",
     accentDark: "#22528F",
     bandEdge: "#143561",
-    completed: { top: "#22528F", base: "#143561", icon: "#9DC4F1" },
-    locked: { top: "#1A2E55", base: "#142445", icon: "#2D4E81" },
   },
   {
     name: "rose",
     accent: "#E06AA3",
     accentDark: "#8C2E5E",
     bandEdge: "#5E1A3D",
-    completed: { top: "#8C2E5E", base: "#5E1A3D", icon: "#EEADCC" },
-    locked: { top: "#442041", base: "#351835", icon: "#703C63" },
   },
   {
     name: "lime",
     accent: "#78BE4E",
     accentDark: "#3D6D22",
     bandEdge: "#264714",
-    completed: { top: "#3D6D22", base: "#264714", icon: "#B5DB9E" },
-    locked: { top: "#243929", base: "#1C2C22", icon: "#41623C" },
   },
 ] as const;
 
