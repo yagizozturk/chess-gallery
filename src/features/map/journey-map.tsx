@@ -1,7 +1,7 @@
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type FlatList, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
@@ -25,7 +25,7 @@ import { Chunky } from "@/components/chunky";
 import { TAB_BAR_HEIGHT } from "@/components/tab-bar";
 import { useToast } from "@/components/toast";
 import { DECORATIONS_BUCKET, decorationsByBend } from "@/features/map/decorations";
-import { figureDecorations, figuresByBend } from "@/features/map/figures";
+import { figureBox, figureDecorations, figuresByBend, wallAroundFigure } from "@/features/map/figures";
 import { FinalPainting, finalPaintingSize } from "@/features/map/final-painting";
 import { GateArt } from "@/features/map/gate-art";
 import { glideDuration } from "@/features/map/glide";
@@ -312,10 +312,24 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
 
     return (
       <View style={{ height: row.height }}>
-        {/* Under the path: a figure's cleared wall must not hide a dot. */}
+        {/* Under the path: the wall wiped around a figure must not hide a dot. */}
         {places.map((place, bend) => {
           const decoration = place.slot === row.slot ? (decorations[bend] ?? figures[bend]) : null;
-          return decoration ? <SideDecoration key={bend} decoration={decoration} place={place} /> : null;
+          if (!decoration) return null;
+          if (!decoration.figure) return <SideDecoration key={bend} decoration={decoration} place={place} />;
+          const box = figureBox(place, width);
+          return (
+            <Fragment key={bend}>
+              {wallAroundFigure(box, row.offset, width).map((piece, i) => (
+                <View
+                  key={i}
+                  pointerEvents="none"
+                  style={[styles.wipe, { left: piece.left - 1, top: piece.top - 1, width: piece.width + 2, height: piece.height + 2 }]}
+                />
+              ))}
+              <SideDecoration decoration={decoration} place={box} />
+            </Fragment>
+          );
         })}
         {pathDots(row.slot, steps, width).map((dot, i) => (
           <View
@@ -424,6 +438,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: darkMapColors.background },
   list: { flex: 1, overflow: "hidden" },
   place: { position: "absolute" },
+  wipe: { position: "absolute", backgroundColor: darkMapColors.background },
   dot: { position: "absolute", width: PATH_DOT, height: PATH_DOT, borderRadius: PATH_DOT / 2 },
   returnHost: { position: "absolute", right: spacing.lg, bottom: spacing.lg },
   returnFace: { width: RETURN_SIZE, height: RETURN_SIZE, alignItems: "center", justifyContent: "center" },
