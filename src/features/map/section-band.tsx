@@ -12,7 +12,7 @@ import { CollectionBadge, isFullCollection } from "@/features/map/collection-bad
 import { fitPainting } from "@/features/map/layout";
 import type { SectionTheme } from "@/features/map/section-theme";
 import { TileMosaic } from "@/features/map/tile-mosaic";
-import { darkMapColors, playFonts, spacing, stepColors } from "@/theme";
+import { darkMapColors, guessChipColors, playFonts, spacing } from "@/theme";
 
 /** The band's full height, its margins included. */
 export const BAND_HEIGHT = 140;
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: CHIP_EDGE,
   },
   quietChip: { backgroundColor: darkMapColors.chip, borderBottomColor: darkMapColors.chipEdge },
-  guess: { backgroundColor: stepColors.completed.top, borderBottomColor: stepColors.completed.base },
+  guess: { backgroundColor: guessChipColors.face, borderBottomColor: guessChipColors.edge },
   chipText: { fontFamily: playFonts.bodyBold, fontSize: 14, lineHeight: 18 },
   guessText: { color: darkMapColors.buttonText },
   pressed: { transform: [{ scale: 0.97 }], opacity: 0.9 },
