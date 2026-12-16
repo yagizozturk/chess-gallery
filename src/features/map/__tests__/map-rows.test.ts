@@ -10,6 +10,7 @@ import {
   pathDots,
   rowIndexAt,
   DIVIDER_HEIGHT,
+  DOTS_BETWEEN,
   sectionAt,
   sidePlaces,
   STEP_HEIGHT,
@@ -164,7 +165,7 @@ describe("stepCenterX", () => {
 
   it("gives the top bend three steps when the steps do not pair up", () => {
     const x = Array.from({ length: 6 }, (_, i) => stepCenterX(i, 6, 400) - 200);
-    const lean = 88 * Math.sin(Math.PI / 3);
+    const lean = 88 * 2 * Math.sqrt((1 / 3) * (2 / 3));
     [0, -lean, -lean, 0, 88, 0].forEach((expected, i) => expect(x[i]).toBeCloseTo(expected));
   });
 
@@ -203,7 +204,7 @@ describe("pathDots", () => {
       expect(pathDots(steps - 1, steps, width)).toEqual([]);
       for (let slot = 0; slot < steps - 1; slot++) {
         const dots = pathDots(slot, steps, width);
-        expect(dots.length).toBeGreaterThanOrEqual(1);
+        expect(dots).toHaveLength(DOTS_BETWEEN);
         for (const dot of dots) {
           const y = slotTop(slot) + dot.y;
           for (const other of [slot, slot + 1]) {

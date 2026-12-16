@@ -113,9 +113,10 @@ export function stepDirection(row: MapRow, y: number, visibleHeight: number): "u
   return middle > y + visibleHeight ? "down" : null;
 }
 
-// The route: an S of tight bends, the first (from the top) to the left. Every section starts and ends in
-// the middle, and a bend takes two steps: out to the side and back to the middle. When the steps do not
-// pair up, the top bend takes three, its two steps leaning a little less.
+// The route: an S of round, full bends, the first (from the top) to the left. Every section starts and
+// ends in the middle, and a bend takes two steps: out to the side and back to the middle. A bend is half
+// an ellipse: the path leaves a middle step sideways and passes the side step going straight down, so it
+// bulges out. When the steps do not pair up, the top bend takes three, its two steps leaning a little less.
 
 /** How many steps each bend of the route takes, from the top. */
 function bendLengths(steps: number): number[] {
@@ -131,6 +132,12 @@ function bendDepth(width: number): number {
   return Math.min(110, width * 0.22);
 }
 
+/** How far out a bend is at u (0: where it starts, 1: where it ends), from 0 to 1 and back. */
+function halfEllipse(u: number): number {
+  const v = Math.min(1, Math.max(0, u));
+  return 2 * Math.sqrt(v * (1 - v));
+}
+
 /** Horizontal centre of the step in this slot; between two slots, of the path joining them. */
 export function stepCenterX(slot: number, steps: number, width: number): number {
   const lengths = bendLengths(steps);
@@ -139,7 +146,7 @@ export function stepCenterX(slot: number, steps: number, width: number): number 
     const length = lengths[bend]!;
     if (slot <= start + length || bend === lengths.length - 1) {
       const lean = bend % 2 === 0 ? -1 : 1;
-      return width / 2 + lean * bendDepth(width) * Math.sin((Math.PI * (slot - start)) / length);
+      return width / 2 + lean * bendDepth(width) * halfEllipse((slot - start) / length);
     }
     start += length;
   }
@@ -163,15 +170,16 @@ function slotCenterY(slot: number): number {
 
 /** Width of a dot of the path. */
 export const PATH_DOT = 11;
-/** Shortest distance between two dots; the dots of a stretch spread out evenly from there. */
-const DOT_SPACING = 18;
+/** Dots between two steps, spread out evenly. */
+export const DOTS_BETWEEN = 4;
 /** Room between a button's edge and the middle of the nearest dot. */
 const DOT_CLEARANCE = PATH_DOT / 2 + 5;
 /** Below a step its side and shadow show too. */
 const UNDER_STEP = 12;
 /** The face of a step's button sits higher than the row's middle, by half its side (depth in path-button.tsx). */
 const FACE_RISE = Math.round(STEP_SIZE * 0.12) / 2;
-const SAMPLES = 24;
+// Many: the path turns sharply where it leaves a middle step.
+const SAMPLES = 64;
 
 export type Dot = { x: number; y: number };
 
@@ -192,11 +200,10 @@ export function pathDots(slot: number, steps: number, width: number): Dot[] {
   const start = (slot === 0 ? FINAL_REACH : STEP_SIZE / 2 + UNDER_STEP) + DOT_CLEARANCE;
   const end = total - STEP_SIZE / 2 - FACE_RISE - DOT_CLEARANCE;
   if (end <= start) return [];
-  const count = Math.max(1, Math.floor((end - start) / DOT_SPACING) + 1);
-  const gap = count > 1 ? (end - start) / (count - 1) : 0;
+  const gap = (end - start) / (DOTS_BETWEEN - 1);
 
-  return Array.from({ length: count }, (_, k) => {
-    const at = count > 1 ? start + k * gap : (start + end) / 2;
+  return Array.from({ length: DOTS_BETWEEN }, (_, k) => {
+    const at = start + k * gap;
     let i = 1;
     while (i < along.length - 1 && along[i]! < at) i++;
     const share = (at - along[i - 1]!) / (along[i]! - along[i - 1]! || 1);
