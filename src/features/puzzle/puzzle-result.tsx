@@ -11,6 +11,7 @@ import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { Card, MODAL_EDGE } from "@/components/card";
 import { TileMosaic } from "@/features/map/tile-mosaic";
+import { coinsNote } from "@/features/puzzle/result-notes";
 import { PuzzleButton, Sparkle } from "@/features/puzzle/puzzle-ui";
 import { colors, darkMapColors, playFonts, radius, spacing } from "@/theme";
 
@@ -258,19 +259,8 @@ export function PuzzleResult({ visible, result, helped, section, onUrlExpired, o
 function Rewards({ result }: { result: SaveAttemptResult }) {
   const { t } = useTranslation();
   const { coins } = result;
-  const finalBonus = coins.final_bonus > 0;
-  const collectionBonus = coins.full_collection > 0 || coins.achievements > 0;
-  const coinsNote =
-    coins.total === 0
-      ? t("puzzle.result.noCoins")
-      : finalBonus && collectionBonus
-        ? t("puzzle.result.coinsBoth")
-        : finalBonus
-          ? t("puzzle.result.coinsFinal")
-          : collectionBonus
-            ? t("puzzle.result.coinsCollection")
-            : // Brushes come only with a puzzle's first solve, and a solved step cannot be played again: nothing to say.
-              null;
+  const note = coinsNote(result);
+  const coinsText = note ? t(`puzzle.result.${note}`) : null;
 
   const rated = result.rated && result.rating_delta !== null && result.rating_after !== null;
   const delta = rated ? Math.round(result.rating_delta ?? 0) : 0;
@@ -284,7 +274,7 @@ function Rewards({ result }: { result: SaveAttemptResult }) {
         delay={400}
         icon={<Image source={BRUSH} style={styles.rowImage} contentFit="contain" />}
         title={t("puzzle.result.coins")}
-        note={coinsNote}
+        note={coinsText}
         value={<CountUp to={coins.total} delay={400} format={formatCoins} />}
       />
       <View style={styles.divider} />
