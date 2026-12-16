@@ -17,7 +17,13 @@ type ScreenProps = {
 /** A screen on the map's dark wall. */
 export function Screen({ children, header, footer, scroll = false, edges = ["top", "bottom"] }: ScreenProps) {
   const body = scroll ? (
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    // iOS: the keyboard insets the scroll view and the focused field is scrolled above it (Settings' username).
+    <ScrollView
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+      keyboardDismissMode="interactive"
+    >
       {children}
     </ScrollView>
   ) : (
