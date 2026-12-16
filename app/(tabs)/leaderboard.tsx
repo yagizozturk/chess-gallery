@@ -12,7 +12,7 @@ import { useLeaderboard } from "@/api/leaderboard";
 import type { LeaderboardPeriod } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
-import { CARD_EDGE } from "@/components/card";
+import { Card } from "@/components/card";
 import { SegmentedSwitch } from "@/components/segmented-switch";
 import { countdown } from "@/features/leaderboard/countdown";
 import { LeaderboardRow } from "@/features/leaderboard/leaderboard-row";
@@ -85,13 +85,16 @@ export default function LeaderboardScreen() {
             <Podium entries={entries.slice(0, 3)} width={Math.min(width - 2 * PADDING, MAX_PODIUM)} />
             {entries.length === 0 ? <AppText style={styles.empty}>{t("leaderboard.empty")}</AppText> : null}
             {entries.length > 3 ? (
-              <View style={styles.list}>
-                {entries.slice(3).map((entry, index) => (
-                  <Fragment key={index}>
-                    {index > 0 ? <View style={styles.divider} /> : null}
-                    <LeaderboardRow entry={entry} />
-                  </Fragment>
-                ))}
+              // A Card: its dark edge is a layer under the face, not a bottom border that made a seam on the corners.
+              <View style={styles.listBox}>
+                <Card style={styles.list}>
+                  {entries.slice(3).map((entry, index) => (
+                    <Fragment key={index}>
+                      {index > 0 ? <View style={styles.divider} /> : null}
+                      <LeaderboardRow entry={entry} />
+                    </Fragment>
+                  ))}
+                </Card>
               </View>
             ) : null}
           </>
@@ -156,16 +159,8 @@ const styles = StyleSheet.create({
   endsIn: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   endsInText: { fontFamily: playFonts.bodyBold, fontSize: 18, color: colors.accent, fontVariant: ["tabular-nums"] },
   empty: { textAlign: "center", color: colors.textMuted, paddingHorizontal: spacing.lg },
-  list: {
-    alignSelf: "stretch",
-    paddingVertical: spacing.xs,
-    borderRadius: radius.xl + 4,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderBottomWidth: CARD_EDGE,
-    borderBottomColor: colors.cardEdge,
-    backgroundColor: colors.surface,
-  },
+  listBox: { alignSelf: "stretch" },
+  list: { gap: 0, paddingHorizontal: 0, paddingVertical: spacing.xs, borderRadius: radius.xl + 4 },
   divider: { height: 1.5, marginHorizontal: spacing.lg, backgroundColor: colors.border },
   center: { alignSelf: "stretch", alignItems: "center", gap: spacing.md, paddingVertical: spacing.xxxl },
   centerText: { textAlign: "center" },

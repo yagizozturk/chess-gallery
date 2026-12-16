@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/app-text";
+import { Card } from "@/components/card";
 import { PROMOTION_PIECES, type PromotionPiece } from "@/features/puzzle/board/board-rules";
 import { PieceArt } from "@/features/puzzle/board/piece-art";
 import { useBoardTheme } from "@/features/settings/board-theme-setting";
@@ -24,7 +25,8 @@ export function PromotionPicker({ color, onPick, onCancel }: PromotionPickerProp
     <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} accessibilityLabel={t("common.cancel")} />
-        <View style={styles.card}>
+        {/* A Card: its dark edge is a layer under the face, not a bottom border that made a seam on the corners. */}
+        <Card style={styles.card}>
           <AppText style={styles.title}>{t("puzzle.promotion.title")}</AppText>
           <View style={styles.pieces}>
             {PROMOTION_PIECES.map((piece) => (
@@ -40,7 +42,7 @@ export function PromotionPicker({ color, onPick, onCancel }: PromotionPickerProp
               </Pressable>
             ))}
           </View>
-        </View>
+        </Card>
       </View>
     </Modal>
   );
@@ -48,17 +50,7 @@ export function PromotionPicker({ color, onPick, onCancel }: PromotionPickerProp
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.backdrop },
-  card: {
-    alignItems: "center",
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.xl,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderBottomWidth: 5,
-    borderBottomColor: colors.cardEdge,
-    backgroundColor: colors.surface,
-  },
+  card: { alignItems: "center" },
   title: { fontFamily: playFonts.heading, fontSize: 24, lineHeight: 30, color: colors.text },
   pieces: { flexDirection: "row", gap: spacing.sm },
   piece: {

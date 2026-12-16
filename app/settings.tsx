@@ -8,7 +8,7 @@ import { Alert, Pressable, StyleSheet, Switch, View } from "react-native";
 
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
-import { Card, CARD_EDGE } from "@/components/card";
+import { Card } from "@/components/card";
 import { Screen } from "@/components/screen";
 import { ScreenHeader } from "@/components/screen-header";
 import { useAuth } from "@/features/auth/auth-provider";
@@ -134,18 +134,21 @@ export default function SettingsScreen() {
         />
       </Card>
 
-      <Pressable
-        style={({ pressed }) => [styles.linkRow, pressed && styles.pressed]}
-        onPress={() => router.push("/licenses")}
-        accessibilityRole="button"
-        accessibilityLabel={t("licenses.title")}
-      >
-        <View style={styles.icon}>
-          <SymbolView name={{ ios: "doc.text.fill", android: "description" }} size={30} tintColor={colors.accent} />
-        </View>
-        <AppText style={[styles.rowTitle, styles.linkText]}>{t("licenses.title")}</AppText>
-        <SymbolView name={{ ios: "chevron.right", android: "chevron_right" }} size={18} weight="semibold" tintColor={colors.accent} />
-      </Pressable>
+      {/* A Card, so the dark edge is a layer under the face: a bottom border in another colour made a seam on the corners. */}
+      <Card style={styles.linkCard}>
+        <Pressable
+          style={({ pressed }) => [styles.linkRow, pressed && styles.pressed]}
+          onPress={() => router.push("/licenses")}
+          accessibilityRole="button"
+          accessibilityLabel={t("licenses.title")}
+        >
+          <View style={styles.icon}>
+            <SymbolView name={{ ios: "doc.text.fill", android: "description" }} size={30} tintColor={colors.accent} />
+          </View>
+          <AppText style={[styles.rowTitle, styles.linkText]}>{t("licenses.title")}</AppText>
+          <SymbolView name={{ ios: "chevron.right", android: "chevron_right" }} size={18} weight="semibold" tintColor={colors.accent} />
+        </Pressable>
+      </Card>
     </Screen>
   );
 }
@@ -284,18 +287,14 @@ const styles = StyleSheet.create({
   swatchPressed: { opacity: 0.7 },
   swatchBoard: { flex: 1, flexDirection: "row", flexWrap: "wrap", borderRadius: radius.sm, borderWidth: 3, overflow: "hidden" },
   swatchSquare: { width: "50%", height: "50%" },
+  // The row fills the card's face, so a press lights all of it.
+  linkCard: { padding: 0, overflow: "hidden" },
   linkRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xl,
-    borderRadius: radius.xl,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderBottomWidth: CARD_EDGE,
-    borderBottomColor: colors.cardEdge,
-    backgroundColor: colors.surface,
   },
   linkText: { flex: 1 },
   pressed: { backgroundColor: colors.surfacePressed },
