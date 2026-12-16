@@ -8,6 +8,7 @@ import Svg, { Line } from "react-native-svg";
 
 import type { JourneySection, SaveAttemptResult } from "@/api/types";
 import { AppText } from "@/components/app-text";
+import { Button } from "@/components/button";
 import { Card, MODAL_EDGE } from "@/components/card";
 import { TileMosaic } from "@/features/map/tile-mosaic";
 import { PuzzleButton, Sparkle } from "@/features/puzzle/puzzle-ui";
@@ -189,10 +190,12 @@ type PuzzleResultProps = {
   /** A tile image failed to load (most likely an expired signed URL): ask for fresh URLs. */
   onUrlExpired: () => void;
   onContinue: () => void;
+  /** The same puzzle again, from the start (unrated, no brushes: the server counts only the first solve). */
+  onPlayAgain: () => void;
 };
 
 /** The popup after a solve, over the board. Only Continue (or Android back) closes it. */
-export function PuzzleResult({ visible, result, helped, section, onUrlExpired, onContinue }: PuzzleResultProps) {
+export function PuzzleResult({ visible, result, helped, section, onUrlExpired, onContinue, onPlayAgain }: PuzzleResultProps) {
   const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
   const cardWidth = Math.min(width - 2 * spacing.lg, MAX_CARD);
@@ -236,6 +239,12 @@ export function PuzzleResult({ visible, result, helped, section, onUrlExpired, o
               <Rewards result={result} />
               <Animated.View entering={FadeInUp.delay(700).duration(300)} style={styles.button}>
                 <PuzzleButton title={t("puzzle.result.continue")} onPress={onContinue} />
+                <Button
+                  variant="secondary"
+                  title={t("puzzle.result.playAgain")}
+                  icon={<SymbolView name={{ ios: "arrow.counterclockwise", android: "replay" }} size={20} weight="bold" tintColor={colors.text} />}
+                  onPress={onPlayAgain}
+                />
               </Animated.View>
             </Card>
           </Animated.View>
@@ -333,5 +342,5 @@ const styles = StyleSheet.create({
   rowNote: { fontFamily: playFonts.bodyBold, fontSize: 15, lineHeight: 20, color: colors.accent },
   rowValue: { fontFamily: playFonts.heading, fontSize: 28, lineHeight: 34, color: colors.text, fontVariant: ["tabular-nums"] },
   divider: { height: 2, borderRadius: 1, backgroundColor: colors.violetEdge, opacity: 0.6 },
-  button: { alignSelf: "stretch", marginTop: spacing.xs },
+  button: { alignSelf: "stretch", marginTop: spacing.xs, gap: spacing.md },
 });

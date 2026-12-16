@@ -281,6 +281,7 @@ export const tr: Translation = {
       ratingNow: "Şimdi {{rating}}.",
       ratingUnrated: "Sadece ilk denemende değişir.",
       continue: "Devam",
+      playAgain: "Tekrar oyna",
     },
     effects: {
       material: "MATERYAL +{{value}}",

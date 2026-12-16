@@ -281,6 +281,7 @@ export const en = {
       ratingNow: "Now {{rating}}.",
       ratingUnrated: "Only changes on your first try.",
       continue: "Continue",
+      playAgain: "Play again",
     },
     // Texts of the board effects (specs/019-board-effects).
     effects: {

@@ -86,12 +86,28 @@ export default function PuzzleScreen() {
     return () => subscription.remove();
   });
 
-  const onContinue = () => {
+  /**
+   * What the map does when the player is back (the next step into view, a regained guess, the final
+   * painting). Only a solve that opened something sets it: a replay's result must not wipe out the
+   * first solve's, kept from before Play again.
+   */
+  const keepReveal = () => {
     const result = player.result;
-    if (result && sectionId) {
+    if (result && sectionId && (result.revealed_tile_index !== null || result.guess_unlocked)) {
       setPendingReveal({ sectionId, tileIndex: result.revealed_tile_index, guessUnlocked: result.guess_unlocked });
     }
+  };
+
+  const onContinue = () => {
+    keepReveal();
     router.back();
+  };
+
+  /** The same step again: a fresh screen, and the server hands out the puzzle this step was solved with. */
+  const onPlayAgain = () => {
+    keepReveal();
+    // `visit` makes it a new screen, so the player starts over with nothing left of this one.
+    router.replace({ pathname: "/puzzle/[chapterId]", params: { chapterId, ...(sectionId ? { sectionId } : {}), visit: String(Date.now()) } });
   };
 
   const engine = player.engine;
@@ -255,6 +271,7 @@ export default function PuzzleScreen() {
         section={journey?.sections.find((s) => s.section_id === sectionId) ?? null}
         onUrlExpired={() => void queryClient.invalidateQueries({ queryKey: queryKeys.journeyAll })}
         onContinue={onContinue}
+        onPlayAgain={onPlayAgain}
       />
     </View>
   );
