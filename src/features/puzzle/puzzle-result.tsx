@@ -156,7 +156,7 @@ function PaintingSoFar({ section, tileIndex, maxWidth, maxHeight, onUrlExpired }
   );
 }
 
-type RowProps = { icon: ReactNode; title: string; note: string; value: ReactNode; delay: number };
+type RowProps = { icon: ReactNode; title: string; /** Left out when there is nothing to add. */ note: string | null; value: ReactNode; delay: number };
 
 function Row({ icon, title, note, value, delay }: RowProps) {
   return (
@@ -166,9 +166,11 @@ function Row({ icon, title, note, value, delay }: RowProps) {
         <AppText style={styles.rowTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>
           {title}
         </AppText>
-        <AppText style={styles.rowNote} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-          {note}
-        </AppText>
+        {note ? (
+          <AppText style={styles.rowNote} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+            {note}
+          </AppText>
+        ) : null}
       </View>
       <AppText style={styles.rowValue} maxFontSizeMultiplier={MAX_FONT_SCALE}>
         {value}
@@ -258,7 +260,8 @@ function Rewards({ result }: { result: SaveAttemptResult }) {
           ? t("puzzle.result.coinsFinal")
           : collectionBonus
             ? t("puzzle.result.coinsCollection")
-            : t("puzzle.result.coinsEarned");
+            : // Brushes come only with a puzzle's first solve, and a solved step cannot be played again: nothing to say.
+              null;
 
   const rated = result.rated && result.rating_delta !== null && result.rating_after !== null;
   const delta = rated ? Math.round(result.rating_delta ?? 0) : 0;

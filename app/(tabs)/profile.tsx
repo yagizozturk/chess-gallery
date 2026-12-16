@@ -93,7 +93,7 @@ export default function ProfileScreen() {
 
       {player ? (
         <View style={styles.stats}>
-          <Stat icon={STREAK_ICON} value={player.clean_streak} label={t("profile.streak")} />
+          <Stat icon={STREAK_ICON} value={player.day_streak} label={t("profile.dayStreak")} />
           <Stat icon={COIN_ICON} value={player.coins} label={t("profile.coins")} />
         </View>
       ) : null}

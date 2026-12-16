@@ -26,7 +26,7 @@ type GuessModalProps = {
   onDismissed?: () => void;
 };
 
-/** Free-text guess of the painting (guess_painting), with the outcome animated in place. */
+/** Free-text guess of the painting (guess_painting), with the outcome animated in place. Guesses are not limited: after a wrong one the player tries again. */
 export function GuessModal({ sectionId, visible, onClose, onDismissed }: GuessModalProps) {
   const { t } = useTranslation();
   const guess = useGuessPainting();
@@ -113,7 +113,6 @@ export function GuessModal({ sectionId, visible, onClose, onDismissed }: GuessMo
                   maxLength={200}
                   returnKeyType="send"
                   onSubmitEditing={submit}
-                  editable={!result}
                   style={styles.input}
                   accessibilityLabel={t("guess.placeholder")}
                 />
@@ -123,7 +122,7 @@ export function GuessModal({ sectionId, visible, onClose, onDismissed }: GuessMo
                       {t("guess.wrongTitle")}
                     </AppText>
                     <AppText variant="caption" style={styles.centerText}>
-                      {t("guess.wrongBody", { count: result.tiles_until_next_guess })}
+                      {t("guess.wrongBody")}
                     </AppText>
                   </View>
                 ) : null}
@@ -132,11 +131,7 @@ export function GuessModal({ sectionId, visible, onClose, onDismissed }: GuessMo
                     {t("guess.error", { message: guess.error.message })}
                   </AppText>
                 ) : null}
-                {result ? (
-                  <Button title={t("common.close")} variant="secondary" onPress={() => onClose(result)} />
-                ) : (
-                  <Button title={t("guess.submit")} loading={guess.isPending} disabled={!text.trim()} onPress={submit} />
-                )}
+                <Button title={t("guess.submit")} loading={guess.isPending} disabled={!text.trim()} onPress={submit} />
               </View>
             )}
           </Card>

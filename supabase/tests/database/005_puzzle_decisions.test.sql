@@ -46,21 +46,22 @@ $$;
 create function pg_temp.num(p_key text) returns float8 language sql as $$ select (v #>> '{}')::float8 from t where k = p_key $$;
 
 -- =============================================================================
--- 1. Rating score: clean 1, with help 0.5, failed / abandoned 0
+-- 1. Rating score: clean 1; with help, failed or abandoned 0 (20261216120000)
 -- =============================================================================
 set local role authenticated;
 select pg_temp.as_user('88888888-8888-4888-8888-888888888888');
 select public.complete_onboarding('medium');
 
--- Solved with a hint: 0.5
+-- Solved with a hint: 0
 select pg_temp.start('a1', 'ch1_1');
 reset role;
-select pg_temp.expect('e1', '88888888-8888-4888-8888-888888888888', 'a1', 0.5);
+select pg_temp.expect('e1', '88888888-8888-4888-8888-888888888888', 'a1', 0);
 set local role authenticated;
 insert into t select 'r1', public.save_puzzle_attempt(pg_temp.id('a1'), 'completed', 0, pg_temp.moves('a1'), 0, 1, pg_temp.moves('a1'));
-select ok(abs(pg_temp.val('r1', 'rating_after')::float8 - pg_temp.num('e1')) < 1e-6, 'solve with a hint: score 0.5');
+select ok(abs(pg_temp.val('r1', 'rating_after')::float8 - pg_temp.num('e1')) < 1e-6, 'solve with a hint: score 0');
 select is(pg_temp.val('r1', 'clean')::boolean, false, 'solve with a hint is not clean');
 select is(pg_temp.val('r1', 'rated')::boolean, true, 'first try is rated');
+select ok(pg_temp.val('r1', 'rating_delta')::float8 < 0, 'a solve with a hint does not raise the rating');
 
 -- Clean: 1
 select pg_temp.start('a2', 'ch1_2');
@@ -74,13 +75,13 @@ select is(pg_temp.val('r2', 'clean')::boolean, true, 'clean solve is clean');
 -- Coin base in the breakdown
 select is((select (v -> 'coins' -> 'breakdown' ->> 'base')::int from t where k = 'r2'), 10, 'breakdown carries the coin base');
 
--- Solved after a wrong move: 0.5
+-- Solved after a wrong move: 0
 select pg_temp.start('a3', 'ch1_3');
 reset role;
-select pg_temp.expect('e3', '88888888-8888-4888-8888-888888888888', 'a3', 0.5);
+select pg_temp.expect('e3', '88888888-8888-4888-8888-888888888888', 'a3', 0);
 set local role authenticated;
 insert into t select 'r3', public.save_puzzle_attempt(pg_temp.id('a3'), 'completed', 0, pg_temp.moves('a3'), 1, 0, pg_temp.moves('a3') - 1);
-select ok(abs(pg_temp.val('r3', 'rating_after')::float8 - pg_temp.num('e3')) < 1e-6, 'solve after a wrong move: score 0.5');
+select ok(abs(pg_temp.val('r3', 'rating_after')::float8 - pg_temp.num('e3')) < 1e-6, 'solve after a wrong move: score 0');
 select is(pg_temp.val('r3', 'clean')::boolean, false, 'solve after a wrong move is not clean');
 select is((select (v -> 'streak' ->> 'current')::int from t where k = 'r3'), 0, 'a solve with help still breaks the clean streak');
 
@@ -92,11 +93,11 @@ select throws_ok(
   format($$ select public.save_puzzle_attempt(%L, 'completed', 0, %s, 0, 3, %s) $$, pg_temp.id('a4'), pg_temp.moves('a4'), pg_temp.moves('a4')),
   '22023', 'invalid_attempt_counters', 'three hints are refused');
 reset role;
-select pg_temp.expect('e4', '88888888-8888-4888-8888-888888888888', 'a4', 0.5);
+select pg_temp.expect('e4', '88888888-8888-4888-8888-888888888888', 'a4', 0);
 set local role authenticated;
 insert into t select 'r4', public.save_puzzle_attempt(pg_temp.id('a4'), 'completed', 0, pg_temp.moves('a4'), 0, 2, pg_temp.moves('a4'));
 select is(pg_temp.val('r4', 'chapter_completed')::boolean, true, 'two hints are allowed');
-select ok(abs(pg_temp.val('r4', 'rating_after')::float8 - pg_temp.num('e4')) < 1e-6, 'two hints: score 0.5');
+select ok(abs(pg_temp.val('r4', 'rating_after')::float8 - pg_temp.num('e4')) < 1e-6, 'two hints: score 0');
 
 -- Failed: 0
 select pg_temp.start('a5', 'ch1_5');

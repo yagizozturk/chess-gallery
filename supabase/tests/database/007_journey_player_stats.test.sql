@@ -30,7 +30,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub": "77777777-7777-4777-8777-777777777777", "role": "authenticated"}';
 select public.complete_onboarding('easy');
 
-select is(pg_temp.player(), '{"coins": 0, "clean_streak": 0}'::jsonb, 'a fresh player has no coins and no streak');
+select is(pg_temp.player(), '{"coins": 0, "clean_streak": 0, "day_streak": 0}'::jsonb, 'a fresh player has no coins and no streaks');
 
 select pg_temp.play(pg_temp.first_chapter(1), 0);
 select ok((pg_temp.player() ->> 'coins')::bigint > 0, 'a solve brings coins');
@@ -43,6 +43,39 @@ select is((pg_temp.player() ->> 'clean_streak')::int, 2, 'a second clean solve e
 select pg_temp.play(pg_temp.first_chapter(3), 1);
 select is((pg_temp.player() ->> 'clean_streak')::int, 0, 'a wrong move ends it');
 select is((pg_temp.player() ->> 'coins')::bigint, pg_temp.ledger(), 'still the ledger balance');
+select is((pg_temp.player() ->> 'day_streak')::int, 1, 'solves today: a one-day streak, a wrong move does not end it');
+
+-- Day streak (20261216120000): days in a row with a solve, Europe/Istanbul, up to today or yesterday.
+create function pg_temp.solved_days_ago(p_order int, p_days int) returns void language sql as $$
+  update public.puzzle_attempts set finished_at = now() - make_interval(days => p_days)
+  where user_id = '77777777-7777-4777-8777-777777777777' and status = 'completed'
+    and chapter_id = pg_temp.first_chapter(p_order)
+$$;
+reset role;
+select pg_temp.solved_days_ago(1, 2);
+select pg_temp.solved_days_ago(2, 1);
+select pg_temp.solved_days_ago(3, 0);
+set local role authenticated;
+select is((pg_temp.player() ->> 'day_streak')::int, 3, 'today, yesterday and the day before: 3');
+
+reset role;
+select pg_temp.solved_days_ago(2, 5);
+set local role authenticated;
+select is((pg_temp.player() ->> 'day_streak')::int, 1, 'a missed day ends the streak');
+
+reset role;
+select pg_temp.solved_days_ago(1, 3);
+select pg_temp.solved_days_ago(2, 2);
+select pg_temp.solved_days_ago(3, 1);
+set local role authenticated;
+select is((pg_temp.player() ->> 'day_streak')::int, 3, 'no solve yet today: the streak up to yesterday still counts');
+
+reset role;
+select pg_temp.solved_days_ago(1, 4);
+select pg_temp.solved_days_ago(2, 3);
+select pg_temp.solved_days_ago(3, 2);
+set local role authenticated;
+select is((pg_temp.player() ->> 'day_streak')::int, 0, 'no solve yesterday or today: no streak');
 
 select * from finish();
 rollback;

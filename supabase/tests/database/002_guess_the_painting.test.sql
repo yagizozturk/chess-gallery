@@ -156,27 +156,26 @@ select is(private.section_image_paths('33333333-3333-4333-8333-333333333333', '0
   'only the open tile may be signed, not the full image');
 set local role authenticated;
 
--- The artist's name is a wrong guess and uses up the guess
+-- The artist's name is a wrong guess; guesses are not limited (20261216120000)
 insert into t select 'g1', public.guess_painting('00000000-0000-4000-8000-000000000101', 'Johannes Vermeer');
 select is((select (v ->> 'is_correct')::boolean from t where k = 'g1'), false, 'artist name rejected');
-select is((select (v ->> 'guesses_left')::int from t where k = 'g1'), 0, 'wrong guess uses the guess');
-select is((select (v ->> 'tiles_until_next_guess')::int from t where k = 'g1'), 3, 'next guess after 3 more tiles');
+select is((select (v ->> 'guesses_left')::int from t where k = 'g1'), 1, 'a wrong guess costs nothing');
+select is((select (v ->> 'tiles_until_next_guess')::int from t where k = 'g1'), 0, 'no wait for the next guess');
 select is((select v -> 'painting' from t where k = 'g1'), 'null'::jsonb, 'wrong guess reveals nothing');
-select throws_ok($$ select public.guess_painting('00000000-0000-4000-8000-000000000101', 'Girl with a Pearl Earring') $$,
-  '55000', 'no_guesses_left', 'no guess until the cooldown passes');
-select is((select count(*)::int from public.guess_attempts), 1, 'wrong guess recorded');
+insert into t select 'g1b', public.guess_painting('00000000-0000-4000-8000-000000000101', 'Mona Lisa');
+select is((select (v ->> 'is_correct')::boolean from t where k = 'g1b'), false, 'a second guess right away is allowed');
+select is((select count(*)::int from public.guess_attempts), 2, 'wrong guesses recorded');
+select is((select (pg_temp.section(1) ->> 'can_guess')::boolean), true, 'can still guess after wrong guesses');
 
--- Three more tiles bring the guess back
+-- More tiles: the guess was never gone, so no new one is announced
 insert into t select 'r2', pg_temp.solve(pg_temp.ch('ch1_2'));
 insert into t select 'r3', pg_temp.solve(pg_temp.ch('ch1_3'));
-select is((select (pg_temp.section(1) ->> 'tiles_until_next_guess')::int), 1, 'one tile to go');
 insert into t select 'r4', pg_temp.solve(pg_temp.ch('ch1_4'));
-select is((select (v ->> 'guess_unlocked')::boolean from t where k = 'r2'), false, 'tile 2: no guess yet');
-select is((select (v ->> 'guess_unlocked')::boolean from t where k = 'r3'), false, 'tile 3: no guess yet');
-select is((select (v ->> 'guess_unlocked')::boolean from t where k = 'r4'), true, 'tile 4: guess unlocked');
+select is((select (v ->> 'guess_unlocked')::boolean from t where k = 'r2'), false, 'tile 2: no announcement');
+select is((select (v ->> 'guess_unlocked')::boolean from t where k = 'r4'), false, 'tile 4: no announcement');
 insert into t select 'st4', pg_temp.section(1);
-select is((select (v ->> 'guesses_left')::int from t where k = 'st4'), 1, 'guess is back');
-select is((select (v ->> 'can_guess')::boolean from t where k = 'st4'), true, 'can guess again');
+select is((select (v ->> 'guesses_left')::int from t where k = 'st4'), 1, 'the guess is there');
+select is((select (v ->> 'can_guess')::boolean from t where k = 'st4'), true, 'can guess');
 
 -- Correct guess, with typos, 5 of 9 tiles closed
 insert into t select 'g2', public.guess_painting('00000000-0000-4000-8000-000000000101', 'girl with a perl earing');

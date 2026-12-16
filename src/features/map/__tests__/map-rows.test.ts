@@ -42,8 +42,6 @@ function section(id: string, total: number, done: number, overrides: Partial<Jou
     })),
     next_chapter_id: locked || done === total ? null : `${id}${done + 1}`,
     can_guess: false,
-    guesses_left: 1,
-    tiles_until_next_guess: 0,
     painting: { id: `p-${id}`, width: 100, height: 100 },
     decorations: [],
     gate: null,
@@ -52,7 +50,7 @@ function section(id: string, total: number, done: number, overrides: Partial<Jou
 }
 
 function journey(sections: JourneySection[], focus: string): Journey {
-  return { sections, focus_section_id: focus, urls_expire_at: "", player: { coins: 0, clean_streak: 0 } };
+  return { sections, focus_section_id: focus, urls_expire_at: "", player: { coins: 0, clean_streak: 0, day_streak: 0 } };
 }
 
 const twoSections = [section("a", 4, 2), section("b", 9, 0, { status: "locked" })];

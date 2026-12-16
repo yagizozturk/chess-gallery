@@ -87,10 +87,8 @@ export type JourneySection = {
   chapters: SectionChapter[];
   /** The step the player can play here; null when the section is locked or every step is done. */
   next_chapter_id: string | null;
+  /** Guesses are not limited: from the first open tile until the painting is guessed or every tile is open. */
   can_guess: boolean;
-  guesses_left: number;
-  /** null once revealed. */
-  tiles_until_next_guess: number | null;
   painting: Pick<PaintingInfo, "id" | "width" | "height" | "title" | "artist" | "year" | "museum" | "full_image_url">;
   /** By bend; a bend without a row stays empty. */
   decorations: SectionDecoration[];
@@ -102,8 +100,11 @@ export type Journey = {
   sections: JourneySection[];
   focus_section_id: string | null;
   urls_expire_at: string;
-  /** For the map's stat bar: coin balance (the ledger's sum) and the current clean-solve streak. */
-  player: { coins: number; clean_streak: number };
+  /**
+   * Coin balance (the ledger's sum); the current clean-solve streak (puzzles in a row with no wrong
+   * move and no hint, on the stat bars); day_streak: days in a row with a solve, Europe/Istanbul (profile).
+   */
+  player: { coins: number; clean_streak: number; day_streak: number };
 };
 
 export type GuessResult = {
@@ -111,15 +112,13 @@ export type GuessResult = {
   coins: number;
   guess_bonus: number;
   achievements: string[];
-  guesses_left: number;
-  tiles_until_next_guess: number;
   painting: PaintingInfo | null;
   next_chapter_id: string | null;
 };
 
 export type SaveAttemptResult = {
   attempt_id: string;
-  /** Completed with no wrong move and no hint (rating score 1; a solve with help scores 0.5). */
+  /** Completed with no wrong move and no hint (rating score 1; a solve with help scores 0, like a fail). */
   clean: boolean;
   rated: boolean;
   duration_ms: number;

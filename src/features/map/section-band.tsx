@@ -111,7 +111,7 @@ export function SectionBand(props: SectionBandProps) {
   );
 }
 
-/** Under the name: the guess (or the wait for it), the artist once revealed, or the lock. */
+/** Under the name: the guess (once a tile is open), the artist once revealed, or the lock. */
 function BandStatus({ section, theme, revealed, onGuess }: { section: JourneySection; theme: SectionTheme; revealed: boolean; onGuess: () => void }) {
   const { t } = useTranslation();
 
@@ -147,11 +147,7 @@ function BandStatus({ section, theme, revealed, onGuess }: { section: JourneySec
     );
   }
   return (
-    <Chip theme={theme}>
-      {section.tiles_open === 0
-        ? t("section.guessNeedsTile")
-        : t("section.guessIn", { count: section.tiles_until_next_guess ?? 0 })}
-    </Chip>
+    <Chip theme={theme}>{t("section.guessNeedsTile")}</Chip>
   );
 }
 

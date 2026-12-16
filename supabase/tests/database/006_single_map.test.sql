@@ -69,19 +69,16 @@ select is((select v ->> 'can_guess' from t where k = 'b1'), 'true', 'a tile is o
 select is((select (v ->> 'tiles_until_next_guess')::int from t where k = 'b1'), 0, 'no wait for the guess');
 select is((select (v ->> 'tiles_open')::int from t where k = 'b1'), 1, 'one tile open');
 
--- Wrong guess: the wait counts down with the tiles
+-- Wrong guess: guesses are not limited (20261216120000)
 select public.guess_painting('00000000-0000-4000-8000-000000000101', 'The Night Watch');
 insert into t select 'c1', pg_temp.sec(1);
-select is((select v ->> 'can_guess' from t where k = 'c1'), 'false', 'no guess left after a wrong one');
-select is((select (v ->> 'guesses_left')::int from t where k = 'c1'), 0, 'guesses_left is 0');
-select cmp_ok((select (v ->> 'tiles_until_next_guess')::int from t where k = 'c1'), '>', 0, 'the next guess is some tiles away');
+select is((select v ->> 'can_guess' from t where k = 'c1'), 'true', 'the player can guess again right after a wrong one');
+select is((select (v ->> 'guesses_left')::int from t where k = 'c1'), 1, 'guesses_left stays 1');
+select is((select (v ->> 'tiles_until_next_guess')::int from t where k = 'c1'), 0, 'no wait after a wrong guess');
 select is((select v ->> 'revealed' from t where k = 'c1'), 'false', 'a wrong guess reveals nothing');
 select pg_temp.solve(pg_temp.ch('ch1_2'));
-select is((pg_temp.sec(1) ->> 'tiles_until_next_guess')::int,
-          (select (v ->> 'tiles_until_next_guess')::int - 1 from t where k = 'c1'), 'one more tile: one less to wait');
 select pg_temp.solve(pg_temp.ch('ch1_3'));
 select pg_temp.solve(pg_temp.ch('ch1_4'));
-select is(pg_temp.sec(1) ->> 'can_guess', 'true', 'after the wait: the player can guess again');
 
 -- Correct guess: section 2 opens while section 1 can still be played
 select public.guess_painting('00000000-0000-4000-8000-000000000101', 'Girl with a Pearl Earring');

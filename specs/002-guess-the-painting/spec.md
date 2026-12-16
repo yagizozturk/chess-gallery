@@ -13,9 +13,9 @@ Oyuncu birkaç kare açtıktan sonra tablonun adını yazar. Doğruysa kapalı k
 
 **Acceptance Scenarios**:
 1. **Given** section'da hiç açık kare yok, **When** tahmin eder, **Then** `no_tiles_open`.
-2. **Given** 1+ açık kare ve 1 hak, **When** yanlış tahmin eder, **Then** hak 0 olur, `tiles_until_next_guess = 3`.
-3. **Given** hak 0, **When** tahmin eder, **Then** `no_guesses_left`.
-4. **Given** yanlış tahminden sonra 3 kare daha açıldı, **Then** `save_puzzle_attempt` `guess_unlocked: true` döner, hak 1 olur.
+2. **Given** 1+ açık kare, **When** yanlış tahmin eder, **Then** hemen tekrar tahmin edebilir. Tahmin sınırsızdır (2026-12-16, migration 20261216120000; eskiden tek hak ve 3 karelik bekleme vardı).
+3. (Kaldırıldı: `no_guesses_left` artık atılmaz.)
+4. **Given** ilk kare açıldı, **Then** `save_puzzle_attempt` `guess_unlocked: true` döner (bir kere).
 5. **When** yazım hatalı ama doğru ad yazar ("girl with a perl earing", "inci kupeli kiz"), **Then** doğru sayılır.
 6. **When** sadece sanatçı adını yazar ("Johannes Vermeer"), **Then** yanlış.
 7. **When** doğru tahmin eder, **Then** coin = `guess_bonus_per_tile × kapalı kare` (`guess_bonus` reason), `painting_guessed`; kapalı kareler ≥ %75 ise ayrıca `sharp_eye`.
