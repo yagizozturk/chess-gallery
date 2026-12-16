@@ -13,6 +13,7 @@ import { AppText } from "@/components/app-text";
 import { TAB_BAR_HEIGHT } from "@/components/tab-bar";
 import { useToast } from "@/components/toast";
 import { DECORATIONS_BUCKET, decorationsByBend } from "@/features/map/decorations";
+import { figuresByBend } from "@/features/map/figures";
 import { FinalPainting, finalPaintingSize } from "@/features/map/final-painting";
 import { GateArt } from "@/features/map/gate-art";
 import { GuessModal } from "@/features/map/guess-modal";
@@ -216,6 +217,8 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
     const x = stepCenterX(row.slot, steps, width);
     const places = sidePlaces(steps, width);
     const decorations = decorationsByBend(section.decorations, places.length, decorationUrl);
+    // The figures take a hollow or two the decorations leave empty.
+    const figures = figuresByBend(section.section_id, steps, places, decorations);
     // The path below this step is walked once the step under it is solved.
     const walked = section.chapters[row.stepIndex - 1]?.completed ?? false;
     const press = () => onStepPress(section, row, state);
@@ -275,7 +278,7 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
           />
         ))}
         {places.map((place, bend) => {
-          const decoration = place.slot === row.slot ? decorations[bend] : null;
+          const decoration = place.slot === row.slot ? (decorations[bend] ?? figures[bend]) : null;
           return decoration ? <SideDecoration key={bend} decoration={decoration} place={place} /> : null;
         })}
         {node}
