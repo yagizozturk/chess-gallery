@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Alert, BackHandler, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,6 +12,7 @@ import { queryKeys } from "@/api/keys";
 import { AppText } from "@/components/app-text";
 import { BackButton } from "@/components/back-button";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
+import { DayStreakScreen } from "@/features/puzzle/day-streak";
 import { BoardOverEffects, BoardUnderEffects } from "@/features/puzzle/board/effects/board-layers";
 import { BoardStage } from "@/features/puzzle/board/effects/board-stage";
 import { useEffectHaptics } from "@/features/puzzle/board/effects/use-effect-haptics";
@@ -72,9 +73,31 @@ export default function PuzzleScreen() {
     ]);
   };
 
-  /** The close button and Android back: Continue on the result, skip a celebration, otherwise ask first. */
+  /**
+   * The day's first solve shows the day streak once, after the result (specs/024-day-streak-screen):
+   * Continue or Play again on the result open it, and its Continue does what was pressed.
+   */
+  const [streakThen, setStreakThen] = useState<"continue" | "again" | null>(null);
+  const [streakSeen, setStreakSeen] = useState(false);
+  const dayStreak = player.result?.day_streak ?? null;
+  const afterResult = (then: "continue" | "again") => {
+    if (dayStreak?.first_today && !streakSeen) {
+      setStreakSeen(true);
+      setStreakThen(then);
+    } else if (then === "continue") onContinue();
+    else onPlayAgain();
+  };
+  const onStreakContinue = () => {
+    const then = streakThen;
+    setStreakThen(null);
+    if (then === "again") onPlayAgain();
+    else onContinue();
+  };
+
+  /** The close button and Android back: Continue on the result (and the day streak), skip a celebration, otherwise ask first. */
   const onBack = () => {
-    if (player.status === "result") onContinue();
+    if (streakThen) onStreakContinue();
+    else if (player.status === "result") afterResult("continue");
     else if (player.status === "celebrating") player.skipCelebration();
     else confirmAbandon();
   };
@@ -273,9 +296,10 @@ export default function PuzzleScreen() {
         puzzleRating={assignment?.puzzle_rating ?? null}
         section={journey?.sections.find((s) => s.section_id === sectionId) ?? null}
         onUrlExpired={() => void queryClient.invalidateQueries({ queryKey: queryKeys.journeyAll })}
-        onContinue={onContinue}
-        onPlayAgain={onPlayAgain}
+        onContinue={() => afterResult("continue")}
+        onPlayAgain={() => afterResult("again")}
       />
+      <DayStreakScreen visible={streakThen !== null} streak={dayStreak} onContinue={onStreakContinue} />
     </View>
   );
 }

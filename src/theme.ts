@@ -254,6 +254,29 @@ export const puzzleColors = {
   bubbleCombo: "#F2861C", // "COMBO x3"
 } as const;
 
+/** The day streak screen (specs/024-day-streak-screen), after its mockup: fire on the dark wall. */
+export const dayStreakColors = {
+  eyebrow: "#C9A7FF", // "DAILY STREAK" and the weekday names
+  line: "#8C6CF0",
+  diamond: "#FFD43B",
+  number: "#FFD43B", // the big count
+  numberEdge: "#F2861C",
+  days: "#FBF3E8", // "day streak!"
+  glow: "#FF8A2A", // the warm light behind the knight
+  spark: "#FFD43B",
+  sparkViolet: "#A57CFF",
+  drop: "#FF9A1F",
+  week: "#2C2752", // the week's card
+  weekRim: "#3A3468",
+  done: "#FFD43B", // a day with a solve: a gold coin with an orange tick
+  doneEdge: "#E8901A",
+  tick: "#F2711C",
+  todayRim: "#FFD43B", // today: a white coin with a flame in a gold ring
+  todayFace: "#FFFFFF",
+  flame: "#FF7A1A",
+  empty: "#5A4C9E", // a day without one
+} as const;
+
 /**
  * Onboarding (specs/015-dark-screens): the shared dark wall and cards, with bright colour tiles and
  * badges. The shadow is the cards' dark edge.

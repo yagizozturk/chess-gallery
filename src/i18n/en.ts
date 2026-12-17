@@ -288,6 +288,16 @@ export const en = {
       continue: "Continue",
       playAgain: "Play again",
     },
+    // The day streak screen after the day's first solve (specs/024-day-streak-screen).
+    dayStreak: {
+      eyebrow: "Daily streak",
+      days: "day streak!",
+      a11y: "{{count}} day streak",
+      weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+      solved: "solved",
+      today: "today",
+      continue: "Continue",
+    },
     // Texts of the board effects (specs/019-board-effects).
     effects: {
       material: "MATERIAL +{{value}}",

@@ -163,6 +163,20 @@ export type SaveAttemptResult = {
   next_chapter_id: string | null;
   /** Achievement slugs this save granted (full_collection). */
   achievements: string[];
+  /** On a solve only (null otherwise; missing from a server without it): the day streak screen's data. */
+  day_streak?: DayStreak | null;
+};
+
+/** The day streak after a solve (specs/024-day-streak-screen), Europe/Istanbul days. */
+export type DayStreak = {
+  /** Days in a row with a solve, this one included. */
+  count: number;
+  /** No other solve today: the app shows the day streak screen after the result. */
+  first_today: boolean;
+  /** Monday to Sunday of this week: true on a day with a solve. */
+  week: boolean[];
+  /** Today in `week`: 0 (Monday) to 6 (Sunday). */
+  today: number;
 };
 
 export type SaveAttemptInput = {

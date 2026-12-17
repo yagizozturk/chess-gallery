@@ -268,6 +268,15 @@ export const tr: Translation = {
     keepPlaying: "Oynamaya devam et",
     loadError: "Puzzle yüklenemedi.",
     saveError: "Sonucun kaydedilemedi.",
+    dayStreak: {
+      eyebrow: "Günlük seri",
+      days: "günlük seri!",
+      a11y: "{{count}} günlük seri",
+      weekdays: ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"],
+      solved: "çözüldü",
+      today: "bugün",
+      continue: "Devam",
+    },
     result: {
       title: "Puzzle çözüldü!",
       perfect: "Kusursuz!",
