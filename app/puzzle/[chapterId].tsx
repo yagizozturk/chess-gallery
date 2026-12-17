@@ -20,6 +20,7 @@ import { useBoardSize } from "@/features/puzzle/board/use-board-size";
 import { Mentor, type MentorStatus } from "@/features/puzzle/mentor/mentor";
 import { setPendingReveal } from "@/features/puzzle/pending-reveal";
 import { PuzzleResult } from "@/features/puzzle/puzzle-result";
+import { solveAccuracy } from "@/features/puzzle/result-notes";
 import { PuzzleButton, Sparkle } from "@/features/puzzle/puzzle-ui";
 import { usePuzzlePlayer } from "@/features/puzzle/use-puzzle-player";
 import { useBoardEffects } from "@/features/settings/board-effects-setting";
@@ -268,6 +269,8 @@ export default function PuzzleScreen() {
         visible={player.status === "result"}
         result={player.result}
         helped={(engine?.hintCount ?? 0) > 0}
+        accuracy={engine ? solveAccuracy(engine) : 100}
+        puzzleRating={assignment?.puzzle_rating ?? null}
         section={journey?.sections.find((s) => s.section_id === sectionId) ?? null}
         onUrlExpired={() => void queryClient.invalidateQueries({ queryKey: queryKeys.journeyAll })}
         onContinue={onContinue}

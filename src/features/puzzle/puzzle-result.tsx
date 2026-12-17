@@ -2,45 +2,40 @@ import { Image, type ImageSource } from "expo-image";
 import { SymbolView } from "expo-symbols";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Modal, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, { FadeIn, FadeInUp, Keyframe } from "react-native-reanimated";
-import Svg, { Line } from "react-native-svg";
+import LottieView from "lottie-react-native";
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated, { FadeIn, FadeInUp, useReducedMotion } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Defs, Ellipse, RadialGradient, Stop } from "react-native-svg";
 
 import type { JourneySection, SaveAttemptResult } from "@/api/types";
 import { AppText } from "@/components/app-text";
-import { Button } from "@/components/button";
-import { Card, MODAL_EDGE } from "@/components/card";
 import { TileMosaic } from "@/features/map/tile-mosaic";
-import { coinsNote } from "@/features/puzzle/result-notes";
-import { PuzzleButton, Sparkle } from "@/features/puzzle/puzzle-ui";
-import { colors, darkMapColors, playFonts, radius, spacing } from "@/theme";
+import { aboveLevelBy, coinsNote, formatSolveTime } from "@/features/puzzle/result-notes";
+import { PuzzleButton } from "@/features/puzzle/puzzle-ui";
+import { colors, darkMapColors, playFonts, puzzleColors, radius, spacing } from "@/theme";
 
-// The solved popup: over the puzzle screen once the solve is saved (and the board's celebration is over).
-// The painting so far, the new tile's cloth lifting (a medal when no tile opened), how it was solved
-// (perfect, or with a hint), the brushes and the rating change, Continue.
+// The result screen (specs/022-result-screen): over the whole puzzle screen once the solve is saved (and
+// the board's celebration is over). The painting so far, the new tile's cloth lifting (the trophy turning
+// when no tile opened), "Puzzle solved!", a word for a puzzle above the player's level (else perfect, or with a
+// hint), the time, accuracy, brushes and rating in four boxes, Continue and Play again.
 
-const MEDAL: ImageSource = require("../../../assets/level/level-success-madalya.png");
+const TROPHY = require("../../../assets/animation/animation-trophy.json");
 const STAR: ImageSource = require("../../../assets/level/level-star.png");
 const BRUSH: ImageSource = require("../../../assets/icons/icon-art-pen.png");
 
-const MAX_CARD = 420;
-const MAX_MEDAL = 170;
-const MIN_MEDAL = 110;
-const ROW_ICON = 46;
+/** The content's width on a wide screen. */
+const MAX_CONTENT = 460;
+const MAX_TROPHY = 280;
+const MIN_TROPHY = 160;
+const STAT_ICON = 38;
 /** The painting's cream frame, as on the map's band. */
 const PAINTING_FRAME = 5;
 const MIN_PAINTING = 140;
-const MAX_PAINTING = 240;
+const MAX_PAINTING = 300;
 const COUNT_MS = 650;
-// The card's heights are fixed, so its text may only grow so much.
+// The boxes' heights are fixed, so their text may only grow so much.
 const MAX_FONT_SCALE = 1.3;
-
-/** The card comes in with one swell and settles: no spring, nothing that sways back and forth. */
-const CARD_POP = new Keyframe({
-  0: { opacity: 0, transform: [{ scale: 0.85 }] },
-  60: { opacity: 1, transform: [{ scale: 1.05 }] },
-  100: { opacity: 1, transform: [{ scale: 1 }] },
-}).duration(320);
 
 /** A number that counts from 0 to `to` once its row appears. */
 function CountUp({ to, delay, format }: { to: number; delay: number; format: (value: number) => string }) {
@@ -68,45 +63,16 @@ function CountUp({ to, delay, format }: { to: number; delay: number; format: (va
 }
 
 const formatCoins = (value: number) => `+${value}`;
+const formatPercent = (value: number) => `${value}%`;
 const formatDelta = (value: number) => (value > 0 ? `+${value}` : value < 0 ? `−${Math.abs(value)}` : "±0");
 
-/** The medal with gold rays above its sides and two violet sparkles beside it; they fade in and stay still. */
-function Medal({ size }: { size: number }) {
-  const width = size * 1.8;
-  const cx = width / 2;
-  const cy = size * 0.42;
-  const rays = [155, 125, 55, 25].map((degrees) => {
-    const angle = (degrees * Math.PI) / 180;
-    const from = size * 0.6;
-    const to = size * 0.78;
-    return {
-      x1: cx + Math.cos(angle) * from,
-      y1: cy - Math.sin(angle) * from,
-      x2: cx + Math.cos(angle) * to,
-      y2: cy - Math.sin(angle) * to,
-    };
-  });
-
-  const sparkle = Math.round(size * 0.16);
+/** The trophy turning, when this solve opened no tile (a replay). Still, on its last frame, with Reduce Motion. */
+function Trophy({ size }: { size: number }) {
+  const still = useReducedMotion();
   return (
-    <View style={{ width, height: size }}>
-      <Animated.View entering={FadeIn.delay(300).duration(250)} style={StyleSheet.absoluteFill}>
-        <Svg width={width} height={size}>
-          {rays.map((ray, index) => (
-            <Line key={index} {...ray} stroke={colors.yellow} strokeWidth={size * 0.065} strokeLinecap="round" />
-          ))}
-        </Svg>
-        <View style={[styles.sparkle, { left: cx - size * 0.82, top: cy + size * 0.02 }]}>
-          <Sparkle size={sparkle} />
-        </View>
-        <View style={[styles.sparkle, { left: cx + size * 0.66, top: cy + size * 0.24 }]}>
-          <Sparkle size={sparkle} />
-        </View>
-      </Animated.View>
-      <Animated.View entering={FadeIn.delay(100).duration(250)} style={[styles.medal, { left: (width - size) / 2 }]}>
-        <Image source={MEDAL} style={{ width: size, height: size }} contentFit="contain" accessibilityIgnoresInvertColors />
-      </Animated.View>
-    </View>
+    <Animated.View entering={FadeIn.delay(100).duration(250)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <LottieView source={TROPHY} autoPlay={!still} loop progress={still ? 1 : undefined} style={{ width: size, height: size }} />
+    </Animated.View>
   );
 }
 
@@ -158,26 +124,82 @@ function PaintingSoFar({ section, tileIndex, maxWidth, maxHeight, onUrlExpired }
   );
 }
 
-type RowProps = { icon: ReactNode; title: string; /** Left out when there is nothing to add. */ note: string | null; value: ReactNode; delay: number };
-
-function Row({ icon, title, note, value, delay }: RowProps) {
+/** The soft violet light behind the painting, as behind the trophy of the mockup. */
+function Glow({ width, height }: { width: number; height: number }) {
   return (
-    <Animated.View entering={FadeInUp.delay(delay).duration(300)} style={styles.row} accessible>
-      <View style={styles.rowIcon}>{icon}</View>
-      <View style={styles.rowText}>
-        <AppText style={styles.rowTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-          {title}
+    <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Defs>
+        <RadialGradient id="glow" cx="50%" cy="50%" rx="50%" ry="50%">
+          <Stop offset="0" stopColor={puzzleColors.glow} stopOpacity={0.45} />
+          <Stop offset="1" stopColor={puzzleColors.glow} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Ellipse cx={width / 2} cy={height / 2} rx={width / 2} ry={height / 2} fill="url(#glow)" />
+    </Svg>
+  );
+}
+
+type StatProps = { label: string; color: string; icon: ReactNode; value: ReactNode; accessibilityLabel: string; delay: number };
+
+/** One of the four boxes: the name on a coloured band, the icon and the number under it. */
+function Stat({ label, color, icon, value, accessibilityLabel, delay }: StatProps) {
+  return (
+    <Animated.View
+      entering={FadeInUp.delay(delay).duration(300)}
+      style={[styles.stat, { borderColor: color }]}
+      accessible
+      accessibilityLabel={accessibilityLabel}
+    >
+      <View style={[styles.statBand, { backgroundColor: color }]}>
+        <AppText style={styles.statLabel} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+          {label}
         </AppText>
-        {note ? (
-          <AppText style={styles.rowNote} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-            {note}
-          </AppText>
-        ) : null}
       </View>
-      <AppText style={styles.rowValue} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-        {value}
-      </AppText>
+      <View style={styles.statBody}>
+        <View style={styles.statIcon}>{icon}</View>
+        <AppText style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
+          {value}
+        </AppText>
+      </View>
     </Animated.View>
+  );
+}
+
+/** "Above your level!" between two laurels, and by how much. */
+function Kudos({ by }: { by: number }) {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.kudos}>
+      <View style={styles.how}>
+        <SymbolView name={{ ios: "laurel.leading", android: "military_tech" }} size={30} tintColor={puzzleColors.kudos} />
+        <AppText style={styles.howText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+          {t("puzzle.result.aboveLevel")}
+        </AppText>
+        <SymbolView name={{ ios: "laurel.trailing", android: "military_tech" }} size={30} tintColor={puzzleColors.kudos} />
+      </View>
+      <AppText style={styles.kudosNote} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+        {t("puzzle.result.aboveLevelBy", { points: by })}
+      </AppText>
+    </View>
+  );
+}
+
+/** "Perfect!" between two sparkles, or "With a little help" by a bulb. */
+function How({ helped }: { helped: boolean }) {
+  const { t } = useTranslation();
+  const icon = helped ? (
+    <SymbolView name={{ ios: "lightbulb.max.fill", android: "lightbulb" }} size={26} tintColor={puzzleColors.kudos} />
+  ) : (
+    <SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={24} tintColor={puzzleColors.kudos} />
+  );
+  return (
+    <View style={styles.how}>
+      {icon}
+      <AppText style={styles.howText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+        {t(helped ? "puzzle.result.helped" : "puzzle.result.perfect")}
+      </AppText>
+      {helped ? null : icon}
+    </View>
   );
 }
 
@@ -186,6 +208,10 @@ type PuzzleResultProps = {
   result: SaveAttemptResult | null;
   /** A hint was taken: "With a little help" instead of "Perfect!". */
   helped: boolean;
+  /** The solve's accuracy (0–100) as the app counts it; the server's figure wins when the brushes carry one. */
+  accuracy: number;
+  /** The puzzle's rating, for "Above your level!"; null when it is not known. */
+  puzzleRating: number | null;
   /** The puzzle's section from the journey, for the painting; null when it is not known. */
   section: JourneySection | null;
   /** A tile image failed to load (most likely an expired signed URL): ask for fresh URLs. */
@@ -195,114 +221,137 @@ type PuzzleResultProps = {
   onPlayAgain: () => void;
 };
 
-/** The popup after a solve, over the board. Only Continue (or Android back) closes it. */
-export function PuzzleResult({ visible, result, helped, section, onUrlExpired, onContinue, onPlayAgain }: PuzzleResultProps) {
+/**
+ * The full screen after a solve, over the puzzle screen (its last child). Only Continue, Play again or
+ * Android back (handled by the puzzle screen) take it away.
+ */
+export function PuzzleResult({ visible, result, helped, accuracy, puzzleRating, section, onUrlExpired, onContinue, onPlayAgain }: PuzzleResultProps) {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const cardWidth = Math.min(width - 2 * spacing.lg, MAX_CARD);
-  const medal = Math.round(Math.max(MIN_MEDAL, Math.min(MAX_MEDAL, cardWidth * 0.42, height * 0.2)));
-  const paintingHeight = Math.round(Math.max(MIN_PAINTING, Math.min(MAX_PAINTING, height * 0.26)));
-  const tileIndex = result?.revealed_tile_index ?? null;
+  if (!visible || !result) return null;
+
+  const contentWidth = Math.min(width - 2 * spacing.xl, MAX_CONTENT);
+  const trophy = Math.round(Math.max(MIN_TROPHY, Math.min(MAX_TROPHY, contentWidth * 0.65, height * 0.3)));
+  const paintingHeight = Math.round(Math.max(MIN_PAINTING, Math.min(MAX_PAINTING, height * 0.3)));
+  const tileIndex = result.revealed_tile_index;
   const showPainting = section !== null && section.status !== "locked" && tileIndex !== null;
+  const above = aboveLevelBy(result, puzzleRating);
 
-  return (
-    <Modal visible={visible && result !== null} transparent animationType="fade" statusBarTranslucent onRequestClose={onContinue}>
-      <View style={styles.backdrop}>
-        {result ? (
-          <Animated.View entering={CARD_POP} style={{ width: cardWidth }} accessibilityViewIsModal>
-            <Card style={styles.card} edge={MODAL_EDGE}>
-              {showPainting ? (
-                <PaintingSoFar
-                  section={section}
-                  tileIndex={tileIndex}
-                  maxWidth={cardWidth - 2 * spacing.lg}
-                  maxHeight={paintingHeight}
-                  onUrlExpired={onUrlExpired}
-                />
-              ) : (
-                <Medal size={medal} />
-              )}
-              <Animated.View entering={FadeInUp.delay(200).duration(300)} style={styles.heading}>
-                <AppText style={styles.title} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                  {t("puzzle.result.title")}
-                </AppText>
-                <View style={styles.how}>
-                  {helped ? (
-                    <SymbolView name={{ ios: "lightbulb.max.fill", android: "lightbulb" }} size={26} tintColor={colors.yellow} />
-                  ) : (
-                    <SymbolView name={{ ios: "sparkles", android: "auto_awesome" }} size={24} tintColor={colors.yellow} />
-                  )}
-                  <AppText style={styles.howText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                    {t(helped ? "puzzle.result.helped" : "puzzle.result.perfect")}
-                  </AppText>
-                </View>
-              </Animated.View>
-              <Rewards result={result} />
-              <Animated.View entering={FadeInUp.delay(700).duration(300)} style={styles.button}>
-                <PuzzleButton title={t("puzzle.result.continue")} onPress={onContinue} />
-                <Button
-                  variant="secondary"
-                  title={t("puzzle.result.playAgain")}
-                  icon={<SymbolView name={{ ios: "arrow.counterclockwise", android: "replay" }} size={20} weight="bold" tintColor={colors.text} />}
-                  onPress={onPlayAgain}
-                />
-              </Animated.View>
-            </Card>
-          </Animated.View>
-        ) : null}
-      </View>
-    </Modal>
-  );
-}
-
-/** The brushes this solve earned and what the rating did, in one box. */
-function Rewards({ result }: { result: SaveAttemptResult }) {
-  const { t } = useTranslation();
-  const { coins } = result;
-  const note = coinsNote(result);
-  const coinsText = note ? t(`puzzle.result.${note}`) : null;
-
-  const rated = result.rated && result.rating_delta !== null && result.rating_after !== null;
+  const seconds = result.duration_ms / 1000;
+  const formatTime = (value: number) => {
+    const time = formatSolveTime(value);
+    return "minutes" in time ? `${time.minutes}:${String(time.seconds).padStart(2, "0")}` : t("puzzle.result.seconds", { count: time.seconds });
+  };
+  const shownAccuracy = Math.round(result.coins.breakdown?.accuracy ?? accuracy);
+  const rated = result.rated && result.rating_delta !== null;
   const delta = rated ? Math.round(result.rating_delta ?? 0) : 0;
-  const ratingNote = rated
-    ? t("puzzle.result.ratingNow", { rating: Math.round(result.rating_after ?? 0) })
-    : t("puzzle.result.ratingUnrated");
+
+  const note = coinsNote(result);
+  const notes = [note ? t(`puzzle.result.${note}`) : null, rated ? null : t("puzzle.result.ratingUnrated")].filter(Boolean).join(" ");
 
   return (
-    <View style={styles.rewards}>
-      <Row
-        delay={400}
-        icon={<Image source={BRUSH} style={styles.rowImage} contentFit="contain" />}
-        title={t("puzzle.result.coins")}
-        note={coinsText}
-        value={<CountUp to={coins.total} delay={400} format={formatCoins} />}
-      />
-      <View style={styles.divider} />
-      <Row
-        delay={550}
-        icon={<Image source={STAR} style={styles.rowImage} contentFit="contain" />}
-        title={t("puzzle.result.rating")}
-        note={ratingNote}
-        value={<CountUp to={delta} delay={550} format={formatDelta} />}
-      />
-    </View>
+    <Animated.View entering={FadeIn.duration(250)} style={styles.screen} accessibilityViewIsModal>
+      <ScrollView
+        bounces={false}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.lg }]}
+      >
+        <View style={[styles.top, { minHeight: paintingHeight + 2 * spacing.lg }]}>
+          <Glow width={Math.min(width, contentWidth * 1.3)} height={paintingHeight * 1.5} />
+          {showPainting ? (
+            <PaintingSoFar
+              section={section}
+              tileIndex={tileIndex}
+              maxWidth={contentWidth}
+              maxHeight={paintingHeight}
+              onUrlExpired={onUrlExpired}
+            />
+          ) : (
+            <Trophy size={trophy} />
+          )}
+        </View>
+
+        <View style={[styles.content, { width: contentWidth }]}>
+          <Animated.View entering={FadeInUp.delay(200).duration(300)} style={styles.heading}>
+            <AppText style={styles.title} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
+              {t("puzzle.result.title")}
+            </AppText>
+            {above !== null ? <Kudos by={above} /> : <How helped={helped} />}
+          </Animated.View>
+
+          <View style={styles.grid}>
+            <View style={styles.gridRow}>
+              <Stat
+                delay={350}
+                label={t("puzzle.result.time")}
+                color={puzzleColors.statTime}
+                icon={<SymbolView name={{ ios: "stopwatch.fill", android: "timer" }} size={STAT_ICON - 4} tintColor={puzzleColors.statTime} />}
+                value={<CountUp to={Math.round(seconds)} delay={350} format={formatTime} />}
+                accessibilityLabel={`${t("puzzle.result.time")}, ${formatTime(seconds)}`}
+              />
+              <Stat
+                delay={450}
+                label={t("puzzle.result.accuracy")}
+                color={puzzleColors.statAccuracy}
+                icon={<SymbolView name={{ ios: "scope", android: "track_changes" }} size={STAT_ICON - 4} weight="bold" tintColor={puzzleColors.statAccuracy} />}
+                value={<CountUp to={shownAccuracy} delay={450} format={formatPercent} />}
+                accessibilityLabel={`${t("puzzle.result.accuracy")}, ${shownAccuracy}%`}
+              />
+            </View>
+            <View style={styles.gridRow}>
+              <Stat
+                delay={550}
+                label={t("puzzle.result.coins")}
+                color={puzzleColors.statBrushes}
+                icon={<Image source={BRUSH} style={styles.statImage} contentFit="contain" />}
+                value={<CountUp to={result.coins.total} delay={550} format={formatCoins} />}
+                accessibilityLabel={`${t("puzzle.result.coins")}, ${formatCoins(result.coins.total)}`}
+              />
+              <Stat
+                delay={650}
+                label={t("puzzle.result.rating")}
+                color={puzzleColors.statRating}
+                icon={<Image source={STAR} style={styles.statImage} contentFit="contain" />}
+                value={rated ? <CountUp to={delta} delay={650} format={formatDelta} /> : "—"}
+                accessibilityLabel={`${t("puzzle.result.rating")}, ${rated ? formatDelta(delta) : t("puzzle.result.ratingUnrated")}`}
+              />
+            </View>
+          </View>
+
+          {notes ? (
+            <Animated.View entering={FadeIn.delay(750).duration(300)}>
+              <AppText style={styles.notes} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                {notes}
+              </AppText>
+            </Animated.View>
+          ) : null}
+
+          <Animated.View entering={FadeInUp.delay(800).duration(300)} style={styles.buttons}>
+            <PuzzleButton title={t("puzzle.result.continue")} onPress={onContinue} />
+            <Pressable
+              onPress={onPlayAgain}
+              accessibilityRole="button"
+              accessibilityLabel={t("puzzle.result.playAgain")}
+              hitSlop={spacing.md}
+              style={({ pressed }) => [styles.again, pressed && styles.againPressed]}
+            >
+              <SymbolView name={{ ios: "arrow.counterclockwise", android: "replay" }} size={22} weight="bold" tintColor={colors.accent} />
+              <AppText style={styles.againText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                {t("puzzle.result.playAgain")}
+              </AppText>
+            </Pressable>
+          </Animated.View>
+        </View>
+      </ScrollView>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.backdrop },
-  card: {
-    alignItems: "center",
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.xl,
-    borderRadius: radius.xl + 8,
-    borderWidth: 2,
-    borderColor: colors.violetEdge,
-    backgroundColor: colors.background,
-  },
-  medal: { position: "absolute", top: 0 },
+  screen: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 10, backgroundColor: colors.background },
+  scroll: { flexGrow: 1, alignItems: "center", paddingHorizontal: spacing.xl, gap: spacing.lg },
+  top: { flexGrow: 1, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
   painting: {
     padding: PAINTING_FRAME,
     borderRadius: 8,
@@ -310,27 +359,25 @@ const styles = StyleSheet.create({
     borderBottomWidth: 4,
     borderBottomColor: darkMapColors.frameShade,
   },
-  sparkle: { position: "absolute" },
+  content: { alignItems: "center", gap: spacing.lg },
   heading: { alignItems: "center", gap: spacing.xs, alignSelf: "stretch" },
-  title: { fontFamily: playFonts.heading, fontSize: 38, lineHeight: 46, color: colors.text, textAlign: "center" },
+  title: { fontFamily: playFonts.heading, fontSize: 40, lineHeight: 48, color: colors.text, textAlign: "center" },
   how: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  howText: { fontFamily: playFonts.heading, fontSize: 22, lineHeight: 28, color: colors.accent },
-  rewards: {
-    alignSelf: "stretch",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.xl,
-    borderWidth: 2,
-    borderColor: colors.violetEdge,
-    backgroundColor: colors.surface,
-  },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md },
-  rowIcon: { width: ROW_ICON, height: ROW_ICON, alignItems: "center", justifyContent: "center" },
-  rowImage: { width: ROW_ICON, height: ROW_ICON },
-  rowText: { flex: 1, gap: 2 },
-  rowTitle: { fontFamily: playFonts.heading, fontSize: 22, lineHeight: 27, color: colors.text },
-  rowNote: { fontFamily: playFonts.bodyBold, fontSize: 15, lineHeight: 20, color: colors.accent },
-  rowValue: { fontFamily: playFonts.heading, fontSize: 28, lineHeight: 34, color: colors.text, fontVariant: ["tabular-nums"] },
-  divider: { height: 2, borderRadius: 1, backgroundColor: colors.violetEdge, opacity: 0.6 },
-  button: { alignSelf: "stretch", marginTop: spacing.xs, gap: spacing.md },
+  howText: { fontFamily: playFonts.heading, fontSize: 24, lineHeight: 30, color: puzzleColors.kudos, flexShrink: 1, textAlign: "center" },
+  kudos: { alignItems: "center", gap: spacing.xs },
+  kudosNote: { fontFamily: playFonts.bodyBold, fontSize: 17, lineHeight: 22, color: colors.accent, textAlign: "center" },
+  grid: { alignSelf: "stretch", gap: spacing.md },
+  gridRow: { flexDirection: "row", gap: spacing.md },
+  stat: { flex: 1, borderWidth: 3, borderRadius: radius.lg + 2, overflow: "hidden", backgroundColor: puzzleColors.statFace },
+  statBand: { alignItems: "center", paddingVertical: 5 },
+  statLabel: { fontFamily: playFonts.heading, fontSize: 16, lineHeight: 20, letterSpacing: 0.8, color: puzzleColors.statLabel, textTransform: "uppercase" },
+  statBody: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingHorizontal: spacing.md, minHeight: 72 },
+  statIcon: { width: STAT_ICON, height: STAT_ICON, alignItems: "center", justifyContent: "center" },
+  statImage: { width: STAT_ICON, height: STAT_ICON },
+  statValue: { flexShrink: 1, fontFamily: playFonts.heading, fontSize: 34, lineHeight: 42, color: colors.text, fontVariant: ["tabular-nums"] },
+  notes: { fontFamily: playFonts.bodyBold, fontSize: 15, lineHeight: 20, color: colors.textMuted, textAlign: "center" },
+  buttons: { alignSelf: "stretch", gap: spacing.lg, marginTop: spacing.xs },
+  again: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, alignSelf: "center", paddingVertical: spacing.xs },
+  againPressed: { opacity: 0.6 },
+  againText: { fontFamily: playFonts.heading, fontSize: 22, lineHeight: 28, color: colors.accent },
 });

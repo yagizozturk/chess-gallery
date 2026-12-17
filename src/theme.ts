@@ -227,6 +227,15 @@ export const puzzleColors = {
   disabledEdge: "#22263E",
   disabledText: "#7C82A6",
   card: "#212543", // result cards
+  // The result screen's four boxes (specs/022-result-screen): a coloured band with the name over a dark face.
+  statTime: "#4FC3F7",
+  statAccuracy: "#5EE6A8",
+  statBrushes: "#C9A7FF",
+  statRating: "#FFD43B",
+  statLabel: "#1F1B4D", // the name on the band
+  statFace: "#1A1D38",
+  kudos: "#FFD43B", // "Above your level!", "Perfect!"
+  glow: "#7B5CE6", // the soft light behind the painting
   cardBorder: "#34365E",
   correct: "#6EE7A0",
   wrong: "#FF7A7A",
