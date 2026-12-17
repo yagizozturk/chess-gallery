@@ -27,7 +27,6 @@ const BRUSH: ImageSource = require("../../../assets/icons/icon-art-pen.png");
 /** The content's width on a wide screen. */
 const MAX_CONTENT = 460;
 const MAX_TROPHY = 280;
-const MIN_TROPHY = 160;
 /**
  * The trophy and its rays take this share of the Lottie's square canvas; the rest is empty. The layout
  * box is only that big and the animation is drawn over it, centred, so the emptiness pushes nothing down.
@@ -36,8 +35,12 @@ const TROPHY_ART = 0.7;
 const STAT_ICON = 38;
 /** The painting's cream frame, as on the map's band. */
 const PAINTING_FRAME = 5;
-const MIN_PAINTING = 140;
 const MAX_PAINTING = 300;
+/**
+ * The painting (or trophy) takes the room the rest of the screen leaves, so everything fits on one
+ * screen; below this much it keeps this much and the screen scrolls (a small phone, large text).
+ */
+const MIN_TOP = 120;
 const COUNT_MS = 650;
 // The boxes' heights are fixed, so their text may only grow so much.
 const MAX_FONT_SCALE = 1.3;
@@ -255,12 +258,15 @@ type PuzzleResultProps = {
 export function PuzzleResult({ visible, result, helped, accuracy, puzzleRating, section, onUrlExpired, onContinue, onPlayAgain }: PuzzleResultProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
+  // The height left for the painting or trophy, once laid out; until then they wait.
+  const [room, setRoom] = useState(0);
   if (!visible || !result) return null;
 
   const contentWidth = Math.min(width - 2 * spacing.xl, MAX_CONTENT);
-  const trophy = Math.round(Math.max(MIN_TROPHY, Math.min(MAX_TROPHY, contentWidth * 0.65, height * 0.3)));
-  const paintingHeight = Math.round(Math.max(MIN_PAINTING, Math.min(MAX_PAINTING, height * 0.3)));
+  const trophy = Math.round(Math.min(MAX_TROPHY, contentWidth * 0.65, room / TROPHY_ART));
+  // The canvas: the room less a little air and the cream frame (its sides and thicker bottom).
+  const paintingHeight = Math.round(Math.min(MAX_PAINTING, room - 2 * spacing.sm - 2 * PAINTING_FRAME - 4));
   const tileIndex = result.revealed_tile_index;
   const showPainting = section !== null && section.status !== "locked" && tileIndex !== null;
   const above = aboveLevelBy(result, puzzleRating);
@@ -284,9 +290,11 @@ export function PuzzleResult({ visible, result, helped, accuracy, puzzleRating, 
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.lg }]}
       >
-        <View style={[styles.top, { minHeight: showPainting ? paintingHeight + 2 * spacing.lg : trophyBox(trophy) }]}>
-          <Glow width={Math.min(width, contentWidth * 1.3)} height={showPainting ? paintingHeight * 1.5 : trophyBox(trophy) * 1.8} />
-          {showPainting ? (
+        <View style={styles.top} onLayout={(event) => setRoom(Math.round(event.nativeEvent.layout.height))}>
+          {room === 0 ? null : (
+            <Glow width={Math.min(width, contentWidth * 1.3)} height={Math.min(room * 1.4, showPainting ? paintingHeight * 1.5 : trophyBox(trophy) * 1.8)} />
+          )}
+          {room === 0 ? null : showPainting ? (
             <PaintingSoFar
               section={section}
               tileIndex={tileIndex}
@@ -378,7 +386,8 @@ export function PuzzleResult({ visible, result, helped, accuracy, puzzleRating, 
 const styles = StyleSheet.create({
   screen: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 10, backgroundColor: colors.background },
   scroll: { flexGrow: 1, alignItems: "center", paddingHorizontal: spacing.xl, gap: spacing.lg },
-  top: { flexGrow: 1, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
+  // Grows into the room the content below leaves (onLayout sizes the painting to it), never under MIN_TOP.
+  top: { flexGrow: 1, flexBasis: MIN_TOP, minHeight: MIN_TOP, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
   painting: {
     padding: PAINTING_FRAME,
     borderRadius: 8,
