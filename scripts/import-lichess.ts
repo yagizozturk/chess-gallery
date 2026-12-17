@@ -8,6 +8,8 @@
  *   --target local             Upsert into the local Supabase stack (URL and service key from `supabase status`).
  *   --target remote            Upsert into the cloud project: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY from .env.
  *   Database targets skip rows that already exist, so the import can be re-run or extended.
+ *   --skip-existing            With a database target: leave out puzzles the database already has while selecting,
+ *                              so --limit counts only new puzzles.
  *
  * Which puzzles:
  *   --ids-file <path>          Lichess PuzzleIds to take, one per line (or comma/space separated).
@@ -64,6 +66,7 @@ const { values: args } = parseArgs({
     csv: { type: "string" },
     "ids-file": { type: "string" },
     target: { type: "string" },
+    "skip-existing": { type: "boolean", default: false },
     limit: { type: "string", default: "300" },
     "min-rating": { type: "string", default: "600" },
     "max-rating": { type: "string", default: "2600" },
@@ -314,6 +317,18 @@ async function writeToDatabase(client: SupabaseClient, puzzles: PreparedPuzzle[]
   );
 }
 
+/** Lichess ids of the puzzles already in the database. */
+async function existingSourceIds(client: SupabaseClient): Promise<Set<string>> {
+  const ids = new Set<string>();
+  const page = 1000;
+  for (let from = 0; ; from += page) {
+    const { data, error } = await client.from("puzzles").select("source_id").eq("source", SOURCE).order("id").range(from, from + page - 1);
+    if (error) throw new Error(`Reading puzzles: ${error.message}`);
+    for (const row of data ?? []) ids.add(row.source_id as string);
+    if ((data ?? []).length < page) return ids;
+  }
+}
+
 // --------------------------------------------------------------------------------------------------------------------
 // Main
 // --------------------------------------------------------------------------------------------------------------------
@@ -323,6 +338,9 @@ async function main(): Promise<void> {
   const target = args.target === undefined ? undefined : parseTarget(args.target);
   // Fail on missing credentials before scanning millions of rows.
   const client = target ? connect(target).client : null;
+  if (args["skip-existing"] && !client) throw new Error("--skip-existing needs --target local|remote");
+  const existing = client && args["skip-existing"] ? await existingSourceIds(client) : null;
+  if (existing) console.error(`${existing.size} puzzles already in the ${target} database are left out`);
 
   const limit = intArg("limit");
   const minRating = intArg("min-rating");
@@ -350,6 +368,7 @@ async function main(): Promise<void> {
 
   for await (const row of readLichessCsv(csvPath)) {
     scanned++;
+    if (existing?.has(row.puzzleId)) continue;
     if (ids) {
       if (!ids.has(row.puzzleId)) continue;
       matched++;
