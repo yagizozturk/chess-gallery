@@ -9,6 +9,8 @@ import { PieceArt } from "@/features/puzzle/board/piece-art";
 import { useBoardTheme } from "@/features/settings/board-theme-setting";
 import { colors, playFonts, radius, spacing } from "@/theme";
 
+const PIECE = 46;
+
 type PromotionPickerProps = {
   /** Colour of the pawn being promoted; null keeps the picker closed. */
   color: Color | null;
@@ -38,7 +40,7 @@ export function PromotionPicker({ color, onPick, onCancel }: PromotionPickerProp
                 accessibilityRole="button"
                 accessibilityLabel={t(`puzzle.promotion.${piece}`)}
               >
-                <PieceArt type={piece} color={color} size={52} />
+                <PieceArt type={piece} color={color} size={PIECE} />
               </Pressable>
             ))}
           </View>
@@ -50,8 +52,8 @@ export function PromotionPicker({ color, onPick, onCancel }: PromotionPickerProp
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.backdrop },
-  card: { alignItems: "center" },
-  title: { fontFamily: playFonts.heading, fontSize: 24, lineHeight: 30, color: colors.text },
+  card: { alignItems: "center", paddingVertical: spacing.md },
+  title: { fontFamily: playFonts.heading, fontSize: 22, lineHeight: 28, color: colors.text },
   pieces: { flexDirection: "row", gap: spacing.sm },
   piece: {
     padding: spacing.xs,

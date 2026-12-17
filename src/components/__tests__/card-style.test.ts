@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { splitCardStyle } from "@/components/card";
+import { cardFills, splitCardStyle } from "@/components/card";
 
 describe("splitCardStyle", () => {
   it("puts the card's place in its row on the outer box and its look on the face", () => {
@@ -12,5 +12,14 @@ describe("splitCardStyle", () => {
 
   it("leaves a style with no layout keys on the face", () => {
     expect(splitCardStyle({ borderRadius: 10, gap: 4 })).toEqual({ outer: {}, face: { borderRadius: 10, gap: 4 } });
+  });
+});
+
+describe("cardFills", () => {
+  it("grows the face only in a card that flexes", () => {
+    expect(cardFills({ flex: 1 })).toBe(true);
+    expect(cardFills({ flexGrow: 1 })).toBe(true);
+    expect(cardFills({})).toBe(false);
+    expect(cardFills({ width: 200, alignSelf: "center" })).toBe(false);
   });
 });

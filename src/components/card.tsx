@@ -50,6 +50,15 @@ export function splitCardStyle(style: ViewStyle): { outer: ViewStyle; face: View
 }
 
 /**
+ * Whether the face grows to fill the card: only for a card that flexes in its row or column (it may then
+ * be stretched taller than its face). Always growing made a card centred on a screen (a modal's) as tall
+ * as the screen: Yoga lets a growing child take all the room an auto-sized box is offered.
+ */
+export function cardFills(outer: ViewStyle): boolean {
+  return (typeof outer.flex === "number" && outer.flex > 0) || (outer.flexGrow ?? 0) > 0;
+}
+
+/**
  * A dark raised card on the wall: a face with one even border on a darker edge drawn as its own layer
  * under it, like Chunky. A thicker bottom border in another colour would meet the side borders in a seam
  * on the rounded corners. The style's flex, size and margins place the card; the rest dresses the face,
@@ -60,7 +69,7 @@ export function Card({ children, style, edge = CARD_EDGE, edgeColor = colors.car
   return (
     <View style={[outer, { paddingBottom: edge }]}>
       <View style={[styles.edge, { top: edge, borderRadius: face.borderRadius, backgroundColor: edgeColor }]} />
-      <View style={[face, styles.fill]}>{children}</View>
+      <View style={[face, cardFills(outer) && styles.fill]}>{children}</View>
     </View>
   );
 }
@@ -75,6 +84,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   edge: { ...StyleSheet.absoluteFill },
-  // The face grows with a card stretched by its row or column.
+  // The face grows with a card stretched by its row or column (cardFills).
   fill: { flexGrow: 1 },
 });

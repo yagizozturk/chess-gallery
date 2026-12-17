@@ -28,6 +28,11 @@ const BRUSH: ImageSource = require("../../../assets/icons/icon-art-pen.png");
 const MAX_CONTENT = 460;
 const MAX_TROPHY = 280;
 const MIN_TROPHY = 160;
+/**
+ * The trophy and its rays take this share of the Lottie's square canvas; the rest is empty. The layout
+ * box is only that big and the animation is drawn over it, centred, so the emptiness pushes nothing down.
+ */
+const TROPHY_ART = 0.7;
 const STAT_ICON = 38;
 /** The painting's cream frame, as on the map's band. */
 const PAINTING_FRAME = 5;
@@ -66,12 +71,28 @@ const formatCoins = (value: number) => `+${value}`;
 const formatPercent = (value: number) => `${value}%`;
 const formatDelta = (value: number) => (value > 0 ? `+${value}` : value < 0 ? `−${Math.abs(value)}` : "±0");
 
+/** The room the trophy takes in the layout: its drawing, not the Lottie's whole canvas. */
+const trophyBox = (size: number) => Math.round(size * TROPHY_ART);
+
 /** The trophy turning, when this solve opened no tile (a replay). Still, on its last frame, with Reduce Motion. */
 function Trophy({ size }: { size: number }) {
   const still = useReducedMotion();
+  const box = trophyBox(size);
+  const overhang = -(size - box) / 2;
   return (
-    <Animated.View entering={FadeIn.delay(100).duration(250)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <LottieView source={TROPHY} autoPlay={!still} loop progress={still ? 1 : undefined} style={{ width: size, height: size }} />
+    <Animated.View
+      entering={FadeIn.delay(100).duration(250)}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ width: box, height: box }}
+    >
+      <LottieView
+        source={TROPHY}
+        autoPlay={!still}
+        loop
+        progress={still ? 1 : undefined}
+        style={{ position: "absolute", left: overhang, top: overhang, width: size, height: size }}
+      />
     </Animated.View>
   );
 }
@@ -127,7 +148,13 @@ function PaintingSoFar({ section, tileIndex, maxWidth, maxHeight, onUrlExpired }
 /** The soft violet light behind the painting, as behind the trophy of the mockup. */
 function Glow({ width, height }: { width: number; height: number }) {
   return (
-    <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
+    // Centred on what it lights, whatever the size of the box around it.
+    <Svg
+      width={width}
+      height={height}
+      style={{ position: "absolute", left: "50%", top: "50%", marginLeft: -width / 2, marginTop: -height / 2 }}
+      pointerEvents="none"
+    >
       <Defs>
         <RadialGradient id="glow" cx="50%" cy="50%" rx="50%" ry="50%">
           <Stop offset="0" stopColor={puzzleColors.glow} stopOpacity={0.45} />
@@ -257,8 +284,8 @@ export function PuzzleResult({ visible, result, helped, accuracy, puzzleRating, 
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.lg }]}
       >
-        <View style={[styles.top, { minHeight: paintingHeight + 2 * spacing.lg }]}>
-          <Glow width={Math.min(width, contentWidth * 1.3)} height={paintingHeight * 1.5} />
+        <View style={[styles.top, { minHeight: showPainting ? paintingHeight + 2 * spacing.lg : trophyBox(trophy) }]}>
+          <Glow width={Math.min(width, contentWidth * 1.3)} height={showPainting ? paintingHeight * 1.5 : trophyBox(trophy) * 1.8} />
           {showPainting ? (
             <PaintingSoFar
               section={section}
