@@ -465,6 +465,14 @@
     // },
   },
 
+  // Edge functions. delete-account checks the caller's token itself (specs/027): the gateway's
+  // verify_jwt does not accept the new asymmetric signing keys. Deploy with --no-verify-jwt to match.
+  "functions": {
+    "delete-account": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 55327,

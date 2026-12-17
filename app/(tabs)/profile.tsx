@@ -10,6 +10,7 @@ import { AppText } from "@/components/app-text";
 import { Card } from "@/components/card";
 import { Chunky } from "@/components/chunky";
 import { Screen } from "@/components/screen";
+import { AccountCard } from "@/features/auth/account-card";
 import { useAuth } from "@/features/auth/auth-provider";
 import { colors, playFonts, radius, spacing } from "@/theme";
 
@@ -78,17 +79,6 @@ export default function ProfileScreen() {
             </View>
           </View>
         ) : null}
-
-        <View style={styles.account}>
-          <SymbolView
-            name={user?.is_anonymous ? { ios: "iphone", android: "smartphone" } : { ios: "checkmark.seal.fill", android: "verified" }}
-            size={24}
-            tintColor={user?.is_anonymous ? colors.textMuted : colors.success}
-          />
-          <AppText variant="caption" style={styles.accountText}>
-            {user?.is_anonymous ? t("profile.guest") : t("profile.linked")}
-          </AppText>
-        </View>
       </Card>
 
       {player ? (
@@ -98,6 +88,7 @@ export default function ProfileScreen() {
         </View>
       ) : null}
 
+      <AccountCard />
     </Screen>
   );
 }
@@ -167,17 +158,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.violet,
   },
   ratingText: { fontFamily: playFonts.heading, fontSize: 22, lineHeight: 28, color: colors.text, fontVariant: ["tabular-nums"] },
-  account: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    alignSelf: "stretch",
-    marginTop: spacing.xs,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSunken,
-  },
-  accountText: { flexShrink: 1, fontSize: 15, lineHeight: 20 },
   stats: { flexDirection: "row", gap: spacing.md },
   stat: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.lg, paddingHorizontal: spacing.md },
   statIcon: { width: 48, height: 48 },

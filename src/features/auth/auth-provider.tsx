@@ -1,10 +1,12 @@
 import type { Session } from "@supabase/supabase-js";
+import { useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { supabase } from "@/lib/supabase";
 
-// Every player has a session: on first launch (and after any sign-out) the app signs in anonymously.
-// The anonymous user can later link Apple/Google (settings) and keep the same user id and progress.
+// Every player has a session: on first launch (and after any sign-out or account deletion) the app signs
+// in anonymously. The guest can later link Apple/Google and keep the same user id and progress
+// (specs/027, features/auth/account.ts).
 export type AuthState =
   | { status: "initializing"; session: null; error: null }
   | { status: "signed-in"; session: Session; error: null }
@@ -28,7 +30,10 @@ async function signInAnonymously(): Promise<string | null> {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [state, setState] = useState<AuthState>({ status: "initializing", session: null, error: null });
+  /** The last signed-in user, to notice when another player takes over the device. */
+  const lastUserId = useRef<string | null>(null);
 
   // One anonymous sign-in at a time: a failed token refresh (SIGNED_OUT) and resetSession can both ask.
   const signingIn = useRef(false);
@@ -47,6 +52,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (session) {
+        // Another player now (a switch, or the guest after a sign-out or deletion): nothing cached for the
+        // last one (their map, rating, leaderboard row) may show. clear() is synchronous and calls no
+        // Supabase, so it is safe inside this callback.
+        if (lastUserId.current && lastUserId.current !== session.user.id) queryClient.clear();
+        lastUserId.current = session.user.id;
         setState({ status: "signed-in", session, error: null });
         return;
       }
@@ -56,7 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     });
     return () => data.subscription.unsubscribe();
-  }, [startAnonymous]);
+  }, [startAnonymous, queryClient]);
 
   const resetSession = useCallback(async (userId: string) => {
     const { data } = await supabase.auth.getSession();

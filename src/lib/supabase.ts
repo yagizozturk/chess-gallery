@@ -7,7 +7,8 @@ import type { Database } from "@/lib/database.types";
 import { env } from "@/lib/env";
 import { largeSecureStore } from "@/lib/large-secure-store";
 
-// flowType "pkce": OAuth (Google link) returns chessgallery://auth/callback?code=...
+// Apple and Google sign in natively and hand Supabase an ID token (features/auth/account.ts): no OAuth
+// redirect comes back to the app.
 export const supabase = createClient<Database>(env.supabaseUrl, env.supabaseAnonKey, {
   auth: {
     storage: largeSecureStore,

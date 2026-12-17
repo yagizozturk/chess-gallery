@@ -1,25 +1,19 @@
-import { useMutation } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Image, type ImageSource } from "expo-image";
-import { type ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Pressable, StyleSheet, Switch, View } from "react-native";
+import { Pressable, StyleSheet, Switch, View } from "react-native";
 
 import { AppText } from "@/components/app-text";
-import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { Screen } from "@/components/screen";
 import { ScreenHeader } from "@/components/screen-header";
+import { AccountButtons } from "@/features/auth/account-buttons";
+import { linkedProviders, providerEmail } from "@/features/auth/account-rules";
 import { useAuth } from "@/features/auth/auth-provider";
-import {
-  isAppleLinkAvailable,
-  linkApple,
-  linkedProviders,
-  linkGoogle,
-  type LinkProvider,
-  type LinkResult,
-} from "@/features/auth/link-identity";
+import { PROVIDER_NAMES } from "@/features/auth/credentials";
+import { DeleteAccountCard } from "@/features/auth/delete-account-card";
 import { setBoardEffects, useBoardEffects } from "@/features/settings/board-effects-setting";
 import { setBoardTheme, useBoardTheme } from "@/features/settings/board-theme-setting";
 import { NameCard } from "@/features/settings/name-card";
@@ -32,55 +26,14 @@ const ACCOUNT_PICTURE: ImageSource = require("../assets/settings/settings-knight
 // The left column's icons and the board tile share one width, so the rows' text lines up.
 const ICON_SIZE = 46;
 
-const PROVIDER_NAMES: Record<LinkProvider, string> = { apple: "Apple", google: "Google" };
-
 export default function SettingsScreen() {
   const { t } = useTranslation();
   const auth = useAuth();
   const user = auth.status === "signed-in" ? auth.session.user : null;
   const linked = linkedProviders(user?.identities);
-  const [appleAvailable, setAppleAvailable] = useState(false);
   const soundOn = useSoundEnabled();
   const coordinatesShown = useCoordinatesShown();
   const boardEffects = useBoardEffects();
-
-  useEffect(() => {
-    void isAppleLinkAvailable().then(setAppleAvailable);
-  }, []);
-
-  const link = useMutation({
-    mutationFn: async (provider: LinkProvider): Promise<LinkResult> =>
-      provider === "apple" ? linkApple() : linkGoogle(),
-    onSuccess: (result, provider) => {
-      const name = PROVIDER_NAMES[provider];
-      if (result.ok) Alert.alert(t("settings.linkedTitle"), t("settings.linkedBody", { provider: name }));
-      else if (!result.cancelled) Alert.alert(t("settings.linkFailed", { provider: name }), result.error);
-    },
-  });
-
-  const renderProvider = (provider: LinkProvider) =>
-    linked.has(provider) ? (
-      <View key={provider} style={styles.linkedRow}>
-        <SymbolView name={{ ios: "checkmark.seal.fill", android: "verified" }} size={20} tintColor={colors.success} />
-        <AppText>{t("settings.linkedProvider", { provider: PROVIDER_NAMES[provider] })}</AppText>
-      </View>
-    ) : (
-      <Button
-        key={provider}
-        variant={provider === "apple" ? "primary" : "secondary"}
-        title={t("settings.linkWith", { provider: PROVIDER_NAMES[provider] })}
-        icon={
-          provider === "apple" ? (
-            <SymbolView name={{ ios: "apple.logo" }} size={20} tintColor={colors.onYellow} />
-          ) : (
-            <SymbolView name={{ ios: "g.circle.fill", android: "login" }} size={20} tintColor={colors.text} />
-          )
-        }
-        loading={link.isPending && link.variables === provider}
-        disabled={link.isPending}
-        onPress={() => link.mutate(provider)}
-      />
-    );
 
   return (
     <Screen scroll header={<ScreenHeader title={t("settings.title")} />}>
@@ -92,10 +45,20 @@ export default function SettingsScreen() {
         <AppText style={[styles.hint, styles.center]}>
           {user?.is_anonymous ? t("settings.guestHint") : t("settings.linkedHint")}
         </AppText>
-        <View style={styles.buttons}>
-          {appleAvailable || linked.has("apple") ? renderProvider("apple") : null}
-          {renderProvider("google")}
-        </View>
+        {linked.map((provider) => {
+          const email = providerEmail(user?.identities, provider);
+          return (
+            <View key={provider} style={styles.linkedRow}>
+              <SymbolView name={{ ios: "checkmark.seal.fill", android: "verified" }} size={20} tintColor={colors.success} />
+              <View style={styles.linkedText}>
+                <AppText>{t("account.linkedWith", { provider: PROVIDER_NAMES[provider] })}</AppText>
+                {email ? <AppText style={styles.hint}>{email}</AppText> : null}
+              </View>
+            </View>
+          );
+        })}
+        {/* A guest saves the account here; a saved account can add the other provider. */}
+        <AccountButtons exclude={linked} />
       </Card>
 
       <NameCard />
@@ -149,6 +112,8 @@ export default function SettingsScreen() {
           <SymbolView name={{ ios: "chevron.right", android: "chevron_right" }} size={18} weight="semibold" tintColor={colors.accent} />
         </Pressable>
       </Card>
+
+      <DeleteAccountCard />
     </Screen>
   );
 }
@@ -244,10 +209,10 @@ function BoardThemePicker() {
 
 const styles = StyleSheet.create({
   accountCard: { alignItems: "stretch", paddingTop: spacing.md, paddingBottom: spacing.xl },
+  linkedText: { flex: 1 },
   center: { textAlign: "center" },
   hint: { fontFamily: playFonts.body, fontSize: 15, lineHeight: 20, color: colors.accent },
   rowTitle: { fontFamily: playFonts.heading, fontSize: 22, lineHeight: 28, color: colors.text },
-  buttons: { gap: spacing.md, marginTop: spacing.sm },
   linkedRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 },
   switchRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   switchText: { flex: 1, gap: 2 },

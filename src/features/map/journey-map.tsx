@@ -24,6 +24,7 @@ import type { GuessResult, Journey, JourneySection } from "@/api/types";
 import { Chunky } from "@/components/chunky";
 import { TAB_BAR_HEIGHT } from "@/components/tab-bar";
 import { useToast } from "@/components/toast";
+import { SaveAccountReminder } from "@/features/auth/save-account-reminder";
 import { DECORATIONS_BUCKET, decorationsByBend } from "@/features/map/decorations";
 import { figureBox, figureDecorations, figuresByBend, wallAroundFigure } from "@/features/map/figures";
 import { FinalPainting, finalPaintingSize } from "@/features/map/final-painting";
@@ -395,6 +396,9 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
 
   const band = sections[bandSection]!;
   const viewerIndex = sections.findIndex((section) => section.section_id === viewer.sectionId);
+  // The guest's "save your collection" waits until nothing is over the map (after the won painting's viewer).
+  const calm = focused && !pending && !viewer.open && !guess.open && !nextViewer && !popup;
+  const completedPaintings = sections.filter((section) => section.status === "completed").length;
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
@@ -483,6 +487,7 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
         onClose={onViewerClosed}
         onUrlExpired={onUrlExpired}
       />
+      <SaveAccountReminder ready={calm} completedPaintings={completedPaintings} />
     </View>
   );
 }

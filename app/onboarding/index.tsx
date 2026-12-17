@@ -1,10 +1,14 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { ArrowRight } from "lucide-react-native";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useToast } from "@/components/toast";
+import { useAnyProvider } from "@/features/auth/account-buttons";
+import { AccountSheet } from "@/features/auth/account-sheet";
 import { StillBackdrop } from "@/features/map/map-backdrop";
 import { PlayButton } from "@/features/onboarding/ui/play-button";
 import { PlayText } from "@/features/onboarding/ui/play-text";
@@ -13,9 +17,25 @@ import { playColors, playFonts } from "@/theme";
 const LOGO = require("../../assets/splash/logo.png");
 const LISA = require("../../assets/splash/lisa.png");
 
-/** The first screen: the logo, Lisa playing a knight out of her frame, one line, Start. Nothing scrolls. */
+/**
+ * The first screen: the logo, Lisa playing a knight out of her frame, one line, Start. Nothing scrolls.
+ * Under Start, "I already have an account" brings back a saved player (specs/027).
+ */
 export default function WelcomeScreen() {
   const { t } = useTranslation();
+  const toast = useToast();
+  const anyProvider = useAnyProvider();
+  const [signIn, setSignIn] = useState(false);
+
+  // The account was found: AuthProvider now has its session and the root guard opens the map.
+  const onSwitched = () => setSignIn(false);
+  // No account with that identity: this new guest was saved under it instead. On to the level question.
+  const onLinked = () => {
+    setSignIn(false);
+    toast.show({ title: t("account.newJourneyTitle"), message: t("account.newJourneyBody"), tone: "info" });
+    router.push("/onboarding/level");
+  };
+
   return (
     <SafeAreaView style={styles.root} edges={["top", "bottom"]}>
       <StillBackdrop />
@@ -36,7 +56,26 @@ export default function WelcomeScreen() {
           icon={<ArrowRight size={26} strokeWidth={3.5} color={playColors.onButton} />}
           onPress={() => router.push("/onboarding/level")}
         />
+        {anyProvider ? (
+          <Pressable
+            onPress={() => setSignIn(true)}
+            accessibilityRole="button"
+            hitSlop={8}
+            style={({ pressed }) => [styles.haveAccount, pressed && styles.pressed]}
+          >
+            <PlayText style={styles.haveAccountText}>{t("account.haveAccount")}</PlayText>
+          </Pressable>
+        ) : null}
       </View>
+      <AccountSheet
+        visible={signIn}
+        title={t("account.signInTitle")}
+        message={t("account.signInBody")}
+        dismissLabel={t("common.cancel")}
+        onClose={() => setSignIn(false)}
+        onLinked={onLinked}
+        onSwitched={onSwitched}
+      />
     </SafeAreaView>
   );
 }
@@ -55,5 +94,8 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 4,
   },
-  footer: { paddingHorizontal: 22, paddingBottom: 14, paddingTop: 10 },
+  footer: { paddingHorizontal: 22, paddingBottom: 14, paddingTop: 10, gap: 6 },
+  haveAccount: { alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: 12 },
+  haveAccountText: { fontFamily: playFonts.bodyBold, fontSize: 18, lineHeight: 24, color: playColors.cream, textDecorationLine: "underline" },
+  pressed: { opacity: 0.6 },
 });

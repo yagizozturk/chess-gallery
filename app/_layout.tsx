@@ -75,9 +75,6 @@ function RootNavigator() {
         <Stack.Protected guard={state === "loading"}>
           <Stack.Screen name="loading" />
         </Stack.Protected>
-
-        {/* OAuth (Google link) returns here; the auth session has already handled the URL. */}
-        <Stack.Screen name="auth/callback" />
       </Stack>
       {/* After a cold start: the logo over the first screen for a moment; it hides the native splash. */}
       <AppSplash ready={state !== "loading" || !!error} />
