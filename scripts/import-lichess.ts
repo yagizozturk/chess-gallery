@@ -30,7 +30,6 @@
  * part of the seed (paintings, sections, chapters) stays. Ids are UUIDv5 of the Lichess id, so re-running the
  * script gives the same rows.
  */
-import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 
@@ -40,6 +39,7 @@ import { Chess } from "chess.js";
 import { readLichessCsv, type LichessCsvRow } from "./lichess/csv.ts";
 import { resolveThemes, type ResolvedTheme } from "./lichess/themes.ts";
 import { connect, parseTarget } from "./lib/supabase-target.ts";
+import { uuidV5 as uuidV5In } from "./lib/uuid.ts";
 
 const BEGIN_MARKER = "-- BEGIN GENERATED PUZZLES";
 const END_MARKER = "-- END GENERATED PUZZLES";
@@ -165,13 +165,8 @@ function spread(buckets: PreparedPuzzle[][], limit: number): PreparedPuzzle[] {
 // --------------------------------------------------------------------------------------------------------------------
 // SQL
 // --------------------------------------------------------------------------------------------------------------------
-function uuidV5(name: string, namespace = UUID_NAMESPACE): string {
-  const ns = Buffer.from(namespace.replace(/-/g, ""), "hex");
-  const hash = createHash("sha1").update(ns).update(name, "utf8").digest();
-  hash[6] = (hash[6]! & 0x0f) | 0x50;
-  hash[8] = (hash[8]! & 0x3f) | 0x80;
-  const hex = hash.subarray(0, 16).toString("hex");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+function uuidV5(name: string): string {
+  return uuidV5In(name, UUID_NAMESPACE);
 }
 
 function sql(value: string | number | null): string {

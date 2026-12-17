@@ -20,6 +20,7 @@
     "section-name:sync": "tsx scripts/sync-section-names.ts",
     "figure:sync": "tsx scripts/sync-figures.ts",
     "painting-description:sync": "tsx scripts/sync-painting-descriptions.ts",
+    "painting:sync": "tsx scripts/sync-paintings.ts",
     "dev:device-signing": "tsx scripts/device-signing.ts",
     "db:types:remote": "supabase gen types --lang typescript --schema public --remote > src/lib/database.types.ts",
     "licenses": "tsx scripts/generate-licenses.ts",

@@ -20,6 +20,8 @@ scripts/data/*.png
 scripts/data/*.webp
 scripts/data/*.tif
 scripts/data/*.tiff
+# Images downloaded by scripts/sync-paintings.ts
+scripts/data/paintings/
 
 # Expo
 .expo/

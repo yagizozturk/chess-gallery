@@ -1,0 +1,517 @@
+[
+  {
+    "slug": "mona-lisa",
+    "title": "Mona Lisa",
+    "artist": "Leonardo da Vinci",
+    "year": "c. 1503–1519",
+    "museum": "Louvre, Paris",
+    "image": "Mona Lisa, by Leonardo da Vinci, from C2RMF retouched.jpg",
+    "tr": { "title": "Mona Lisa", "artist": "Leonardo da Vinci" },
+    "answers": {
+      "en": ["Mona Lisa", "La Gioconda", "Portrait of Lisa Gherardini"],
+      "tr": ["Mona Lisa Portresi"],
+      "fr": ["La Joconde"],
+      "it": ["Monna Lisa", "Ritratto di Monna Lisa"]
+    }
+  },
+  {
+    "slug": "the-kiss",
+    "title": "The Kiss",
+    "artist": "Gustav Klimt",
+    "year": "1907–1908",
+    "museum": "Belvedere, Vienna",
+    "image": "The Kiss - Gustav Klimt - Google Cultural Institute.jpg",
+    "tr": { "title": "Öpücük", "artist": "Gustav Klimt" },
+    "answers": {
+      "en": ["The Kiss", "Lovers"],
+      "tr": ["Öpücük", "Öpüş"],
+      "de": ["Der Kuss", "Liebespaar"],
+      "fr": ["Le Baiser"],
+      "it": ["Il bacio"],
+      "es": ["El beso"],
+      "nl": ["De kus"]
+    }
+  },
+  {
+    "slug": "the-scream",
+    "title": "The Scream",
+    "artist": "Edvard Munch",
+    "year": "1893",
+    "museum": "National Museum, Oslo",
+    "image": "Edvard Munch - The Scream - NG.M.00939 - National Museum of Art, Architecture and Design.jpg",
+    "tr": { "title": "Çığlık", "artist": "Edvard Munch" },
+    "answers": {
+      "en": ["The Scream", "The Scream of Nature", "The Cry"],
+      "tr": ["Çığlık"],
+      "no": ["Skrik"],
+      "de": ["Der Schrei"],
+      "fr": ["Le Cri"],
+      "it": ["L'urlo"],
+      "es": ["El grito"],
+      "nl": ["De schreeuw"]
+    }
+  },
+  {
+    "slug": "the-birth-of-venus",
+    "title": "The Birth of Venus",
+    "artist": "Sandro Botticelli",
+    "year": "c. 1484–1486",
+    "museum": "Uffizi Gallery, Florence",
+    "image": "Sandro Botticelli - La nascita di Venere - Google Art Project - edited.jpg",
+    "tr": { "title": "Venüs'ün Doğuşu", "artist": "Sandro Botticelli" },
+    "answers": {
+      "en": ["The Birth of Venus"],
+      "tr": ["Venüs'ün Doğuşu"],
+      "it": ["La nascita di Venere"],
+      "fr": ["La Naissance de Vénus"],
+      "de": ["Die Geburt der Venus"],
+      "es": ["El nacimiento de Venus"],
+      "nl": ["De geboorte van Venus"]
+    }
+  },
+  {
+    "slug": "the-tortoise-trainer",
+    "title": "The Tortoise Trainer",
+    "artist": "Osman Hamdi Bey",
+    "year": "1906",
+    "museum": "Pera Museum, Istanbul",
+    "image": "Osman Hamdi Bey - The Tortoise Trainer - Google Art Project.jpg",
+    "tr": { "title": "Kaplumbağa Terbiyecisi", "artist": "Osman Hamdi Bey" },
+    "answers": {
+      "en": ["The Tortoise Trainer", "The Turtle Trainer"],
+      "tr": ["Kaplumbağa Terbiyecisi", "Kaplumbağa Eğiticisi"]
+    }
+  },
+  {
+    "slug": "the-night-watch",
+    "title": "The Night Watch",
+    "artist": "Rembrandt",
+    "year": "1642",
+    "museum": "Rijksmuseum, Amsterdam",
+    "image": "La ronda de noche, por Rembrandt van Rijn.jpg",
+    "tr": { "title": "Gece Devriyesi", "artist": "Rembrandt" },
+    "answers": {
+      "en": ["The Night Watch", "The Company of Frans Banninck Cocq"],
+      "tr": ["Gece Devriyesi", "Gece Nöbeti", "Gece Bekçileri"],
+      "nl": ["De Nachtwacht"],
+      "fr": ["La Ronde de nuit"],
+      "de": ["Die Nachtwache"],
+      "it": ["La ronda di notte"],
+      "es": ["La ronda de noche"]
+    }
+  },
+  {
+    "slug": "sunflowers",
+    "title": "Sunflowers",
+    "artist": "Vincent van Gogh",
+    "year": "1888",
+    "museum": "National Gallery, London",
+    "image": "Vincent van Gogh - Sunflowers (1888, National Gallery London).jpg",
+    "tr": { "title": "Ayçiçekleri", "artist": "Vincent van Gogh" },
+    "answers": {
+      "en": ["Sunflowers", "Vase with Fifteen Sunflowers"],
+      "tr": ["Ayçiçekleri", "Günebakanlar", "Vazoda Ayçiçekleri"],
+      "nl": ["Zonnebloemen"],
+      "fr": ["Les Tournesols"],
+      "de": ["Sonnenblumen"],
+      "it": ["I girasoli"],
+      "es": ["Los girasoles"]
+    }
+  },
+  {
+    "slug": "the-last-supper",
+    "title": "The Last Supper",
+    "artist": "Leonardo da Vinci",
+    "year": "c. 1495–1498",
+    "museum": "Santa Maria delle Grazie, Milan",
+    "image": "Leonardo da Vinci (1452-1519) - The Last Supper (1495-1498).jpg",
+    "tr": { "title": "Son Akşam Yemeği", "artist": "Leonardo da Vinci" },
+    "answers": {
+      "en": ["The Last Supper"],
+      "tr": ["Son Akşam Yemeği", "Son Yemek"],
+      "it": ["L'Ultima Cena", "Il Cenacolo"],
+      "fr": ["La Cène"],
+      "de": ["Das Abendmahl", "Das letzte Abendmahl"],
+      "es": ["La Última Cena"],
+      "nl": ["Het Laatste Avondmaal"]
+    }
+  },
+  {
+    "slug": "liberty-leading-the-people",
+    "title": "Liberty Leading the People",
+    "artist": "Eugène Delacroix",
+    "year": "1830",
+    "museum": "Louvre, Paris",
+    "image": "La Liberté guidant le peuple - Eugène Delacroix - Musée du Louvre Peintures RF 129 - après restauration 2024.jpg",
+    "tr": { "title": "Halka Yol Gösteren Özgürlük", "artist": "Eugène Delacroix" },
+    "answers": {
+      "en": ["Liberty Leading the People"],
+      "tr": ["Halka Yol Gösteren Özgürlük", "Halkı Yönlendiren Özgürlük", "Halka Önderlik Eden Özgürlük"],
+      "fr": ["La Liberté guidant le peuple"],
+      "de": ["Die Freiheit führt das Volk"],
+      "it": ["La Libertà che guida il popolo"],
+      "es": ["La Libertad guiando al pueblo"],
+      "nl": ["De Vrijheid leidt het volk"]
+    }
+  },
+  {
+    "slug": "wanderer-above-the-sea-of-fog",
+    "title": "Wanderer above the Sea of Fog",
+    "artist": "Caspar David Friedrich",
+    "year": "c. 1817",
+    "museum": "Hamburger Kunsthalle, Hamburg",
+    "image": "Friedrich, Caspar David - Wanderer über dem Nebelmeer.jpg",
+    "tr": { "title": "Sis Denizi Üzerindeki Gezgin", "artist": "Caspar David Friedrich" },
+    "answers": {
+      "en": ["Wanderer above the Sea of Fog", "Wanderer above the Mist", "Wanderer above a Sea of Fog"],
+      "tr": ["Sis Denizi Üzerindeki Gezgin", "Sis Denizinin Üzerindeki Gezgin", "Sisler Üzerindeki Gezgin"],
+      "de": ["Der Wanderer über dem Nebelmeer"],
+      "fr": ["Le Voyageur contemplant une mer de nuages"],
+      "it": ["Viandante sul mare di nebbia"],
+      "es": ["El caminante sobre el mar de nubes"]
+    }
+  },
+  {
+    "slug": "impression-sunrise",
+    "title": "Impression, Sunrise",
+    "artist": "Claude Monet",
+    "year": "1872",
+    "museum": "Musée Marmottan Monet, Paris",
+    "image": "Monet - Impression, Sunrise.jpg",
+    "tr": { "title": "İzlenim, Gün Doğumu", "artist": "Claude Monet" },
+    "answers": {
+      "en": ["Impression, Sunrise"],
+      "tr": ["İzlenim, Gün Doğumu", "İzlenim: Güneş Doğarken", "İzlenim, Doğan Güneş"],
+      "fr": ["Impression, soleil levant"],
+      "de": ["Impression, Sonnenaufgang"],
+      "it": ["Impressione, levar del sole"],
+      "es": ["Impresión, sol naciente"]
+    }
+  },
+  {
+    "slug": "napoleon-crossing-the-alps",
+    "title": "Napoleon Crossing the Alps",
+    "artist": "Jacques-Louis David",
+    "year": "1801",
+    "museum": "Château de Malmaison, Rueil-Malmaison",
+    "image": "David - Napoleon crossing the Alps - Malmaison2.jpg",
+    "tr": { "title": "Alpleri Geçen Napolyon", "artist": "Jacques-Louis David" },
+    "answers": {
+      "en": ["Napoleon Crossing the Alps", "Bonaparte Crossing the Great St Bernard Pass", "Napoleon at the Saint-Bernard Pass"],
+      "tr": ["Alpleri Geçen Napolyon", "Napolyon Alpleri Geçerken", "Napolyon'un Alpleri Geçişi"],
+      "fr": ["Bonaparte franchissant le Grand-Saint-Bernard", "Bonaparte franchissant les Alpes"],
+      "de": ["Napoleon überquert die Alpen"],
+      "it": ["Napoleone attraversa le Alpi"],
+      "es": ["Napoleón cruzando los Alpes"]
+    }
+  },
+  {
+    "slug": "the-creation-of-adam",
+    "title": "The Creation of Adam",
+    "artist": "Michelangelo",
+    "year": "c. 1512",
+    "museum": "Sistine Chapel, Vatican City",
+    "image": "The Creation of Adam perspective fix.jpg",
+    "tr": { "title": "Âdem'in Yaratılışı", "artist": "Michelangelo" },
+    "answers": {
+      "en": ["The Creation of Adam"],
+      "tr": ["Âdem'in Yaratılışı", "Adem'in Yaratılması"],
+      "it": ["La creazione di Adamo"],
+      "fr": ["La Création d'Adam"],
+      "de": ["Die Erschaffung Adams"],
+      "es": ["La creación de Adán"]
+    }
+  },
+  {
+    "slug": "a-sunday-on-la-grande-jatte",
+    "title": "A Sunday on La Grande Jatte",
+    "artist": "Georges Seurat",
+    "year": "1884–1886",
+    "museum": "Art Institute of Chicago, Chicago",
+    "image": "A Sunday on La Grande Jatte, Georges Seurat, 1884.jpg",
+    "tr": { "title": "La Grande Jatte Adasında Bir Pazar Öğleden Sonrası", "artist": "Georges Seurat" },
+    "answers": {
+      "en": ["A Sunday on La Grande Jatte", "A Sunday Afternoon on the Island of La Grande Jatte", "La Grande Jatte"],
+      "tr": ["La Grande Jatte Adasında Bir Pazar Öğleden Sonrası", "La Grande Jatte Adasında Bir Pazar", "Grande Jatte'da Pazar"],
+      "fr": ["Un dimanche après-midi à l'Île de la Grande Jatte"],
+      "de": ["Ein Sonntagnachmittag auf der Insel La Grande Jatte"],
+      "it": ["Una domenica pomeriggio sull'isola della Grande-Jatte"],
+      "es": ["Tarde de domingo en la isla de La Grande Jatte"]
+    }
+  },
+  {
+    "slug": "the-ambassadors",
+    "title": "The Ambassadors",
+    "artist": "Hans Holbein the Younger",
+    "year": "1533",
+    "museum": "National Gallery, London",
+    "image": "Hans Holbein the Younger - The Ambassadors - Google Art Project.jpg",
+    "tr": { "title": "Elçiler", "artist": "Genç Hans Holbein" },
+    "answers": {
+      "en": ["The Ambassadors", "Jean de Dinteville and Georges de Selve"],
+      "tr": ["Elçiler", "Büyükelçiler"],
+      "fr": ["Les Ambassadeurs"],
+      "de": ["Die Gesandten"],
+      "it": ["Gli ambasciatori"],
+      "es": ["Los embajadores"],
+      "nl": ["De ambassadeurs"]
+    }
+  },
+  {
+    "slug": "portrait-of-sultan-mehmed-ii",
+    "title": "Portrait of Sultan Mehmed II",
+    "artist": "Gentile Bellini",
+    "year": "1480",
+    "museum": "National Gallery, London",
+    "image": "Bellini, Gentile - Sultan Mehmet II.jpg",
+    "tr": { "title": "Fatih Sultan Mehmed Portresi", "artist": "Gentile Bellini" },
+    "answers": {
+      "en": ["Portrait of Sultan Mehmed II", "The Sultan Mehmet II", "Portrait of Mehmed the Conqueror"],
+      "tr": ["Fatih Sultan Mehmed Portresi", "Fatih Sultan Mehmet", "Fatih'in Portresi", "II. Mehmed Portresi"],
+      "it": ["Ritratto di Maometto II"]
+    }
+  },
+  {
+    "slug": "the-hunters-in-the-snow",
+    "title": "The Hunters in the Snow",
+    "artist": "Pieter Bruegel the Elder",
+    "year": "1565",
+    "museum": "Kunsthistorisches Museum, Vienna",
+    "image": "Pieter Bruegel the Elder - Hunters in the Snow (Winter) - Google Art Project.jpg",
+    "tr": { "title": "Karda Avcılar", "artist": "Yaşlı Pieter Bruegel" },
+    "answers": {
+      "en": ["The Hunters in the Snow", "The Return of the Hunters"],
+      "tr": ["Karda Avcılar", "Kardaki Avcılar", "Avcıların Dönüşü"],
+      "nl": ["De jagers in de sneeuw"],
+      "de": ["Die Jäger im Schnee"],
+      "fr": ["Les Chasseurs dans la neige"],
+      "it": ["Cacciatori nella neve"],
+      "es": ["Cazadores en la nieve"]
+    }
+  },
+  {
+    "slug": "whistlers-mother",
+    "title": "Whistler's Mother",
+    "artist": "James McNeill Whistler",
+    "year": "1871",
+    "museum": "Musée d'Orsay, Paris",
+    "image": "Whistlers Mother high res.jpg",
+    "tr": { "title": "Whistler'ın Annesi", "artist": "James McNeill Whistler" },
+    "answers": {
+      "en": ["Whistler's Mother", "Arrangement in Grey and Black No. 1", "Portrait of the Artist's Mother"],
+      "tr": ["Whistler'ın Annesi", "Gri ve Siyah Düzenleme", "Ressamın Annesi"],
+      "fr": ["La Mère de Whistler", "Arrangement en gris et noir n° 1"],
+      "de": ["Whistlers Mutter"],
+      "it": ["La madre di Whistler"],
+      "es": ["La madre de Whistler"]
+    }
+  },
+  {
+    "slug": "the-third-of-may-1808",
+    "title": "The Third of May 1808",
+    "artist": "Francisco Goya",
+    "year": "1814",
+    "museum": "Museo del Prado, Madrid",
+    "image": "El Tres de Mayo, by Francisco de Goya, from Prado in Google Earth.jpg",
+    "tr": { "title": "3 Mayıs 1808", "artist": "Francisco Goya" },
+    "answers": {
+      "en": ["The Third of May 1808", "The Third of May", "The Executions of the Third of May"],
+      "tr": ["3 Mayıs 1808", "Üç Mayıs 1808", "3 Mayıs 1808 İdamları"],
+      "es": ["El tres de mayo de 1808 en Madrid", "El 3 de mayo de 1808", "Los fusilamientos del tres de mayo", "Tres de mayo"],
+      "fr": ["Tres de Mayo 1808"],
+      "de": ["Die Erschießung der Aufständischen"],
+      "it": ["Il 3 maggio 1808"]
+    }
+  },
+  {
+    "slug": "the-arnolfini-portrait",
+    "title": "The Arnolfini Portrait",
+    "artist": "Jan van Eyck",
+    "year": "1434",
+    "museum": "National Gallery, London",
+    "image": "Van Eyck - Arnolfini Portrait.jpg",
+    "tr": { "title": "Arnolfini Portresi", "artist": "Jan van Eyck" },
+    "answers": {
+      "en": ["The Arnolfini Portrait", "The Arnolfini Wedding", "The Arnolfini Marriage", "Portrait of Giovanni Arnolfini and his Wife"],
+      "tr": ["Arnolfini Portresi", "Arnolfini Çifti", "Arnolfini'nin Düğünü"],
+      "nl": ["Portret van Giovanni Arnolfini en zijn vrouw"],
+      "fr": ["Les Époux Arnolfini"],
+      "de": ["Die Arnolfini-Hochzeit"],
+      "it": ["I coniugi Arnolfini"],
+      "es": ["El matrimonio Arnolfini"]
+    }
+  },
+  {
+    "slug": "the-school-of-athens",
+    "title": "The School of Athens",
+    "artist": "Raphael",
+    "year": "1509–1511",
+    "museum": "Raphael Rooms, Vatican City",
+    "image": "\"The School of Athens\" by Raffaello Sanzio da Urbino.jpg",
+    "grid": "4x4",
+    "tr": { "title": "Atina Okulu", "artist": "Rafael" },
+    "answers": {
+      "en": ["The School of Athens"],
+      "tr": ["Atina Okulu", "Atina Mektebi"],
+      "it": ["La Scuola di Atene"],
+      "fr": ["L'École d'Athènes"],
+      "de": ["Die Schule von Athen"],
+      "es": ["La escuela de Atenas"],
+      "nl": ["De School van Athene"]
+    }
+  },
+  {
+    "slug": "the-card-players",
+    "title": "The Card Players",
+    "artist": "Paul Cézanne",
+    "year": "1890–1895",
+    "museum": "Musée d'Orsay, Paris",
+    "image": "Les Joueurs de cartes, par Paul Cézanne.jpg",
+    "tr": { "title": "Kâğıt Oyuncuları", "artist": "Paul Cézanne" },
+    "answers": {
+      "en": ["The Card Players"],
+      "tr": ["Kâğıt Oyuncuları", "Kart Oyuncuları", "İskambil Oyuncuları", "Kâğıt Oynayanlar"],
+      "fr": ["Les Joueurs de cartes"],
+      "de": ["Die Kartenspieler"],
+      "it": ["I giocatori di carte"],
+      "es": ["Los jugadores de cartas"]
+    }
+  },
+  {
+    "slug": "the-raft-of-the-medusa",
+    "title": "The Raft of the Medusa",
+    "artist": "Théodore Géricault",
+    "year": "1818–1819",
+    "museum": "Louvre, Paris",
+    "image": "JEAN LOUIS THÉODORE GÉRICAULT - La Balsa de la Medusa (Museo del Louvre, 1818-19).jpg",
+    "tr": { "title": "Medusa'nın Salı", "artist": "Théodore Géricault" },
+    "answers": {
+      "en": ["The Raft of the Medusa"],
+      "tr": ["Medusa'nın Salı", "Medusa Salı"],
+      "fr": ["Le Radeau de la Méduse"],
+      "de": ["Das Floß der Medusa"],
+      "it": ["La zattera della Medusa"],
+      "es": ["La balsa de la Medusa"],
+      "nl": ["Het vlot van de Medusa"]
+    }
+  },
+  {
+    "slug": "dance-at-le-moulin-de-la-galette",
+    "title": "Dance at Le Moulin de la Galette",
+    "artist": "Pierre-Auguste Renoir",
+    "year": "1876",
+    "museum": "Musée d'Orsay, Paris",
+    "image": "Renoir, Pierre-Auguste - Dance at Le Moulin de la Galette, 1876.jpg",
+    "tr": { "title": "Moulin de la Galette'te Dans", "artist": "Pierre-Auguste Renoir" },
+    "answers": {
+      "en": ["Dance at Le Moulin de la Galette", "Dance at the Moulin de la Galette"],
+      "tr": ["Moulin de la Galette'te Dans", "Moulin de la Galette'de Balo", "Moulin de la Galette Balosu"],
+      "fr": ["Bal du moulin de la Galette"],
+      "de": ["Tanz im Moulin de la Galette"],
+      "it": ["Ballo al Moulin de la Galette"],
+      "es": ["Baile en el Moulin de la Galette"]
+    }
+  },
+  {
+    "slug": "the-swing",
+    "title": "The Swing",
+    "artist": "Jean-Honoré Fragonard",
+    "year": "c. 1767",
+    "museum": "Wallace Collection, London",
+    "image": "Fragonard, The Swing.jpg",
+    "tr": { "title": "Salıncak", "artist": "Jean-Honoré Fragonard" },
+    "answers": {
+      "en": ["The Swing", "The Happy Accidents of the Swing"],
+      "tr": ["Salıncak", "Salıncaktaki Kadın"],
+      "fr": ["L'Escarpolette", "Les Hasards heureux de l'escarpolette"],
+      "de": ["Die Schaukel"],
+      "it": ["L'altalena"],
+      "es": ["El columpio"],
+      "nl": ["De schommel"]
+    }
+  },
+  {
+    "slug": "the-gleaners",
+    "title": "The Gleaners",
+    "artist": "Jean-François Millet",
+    "year": "1857",
+    "museum": "Musée d'Orsay, Paris",
+    "image": "Jean-François Millet - Des glaneuses.jpg",
+    "tr": { "title": "Başak Toplayan Kadınlar", "artist": "Jean-François Millet" },
+    "answers": {
+      "en": ["The Gleaners"],
+      "tr": ["Başak Toplayan Kadınlar", "Başak Toplayanlar", "Başakçılar"],
+      "fr": ["Des glaneuses", "Les Glaneuses"],
+      "de": ["Die Ährenleserinnen"],
+      "it": ["Le spigolatrici"],
+      "es": ["Las espigadoras"]
+    }
+  },
+  {
+    "slug": "the-fighting-temeraire",
+    "title": "The Fighting Temeraire",
+    "artist": "J. M. W. Turner",
+    "year": "1839",
+    "museum": "National Gallery, London",
+    "image": "Turner, J. M. W. - The Fighting Téméraire tugged to her last Berth to be broken.jpg",
+    "tr": { "title": "Savaşçı Temeraire", "artist": "J. M. W. Turner" },
+    "answers": {
+      "en": ["The Fighting Temeraire", "The Fighting Temeraire Tugged to Her Last Berth to Be Broken Up"],
+      "tr": ["Savaşçı Temeraire", "Temeraire Savaş Gemisi", "Temeraire'in Son Yolculuğu"],
+      "fr": ["Le Dernier Voyage du Téméraire"],
+      "de": ["Die letzte Fahrt der Temeraire"]
+    }
+  },
+  {
+    "slug": "las-meninas",
+    "title": "Las Meninas",
+    "artist": "Diego Velázquez",
+    "year": "1656",
+    "museum": "Museo del Prado, Madrid",
+    "image": "Las Meninas, by Diego Velázquez, from Prado in Google Earth.jpg",
+    "grid": "4x4",
+    "tr": { "title": "Nedimeler", "artist": "Diego Velázquez" },
+    "answers": {
+      "en": ["Las Meninas", "The Maids of Honour", "The Maids of Honor", "The Family of Philip IV"],
+      "tr": ["Nedimeler", "Saray Nedimeleri"],
+      "es": ["La familia de Felipe IV"],
+      "fr": ["Les Ménines"],
+      "de": ["Die Hoffräulein"],
+      "nl": ["De hofdames"]
+    }
+  },
+  {
+    "slug": "the-sleeping-gypsy",
+    "title": "The Sleeping Gypsy",
+    "artist": "Henri Rousseau",
+    "year": "1897",
+    "museum": "Museum of Modern Art, New York",
+    "image": "La Bohémienne endormie.jpg",
+    "tr": { "title": "Uyuyan Çingene", "artist": "Henri Rousseau" },
+    "answers": {
+      "en": ["The Sleeping Gypsy"],
+      "tr": ["Uyuyan Çingene", "Uyuyan Çingene Kadın"],
+      "fr": ["La Bohémienne endormie"],
+      "de": ["Die schlafende Zigeunerin"],
+      "it": ["La zingara addormentata"],
+      "es": ["La gitana dormida"]
+    }
+  },
+  {
+    "slug": "a-bar-at-the-folies-bergere",
+    "title": "A Bar at the Folies-Bergère",
+    "artist": "Édouard Manet",
+    "year": "1882",
+    "museum": "Courtauld Gallery, London",
+    "image": "Edouard Manet, A Bar at the Folies-Bergère.jpg",
+    "tr": { "title": "Folies-Bergère'de Bir Bar", "artist": "Édouard Manet" },
+    "answers": {
+      "en": ["A Bar at the Folies-Bergère"],
+      "tr": ["Folies-Bergère'de Bir Bar", "Folies-Bergère Barı"],
+      "fr": ["Un bar aux Folies-Bergère"],
+      "de": ["Bar in den Folies-Bergère"],
+      "it": ["Il bar delle Folies-Bergère"],
+      "es": ["Un bar del Folies-Bergère"]
+    }
+  }
+]
