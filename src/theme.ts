@@ -71,8 +71,6 @@ export const darkMapColors = {
   spark: "#FEC537",
   frame: "#FAE1C0", // the final painting's cream frame
   frameShade: "#DCBA9D",
-  puzzle: "#8D73DA", // the puzzle piece on the final painting
-  puzzleEdge: "#5E48B0",
   button: "#FEFBF7", // round buttons at the top
   buttonEdge: "#D8D1E8",
   buttonIcon: "#6751BA",

@@ -1,6 +1,6 @@
+import { Image } from "expo-image";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
-import Svg, { Path } from "react-native-svg";
 
 import type { JourneySection } from "@/api/types";
 import { fitPainting } from "@/features/map/layout";
@@ -9,7 +9,8 @@ import { TileMosaic } from "@/features/map/tile-mosaic";
 import { darkMapColors } from "@/theme";
 
 const EDGE = 5;
-const PIECE = 30;
+const PIECE = 36;
+const PIECE_SOURCE = require("../../../assets/map/icon-puzzle.png");
 
 /** Outer size of the framed painting of a section on the final step. */
 export function finalPaintingSize(section: JourneySection): { width: number; height: number } {
@@ -53,24 +54,8 @@ export function FinalPainting({ section, onPress, onUrlExpired }: FinalPaintingP
           />
         </View>
       </View>
-      <View pointerEvents="none" style={styles.piece}>
-        <PuzzlePiece />
-      </View>
+      <Image pointerEvents="none" source={PIECE_SOURCE} style={styles.piece} contentFit="contain" />
     </Pressable>
-  );
-}
-
-function PuzzlePiece() {
-  return (
-    <Svg width={PIECE} height={PIECE} viewBox="0 0 32 32">
-      <Path
-        d="M3 9 H11 A4.5 4.5 0 1 1 20 9 H27 V15.5 A4.5 4.5 0 1 1 27 24.5 V30 H3 V24 A4 4 0 1 0 3 16 Z"
-        fill={darkMapColors.puzzle}
-        stroke={darkMapColors.puzzleEdge}
-        strokeWidth={1.5}
-        strokeLinejoin="round"
-      />
-    </Svg>
   );
 }
 
@@ -92,6 +77,6 @@ const styles = StyleSheet.create({
     borderBottomColor: darkMapColors.frameShade,
   },
   canvas: { borderRadius: 2, overflow: "hidden", backgroundColor: "#2A2320" },
-  piece: { position: "absolute", right: -PIECE / 2 + 2, bottom: -PIECE / 2 + 6 },
+  piece: { position: "absolute", width: PIECE, height: PIECE, right: -PIECE / 2 + 2, bottom: -PIECE / 2 + 6 },
   pressed: { transform: [{ scale: 0.97 }] },
 });
