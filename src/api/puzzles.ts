@@ -1,8 +1,8 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { unwrap } from "@/api/errors";
 import { queryKeys } from "@/api/keys";
-import type { PuzzleAssignment, SaveAttemptInput, SaveAttemptResult } from "@/api/types";
+import type { ChapterPreview, PuzzleAssignment, SaveAttemptInput, SaveAttemptResult } from "@/api/types";
 import { supabase } from "@/lib/supabase";
 
 function single(rows: PuzzleAssignment[] | null): PuzzleAssignment {
@@ -21,6 +21,30 @@ export function useStartPuzzleAttempt() {
   return useMutation({
     mutationFn: async (chapterId: string) =>
       single(unwrap(await supabase.rpc("start_puzzle_attempt", { p_chapter_id: chapterId }))),
+    retry: 1,
+  });
+}
+
+/**
+ * get_chapter_preview: the rating and the main theme of the step's puzzle, for the popup on the map.
+ * It assigns the puzzle (Start then plays the same one) but does not start the clock, and calling it
+ * again returns the same puzzle, so it can be a query. Fetched once per step: never refetched in the
+ * background.
+ */
+export function useChapterPreview(chapterId: string | null) {
+  return useQuery({
+    queryKey: queryKeys.chapterPreview(chapterId ?? ""),
+    queryFn: async () => {
+      const rows = unwrap(await supabase.rpc("get_chapter_preview", { p_chapter_id: chapterId! })) as ChapterPreview[] | null;
+      const row = rows?.[0];
+      if (!row) throw new Error("No puzzle returned");
+      return row;
+    },
+    enabled: !!chapterId,
+    staleTime: Infinity,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     retry: 1,
   });
 }

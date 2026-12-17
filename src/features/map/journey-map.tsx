@@ -3,7 +3,7 @@ import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type FlatList, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import { BackHandler, type FlatList, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   cancelAnimation,
   Easing,
@@ -56,6 +56,8 @@ import { sectionTheme } from "@/features/map/section-theme";
 import { SideDecoration } from "@/features/map/side-decoration";
 import { takeStepFocus } from "@/features/map/step-focus";
 import { StepNode } from "@/features/map/step-node";
+import { StepPopup } from "@/features/map/step-popup";
+import { placePopup, type PopupAnchor } from "@/features/map/step-popup-place";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
 import { takePendingReveal, usePendingReveal } from "@/features/puzzle/pending-reveal";
 import { supabase } from "@/lib/supabase";
@@ -76,6 +78,16 @@ type SectionPanel = { sectionId: string | null; open: boolean };
 const CLOSED: SectionPanel = { sectionId: null, open: false };
 /** The viewer, opened by a tap or (unveiling, coins) by the moment the painting is won. */
 type ViewerPanel = SectionPanel & { unveiling: boolean; coins: number };
+/** The popup of a playable step: what it shows, and where. */
+type StepPopupState = {
+  chapterId: string;
+  sectionId: string;
+  sectionIndex: number;
+  number: number;
+  total: number;
+  anchor: PopupAnchor;
+  side: "below" | "above";
+};
 
 type JourneyMapProps = { journey: Journey; onUrlExpired: () => void };
 
@@ -121,6 +133,7 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
   const [viewer, setViewer] = useState<ViewerPanel>({ ...CLOSED, unveiling: false, coins: 0 });
   /** The viewer to open once the guess modal is gone. */
   const [nextViewer, setNextViewer] = useState<ViewerPanel | null>(null);
+  const [popup, setPopup] = useState<StepPopupState | null>(null);
 
   const followScroll = useCallback(() => {
     setBandSection(sectionAt(rows, scrollY.current, visibleHeight));
@@ -166,10 +179,9 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
   useEffect(followScroll, [followScroll]);
 
   const reduceMotion = useReducedMotion();
-  /** Brings a row to the middle of the screen, gliding at a moderate pace (glide.ts); at once with Reduce Motion on. */
-  const scrollToRow = useCallback(
-    (row: MapRow) => {
-      const offset = Math.max(0, row.offset + row.centerY - visibleHeight * FOCUS_AT);
+  /** Glides the list to a scroll position at a moderate pace (glide.ts); at once with Reduce Motion on. */
+  const glideToOffset = useCallback(
+    (offset: number) => {
       if (reduceMotion) {
         listRef.current?.scrollToOffset({ offset, animated: false });
         return;
@@ -180,8 +192,26 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
       glide.value = 0;
       glide.value = withTiming(1, { duration: glideDuration(offset - scrollOffset.value), easing: Easing.inOut(Easing.cubic) });
     },
-    [visibleHeight, reduceMotion, listRef, glide, glideFrom, glideTo, scrollOffset],
+    [reduceMotion, listRef, glide, glideFrom, glideTo, scrollOffset],
   );
+  /** Brings a row to the middle of the screen. */
+  const scrollToRow = useCallback(
+    (row: MapRow) => glideToOffset(Math.max(0, row.offset + row.centerY - visibleHeight * FOCUS_AT)),
+    [glideToOffset, visibleHeight],
+  );
+
+  // The popup closes when the map is left (the puzzle opens over it) and with Android's back.
+  useEffect(() => {
+    if (!focused) setPopup(null);
+  }, [focused]);
+  useEffect(() => {
+    if (!popup) return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      setPopup(null);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [popup]);
 
   // Sent here by another screen (the gallery) to carry on: bring the step to play into view.
   useEffect(() => {
@@ -212,21 +242,32 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
 
   const openPainting = (sectionId: string) => setViewer({ sectionId, open: true, unveiling: false, coins: 0 });
 
-  const onStepPress = (section: JourneySection, row: StepRow, state: StepState) => {
+  /** A playable step opens its popup (under it if it fits, else over it); Start in the popup opens the puzzle. */
+  const onStepPress = (section: JourneySection, row: StepRow, state: StepState, anchor: PopupAnchor) => {
     const chapter = section.chapters[row.stepIndex]!;
     if (state === "current" || state === "open") {
-      router.push({
-        pathname: "/puzzle/[chapterId]",
-        params: {
-          chapterId: chapter.chapter_id,
-          sectionId: section.section_id,
-        },
+      const place = placePopup(anchor, scrollY.current, visibleHeight);
+      if (place.scrollTo !== null) glideToOffset(place.scrollTo);
+      setPopup({
+        chapterId: chapter.chapter_id,
+        sectionId: section.section_id,
+        sectionIndex: row.sectionIndex,
+        number: row.stepIndex + 1,
+        total: section.chapters.length,
+        anchor,
+        side: place.side,
       });
     } else if (section.status === "locked") {
       toast.show({ title: t("map.lockedTitle"), message: t("map.lockedMessage"), tone: "info" });
     } else {
       toast.show({ title: t(state === "completed" ? "section.completedStep" : "section.lockedStep"), tone: "info" });
     }
+  };
+
+  const startPuzzle = () => {
+    if (!popup) return;
+    setPopup(null);
+    router.push({ pathname: "/puzzle/[chapterId]", params: { chapterId: popup.chapterId, sectionId: popup.sectionId } });
   };
 
   const onGuessClosed = (result: GuessResult | null) => {
@@ -263,30 +304,25 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
     const figures = figuresByBend(section.section_id, steps, places, decorations, figurePool);
     // The path below this step is walked once the step under it is solved.
     const walked = section.chapters[row.stepIndex - 1]?.completed ?? false;
-    const press = () => onStepPress(section, row, state);
+    /** The step's knight or button, from the row's top left. */
+    const at = (left: number, top: number, centerX: number, height: number) => ({ left, top, anchor: { x: centerX, top: row.offset + top, bottom: row.offset + top + height } });
 
     let node;
     if (row.slot === 0) {
       const frame = finalPaintingSize(section);
       const playable = state === "current" || state === "open";
+      // In front of the painting's lower left corner.
+      const knightLeft = x - frame.width / 2 - KNIGHT_MARKER.center.x + 4;
+      const knight = at(knightLeft, row.centerY + frame.height / 2 - KNIGHT_MARKER.center.y - 6, knightLeft + KNIGHT_MARKER.center.x, KNIGHT_MARKER.height);
       node = (
         <>
           <View style={[styles.place, { left: x - frame.width / 2, top: row.centerY - frame.height / 2 }]}>
             <FinalPainting section={section} onPress={() => openPainting(section.section_id)} onUrlExpired={onUrlExpired} />
           </View>
           {playable ? (
-            // In front of the painting's lower left corner.
-            <View
-              style={[
-                styles.place,
-                {
-                  left: x - frame.width / 2 - KNIGHT_MARKER.center.x + 4,
-                  top: row.centerY + frame.height / 2 - KNIGHT_MARKER.center.y - 6,
-                },
-              ]}
-            >
+            <View style={[styles.place, { left: knight.left, top: knight.top }]}>
               <KnightMarker
-                onPress={press}
+                onPress={() => onStepPress(section, row, state, knight.anchor)}
                 accessibilityLabel={t("section.finalReveal")}
                 accessibilityState={{ selected: state === "current" }}
               />
@@ -295,17 +331,20 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
         </>
       );
     } else {
-      const knight = state === "current";
+      const buttonHeight = pathButtonHeight(STEP_SIZE);
+      const place =
+        state === "current"
+          ? at(x - KNIGHT_MARKER.center.x, row.centerY - KNIGHT_MARKER.center.y, x, KNIGHT_MARKER.height)
+          : at(x - STEP_SIZE / 2, row.centerY - buttonHeight / 2, x, buttonHeight);
       node = (
-        <View
-          style={[
-            styles.place,
-            knight
-              ? { left: x - KNIGHT_MARKER.center.x, top: row.centerY - KNIGHT_MARKER.center.y }
-              : { left: x - STEP_SIZE / 2, top: row.centerY - pathButtonHeight(STEP_SIZE) / 2 },
-          ]}
-        >
-          <StepNode number={chapter.order_index} type={chapter.type} state={state} theme={theme} onPress={press} />
+        <View style={[styles.place, { left: place.left, top: place.top }]}>
+          <StepNode
+            number={chapter.order_index}
+            type={chapter.type}
+            state={state}
+            theme={theme}
+            onPress={() => onStepPress(section, row, state, place.anchor)}
+          />
         </View>
       );
     }
@@ -390,6 +429,20 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
           scrollEventThrottle={16}
           onScroll={scrollHandler}
         />
+        {popup ? (
+          <StepPopup
+            key={popup.chapterId}
+            chapterId={popup.chapterId}
+            number={popup.number}
+            total={popup.total}
+            theme={sectionTheme(popup.sectionIndex)}
+            anchor={popup.anchor}
+            side={popup.side}
+            scrollY={scrollOffset}
+            onStart={startPuzzle}
+            onClose={() => setPopup(null)}
+          />
+        ) : null}
       </View>
 
       {/* The step to play is off screen: a button at the bottom right glides back to it, its arrow pointing the way. */}

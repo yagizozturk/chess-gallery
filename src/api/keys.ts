@@ -9,6 +9,7 @@ export const queryKeys = {
   /** Prefix of every journey query. */
   journeyAll: ["journey"] as const,
   journey: (locale: Language) => ["journey", locale] as const,
+  chapterPreview: (chapterId: string) => ["chapterPreview", chapterId] as const,
   /** Prefix of both leaderboards. */
   leaderboardAll: ["leaderboard"] as const,
   leaderboard: (period: LeaderboardPeriod) => ["leaderboard", period] as const,

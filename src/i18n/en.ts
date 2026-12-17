@@ -145,6 +145,7 @@ export const en = {
     empty: "No paintings on display yet.",
     fullCollection: "Full collection",
     level: "LEVEL {{n}}",
+    popup: { step: "Step {{n}} of {{total}}", untitled: "Puzzle", start: "Start" },
   },
   section: {
     guess: "Guess the Painting",

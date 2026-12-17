@@ -501,6 +501,11 @@ isOneToOne: false
 "configure_storage_signing":
 { Args: { "p_service_role_key": string,"p_storage_internal_url"?: string,"p_storage_url": string }; Returns: undefined
                            },
+"get_chapter_preview":
+{ Args: { "p_chapter_id": string }; Returns: {
+              "puzzle_rating": number,"theme_slug": string,"theme_title": string
+            }[]
+                           },
 "get_journey":
 { Args: { "p_locale"?: string }; Returns: Json
                            },

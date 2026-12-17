@@ -146,6 +146,7 @@ export const tr: Translation = {
     empty: "Henüz sergilenen tablo yok.",
     fullCollection: "Tam koleksiyon",
     level: "SEVİYE {{n}}",
+    popup: { step: "Adım {{n}} / {{total}}", untitled: "Puzzle", start: "Başla" },
   },
   section: {
     guess: "Tabloyu Tahmin Et",
