@@ -136,6 +136,7 @@ export const en = {
     statStreak_other: "Clean streak: {{count}} solves",
     sectionN: "Section {{n}}",
     unknownPainting: "Painting ?",
+    aboutPainting: "About the painting",
     progress: "{{open}}/{{total}}",
     enlarge: "View the painting full screen",
     tilesOpen: "{{open}} of {{total}} tiles open",

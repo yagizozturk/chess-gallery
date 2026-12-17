@@ -137,6 +137,7 @@ export const tr: Translation = {
     statStreak_other: "Temiz seri: {{count}} çözüm",
     sectionN: "Bölüm {{n}}",
     unknownPainting: "Tablo ?",
+    aboutPainting: "Tablo hakkında",
     progress: "{{open}}/{{total}}",
     enlarge: "Tabloyu tam ekran gör",
     tilesOpen: "{{open}}/{{total}} kare açık",

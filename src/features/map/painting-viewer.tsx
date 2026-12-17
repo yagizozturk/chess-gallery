@@ -1,8 +1,9 @@
+import Info from "lucide-react-native/icons/info";
 import X from "lucide-react-native/icons/x";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated, { FadeIn, FadeOut, SlideInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { JourneySection } from "@/api/types";
@@ -24,6 +25,8 @@ const PLINTH = { slab: 16, ledge: 14, base: 92 };
 const PLINTH_HEIGHT = PLINTH.slab + PLINTH.ledge + PLINTH.base;
 /** The covered painting is seen for a moment before its covers lift. */
 const UNVEIL_DELAY_MS = 600;
+/** The round "i" on the frame's corner. */
+const INFO_BADGE = 34;
 
 type PaintingViewerProps = {
   section: JourneySection | undefined;
@@ -39,7 +42,7 @@ type PaintingViewerProps = {
 
 /**
  * The painting as large as the screen allows, as far as the player has opened it, standing on a plinth
- * in its section's colour. A tap closes it.
+ * in its section's colour. A tap closes it; once revealed, a tap on the painting shows its description.
  */
 export function PaintingViewer({ section, visible, ...props }: PaintingViewerProps) {
   if (!section) return null;
@@ -58,6 +61,7 @@ function ViewerContent({ section, number, theme, unveiling, onClose, onUrlExpire
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [covered, setCovered] = useState(unveiling);
+  const [about, setAbout] = useState(false);
 
   useEffect(() => {
     if (!unveiling) return;
@@ -74,6 +78,7 @@ function ViewerContent({ section, number, theme, unveiling, onClose, onUrlExpire
   );
   const framed = box.width + 2 * FRAME;
   const origin = [painting.year, painting.museum].filter(Boolean).join(" · ");
+  const description = revealed ? painting.description : null;
 
   return (
     <Pressable style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]} onPress={onClose} accessibilityLabel={t("common.close")}>
@@ -101,7 +106,13 @@ function ViewerContent({ section, number, theme, unveiling, onClose, onUrlExpire
         )}
       </View>
       <View style={styles.stage}>
-        <View style={styles.frame}>
+        <Pressable
+          style={styles.frame}
+          disabled={!description}
+          onPress={() => setAbout(true)}
+          accessibilityRole={description ? "button" : undefined}
+          accessibilityLabel={description ? t("map.aboutPainting") : undefined}
+        >
           <View style={styles.canvas}>
             <TileMosaic
               rows={section.grid_rows}
@@ -114,7 +125,12 @@ function ViewerContent({ section, number, theme, unveiling, onClose, onUrlExpire
               onUrlExpired={onUrlExpired}
             />
           </View>
-        </View>
+          {description ? (
+            <Animated.View entering={FadeIn.delay(unveiling ? 900 : 0).duration(400)} style={styles.infoBadge}>
+              <Info size={22} strokeWidth={3} color={darkMapColors.buttonIcon} />
+            </Animated.View>
+          ) : null}
+        </Pressable>
         <View style={[styles.slab, { width: framed * 0.5, backgroundColor: theme.accentDark }]} />
         <View style={[styles.ledge, { width: Math.min(width - spacing.lg * 2, framed * 0.8), backgroundColor: theme.accent }]} />
         <View style={[styles.base, { width: Math.min(width - spacing.xl * 2, framed * 0.72), backgroundColor: theme.accentDark }]}>
@@ -123,7 +139,35 @@ function ViewerContent({ section, number, theme, unveiling, onClose, onUrlExpire
           </AppText>
         </View>
       </View>
+      {about && description ? (
+        <AboutPanel title={t("map.aboutPainting")} text={description} accent={theme.accent} maxHeight={height * 0.6} onClose={() => setAbout(false)} />
+      ) : null}
     </Pressable>
+  );
+}
+
+type AboutPanelProps = { title: string; text: string; accent: string; maxHeight: number; onClose: () => void };
+
+/** The painting's description over the viewer, from the bottom. A tap anywhere hides it again. */
+function AboutPanel({ title, text, accent, maxHeight, onClose }: AboutPanelProps) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} style={styles.aboutBackdrop}>
+      <Pressable style={[styles.aboutRoot, { paddingBottom: insets.bottom + spacing.xl }]} onPress={onClose}>
+        <Animated.View entering={SlideInDown.springify().damping(18)} style={[styles.aboutCard, { maxHeight, borderColor: accent }]}>
+          <AppText style={styles.aboutTitle} maxFontSizeMultiplier={1.2}>
+            {title}
+          </AppText>
+          <ScrollView style={styles.aboutScroll} showsVerticalScrollIndicator={false}>
+            <Pressable onPress={onClose}>
+              <AppText style={styles.aboutText} maxFontSizeMultiplier={1.3}>
+                {text}
+              </AppText>
+            </Pressable>
+          </ScrollView>
+        </Animated.View>
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -155,8 +199,34 @@ const styles = StyleSheet.create({
     borderBottomColor: darkMapColors.frameShade,
   },
   canvas: { borderRadius: 2, overflow: "hidden", backgroundColor: "#2A2320" },
+  infoBadge: {
+    position: "absolute",
+    top: -INFO_BADGE / 3,
+    right: -INFO_BADGE / 3,
+    width: INFO_BADGE,
+    height: INFO_BADGE,
+    borderRadius: INFO_BADGE / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: darkMapColors.button,
+    borderBottomWidth: 3,
+    borderBottomColor: darkMapColors.buttonEdge,
+  },
   slab: { height: PLINTH.slab },
   ledge: { height: PLINTH.ledge, borderRadius: 4 },
   base: { height: PLINTH.base, alignItems: "center", justifyContent: "center", borderBottomLeftRadius: 6, borderBottomRightRadius: 6 },
+  aboutBackdrop: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(8, 9, 24, 0.6)" },
+  aboutRoot: { flex: 1, justifyContent: "flex-end", paddingHorizontal: spacing.lg },
+  aboutCard: {
+    gap: spacing.sm,
+    padding: spacing.xl,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderBottomWidth: 6,
+    backgroundColor: darkMapColors.brick,
+  },
+  aboutTitle: { fontFamily: playFonts.heading, fontSize: 24, lineHeight: 30, color: darkMapColors.text },
+  aboutScroll: { flexGrow: 0 },
+  aboutText: { fontFamily: playFonts.body, fontSize: 17, lineHeight: 25, color: darkMapColors.text },
   level: { fontFamily: playFonts.heading, fontSize: 24, lineHeight: 30, letterSpacing: 1, color: "rgba(255, 255, 255, 0.78)" },
 });

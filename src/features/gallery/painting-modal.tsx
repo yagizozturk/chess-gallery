@@ -3,7 +3,7 @@ import Puzzle from "lucide-react-native/icons/puzzle";
 import Sparkle from "lucide-react-native/icons/sparkle";
 import X from "lucide-react-native/icons/x";
 import { useTranslation } from "react-i18next";
-import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { ZoomIn } from "react-native-reanimated";
 
 import type { JourneySection } from "@/api/types";
@@ -24,6 +24,8 @@ const SPARKLE = 30;
 /** The painting's share of the card's width. */
 const PAINTING_SHARE = 0.62;
 const MAX_PAINTING_HEIGHT = 240;
+/** Longer descriptions scroll. */
+const MAX_DESCRIPTION_HEIGHT = 150;
 
 type PaintingModalProps = {
   visible: boolean;
@@ -37,7 +39,7 @@ type PaintingModalProps = {
   onUrlExpired: () => void;
 };
 
-/** A painting of the gallery up close: its name, artist and museum once unlocked, its progress before. */
+/** A painting of the gallery up close: its name, artist, museum and description once unlocked, its progress before. */
 export function PaintingModal({ visible, section, number, onClose, onContinue, onUrlExpired }: PaintingModalProps) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
@@ -112,6 +114,13 @@ function Unlocked({ section, paintingWidth, onClose, onUrlExpired }: UnlockedPro
           </AppText>
         </View>
       ) : null}
+      {painting.description ? (
+        <ScrollView style={styles.description} showsVerticalScrollIndicator={false}>
+          <AppText style={styles.descriptionText} maxFontSizeMultiplier={1.3}>
+            {painting.description}
+          </AppText>
+        </ScrollView>
+      ) : null}
       <Button title={t("gallery.back")} variant="secondary" onPress={onClose} />
     </>
   );
@@ -180,5 +189,7 @@ const styles = StyleSheet.create({
   infoRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
   info: { flexShrink: 1, fontFamily: playFonts.bodyBold, fontSize: 18, lineHeight: 24, color: colors.text },
   hint: { textAlign: "center" },
+  description: { flexGrow: 0, maxHeight: MAX_DESCRIPTION_HEIGHT },
+  descriptionText: { fontFamily: playFonts.body, fontSize: 16, lineHeight: 23, color: colors.textMuted, textAlign: "center" },
   center: { alignItems: "center" },
 });

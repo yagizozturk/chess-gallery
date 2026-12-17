@@ -38,6 +38,8 @@ export type PaintingInfo = {
   artist?: string;
   year?: string | null;
   museum?: string | null;
+  /** A few sentences about the painting in the player's language; null without one. */
+  description?: string | null;
   license?: string;
   source_url?: string | null;
   full_image_url?: string | null;
@@ -96,7 +98,7 @@ export type JourneySection = {
   next_chapter_id: string | null;
   /** Guesses are not limited: from the first open tile until the painting is guessed or every tile is open. */
   can_guess: boolean;
-  painting: Pick<PaintingInfo, "id" | "width" | "height" | "title" | "artist" | "year" | "museum" | "full_image_url">;
+  painting: Pick<PaintingInfo, "id" | "width" | "height" | "title" | "artist" | "year" | "museum" | "description" | "full_image_url">;
   /** By bend; a bend without a row stays empty. */
   decorations: SectionDecoration[];
   /** Most sections have none. */
