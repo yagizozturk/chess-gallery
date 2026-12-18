@@ -105,9 +105,9 @@ export const tr: Translation = {
     piecesTitle: "Taşlar",
     piecesHint: "Tahtadaki taşların görünüşünü seç.",
     pieceSets: {
-      raphael: "Rafael",
-      michelangelo: "Michelangelo",
       leonardoDaVinci: "Da Vinci",
+      michelangelo: "Michelangelo",
+      raphael: "Rafael",
     },
     effectsSection: "Efektler",
     effectsLabel: "Tahta efektleri",

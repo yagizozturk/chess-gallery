@@ -9,26 +9,26 @@ import type { ImageSource } from "expo-image";
 
 export type PieceImages = Record<Color, Record<PieceSymbol, ImageSource>>;
 
-/** The first one is the default: the set the board had before there was a choice. */
+/** The first one is the default. */
 export const pieceSets = [
   {
-    id: "raphael",
+    id: "leonardoDaVinci",
     images: {
       w: {
-        k: require("../../../../assets/pieces/raphael/wk.png"),
-        q: require("../../../../assets/pieces/raphael/wq.png"),
-        r: require("../../../../assets/pieces/raphael/wr.png"),
-        b: require("../../../../assets/pieces/raphael/wb.png"),
-        n: require("../../../../assets/pieces/raphael/wn.png"),
-        p: require("../../../../assets/pieces/raphael/wp.png"),
+        k: require("../../../../assets/pieces/leonardoDaVinci/wk.png"),
+        q: require("../../../../assets/pieces/leonardoDaVinci/wq.png"),
+        r: require("../../../../assets/pieces/leonardoDaVinci/wr.png"),
+        b: require("../../../../assets/pieces/leonardoDaVinci/wb.png"),
+        n: require("../../../../assets/pieces/leonardoDaVinci/wn.png"),
+        p: require("../../../../assets/pieces/leonardoDaVinci/wp.png"),
       },
       b: {
-        k: require("../../../../assets/pieces/raphael/bk.png"),
-        q: require("../../../../assets/pieces/raphael/bq.png"),
-        r: require("../../../../assets/pieces/raphael/br.png"),
-        b: require("../../../../assets/pieces/raphael/bb.png"),
-        n: require("../../../../assets/pieces/raphael/bn.png"),
-        p: require("../../../../assets/pieces/raphael/bp.png"),
+        k: require("../../../../assets/pieces/leonardoDaVinci/bk.png"),
+        q: require("../../../../assets/pieces/leonardoDaVinci/bq.png"),
+        r: require("../../../../assets/pieces/leonardoDaVinci/br.png"),
+        b: require("../../../../assets/pieces/leonardoDaVinci/bb.png"),
+        n: require("../../../../assets/pieces/leonardoDaVinci/bn.png"),
+        p: require("../../../../assets/pieces/leonardoDaVinci/bp.png"),
       },
     },
   },
@@ -54,23 +54,23 @@ export const pieceSets = [
     },
   },
   {
-    id: "leonardoDaVinci",
+    id: "raphael",
     images: {
       w: {
-        k: require("../../../../assets/pieces/leonardoDaVinci/wk.png"),
-        q: require("../../../../assets/pieces/leonardoDaVinci/wq.png"),
-        r: require("../../../../assets/pieces/leonardoDaVinci/wr.png"),
-        b: require("../../../../assets/pieces/leonardoDaVinci/wb.png"),
-        n: require("../../../../assets/pieces/leonardoDaVinci/wn.png"),
-        p: require("../../../../assets/pieces/leonardoDaVinci/wp.png"),
+        k: require("../../../../assets/pieces/raphael/wk.png"),
+        q: require("../../../../assets/pieces/raphael/wq.png"),
+        r: require("../../../../assets/pieces/raphael/wr.png"),
+        b: require("../../../../assets/pieces/raphael/wb.png"),
+        n: require("../../../../assets/pieces/raphael/wn.png"),
+        p: require("../../../../assets/pieces/raphael/wp.png"),
       },
       b: {
-        k: require("../../../../assets/pieces/leonardoDaVinci/bk.png"),
-        q: require("../../../../assets/pieces/leonardoDaVinci/bq.png"),
-        r: require("../../../../assets/pieces/leonardoDaVinci/br.png"),
-        b: require("../../../../assets/pieces/leonardoDaVinci/bb.png"),
-        n: require("../../../../assets/pieces/leonardoDaVinci/bn.png"),
-        p: require("../../../../assets/pieces/leonardoDaVinci/bp.png"),
+        k: require("../../../../assets/pieces/raphael/bk.png"),
+        q: require("../../../../assets/pieces/raphael/bq.png"),
+        r: require("../../../../assets/pieces/raphael/br.png"),
+        b: require("../../../../assets/pieces/raphael/bb.png"),
+        n: require("../../../../assets/pieces/raphael/bn.png"),
+        p: require("../../../../assets/pieces/raphael/bp.png"),
       },
     },
   },

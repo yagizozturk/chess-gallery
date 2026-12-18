@@ -11,7 +11,7 @@ import { tr } from "@/i18n/tr";
 
 describe("piece sets", () => {
   it("has three sets with unique ids, the default first", () => {
-    expect(pieceSets.map((set) => set.id)).toEqual(["raphael", "michelangelo", "leonardoDaVinci"]);
+    expect(pieceSets.map((set) => set.id)).toEqual(["leonardoDaVinci", "michelangelo", "raphael"]);
     expect(pieceSets[0].id).toBe(DEFAULT_PIECE_SET);
   });
 

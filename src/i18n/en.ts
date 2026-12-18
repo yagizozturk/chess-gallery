@@ -104,9 +104,9 @@ export const en = {
     piecesTitle: "Pieces",
     piecesHint: "Pick how the pieces on the board look.",
     pieceSets: {
-      raphael: "Raphael",
-      michelangelo: "Michelangelo",
       leonardoDaVinci: "Da Vinci",
+      michelangelo: "Michelangelo",
+      raphael: "Raphael",
     },
     effectsSection: "Effects",
     effectsLabel: "Board effects",

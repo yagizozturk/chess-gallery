@@ -6,7 +6,7 @@ import { pieceSets, type PieceSet, type PieceSetId } from "@/features/puzzle/boa
 // The board's pieces (specs/028-piece-sets; Settings → Board → Pieces), kept on the device.
 
 const STORAGE_KEY = "settings.piece-set";
-export const DEFAULT_PIECE_SET: PieceSetId = "raphael";
+export const DEFAULT_PIECE_SET: PieceSetId = "leonardoDaVinci";
 
 /** The set with this id; the default one for an unknown or missing id (e.g. a set that was removed). */
 export function pieceSetFor(id: string | null | undefined): PieceSet {

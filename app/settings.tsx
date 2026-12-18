@@ -87,8 +87,9 @@ export default function SettingsScreen() {
           onChange={setCoordinatesShown}
         />
         <BoardThemePicker />
-        <PieceSetLink />
       </Card>
+
+      <PieceSetCard />
 
       <Card>
         <SwitchRow
@@ -211,32 +212,38 @@ function BoardThemePicker() {
   );
 }
 
-/** Pieces (specs/028-piece-sets): the picked set's knight on a light square and its name; opens the piece set screen. */
-function PieceSetLink() {
+/**
+ * Pieces (specs/028-piece-sets), a card of its own: the picked set's knight on a light square, the set's
+ * name and a chevron; the whole card opens the piece set screen.
+ */
+function PieceSetCard() {
   const { t } = useTranslation();
   const set = usePieceSet();
   const theme = useBoardTheme();
-  const label = t("settings.piecesLabel");
+  const section = t("settings.piecesLabel");
   const name = t(`settings.pieceSets.${set.id}`);
   return (
-    <Pressable
-      testID="piece-set-link"
-      style={({ pressed }) => [styles.pieceLink, pressed && styles.swatchPressed]}
-      onPress={withButtonSound(() => router.push("/pieces"))}
-      accessibilityRole="button"
-      accessibilityLabel={`${label}: ${name}`}
-    >
-      <AppText style={[styles.hint, styles.pieceLinkLabel]}>{label}</AppText>
-      <View style={[styles.pieceTile, { backgroundColor: theme.light, borderColor: theme.frame }]}>
-        <PieceArt type="n" color="w" size={PIECE_TILE} />
-      </View>
-      <AppText style={styles.themeName}>{name}</AppText>
-      <SymbolView name={{ ios: "chevron.right", android: "chevron_right" }} size={18} weight="semibold" tintColor={colors.accent} />
-    </Pressable>
+    <Card style={styles.linkCard}>
+      <Pressable
+        testID="piece-set-link"
+        style={({ pressed }) => [styles.pieceRow, pressed && styles.pressed]}
+        onPress={withButtonSound(() => router.push("/pieces"))}
+        accessibilityRole="button"
+        accessibilityLabel={`${section}: ${name}`}
+      >
+        <View style={[styles.tile, { backgroundColor: theme.light }]}>
+          <PieceArt type="n" color="w" size={ICON_SIZE - 6} />
+        </View>
+        <View style={styles.switchText}>
+          <AppText variant="label">{section}</AppText>
+          <AppText style={styles.rowTitle}>{name}</AppText>
+          <AppText style={styles.hint}>{t("settings.piecesHint")}</AppText>
+        </View>
+        <SymbolView name={{ ios: "chevron.right", android: "chevron_right" }} size={18} weight="semibold" tintColor={colors.accent} />
+      </Pressable>
+    </Card>
   );
 }
-
-const PIECE_TILE = 34;
 
 const styles = StyleSheet.create({
   accountCard: { alignItems: "stretch", paddingTop: spacing.md, paddingBottom: spacing.xl },
@@ -283,16 +290,6 @@ const styles = StyleSheet.create({
   swatchPressed: { opacity: 0.7 },
   swatchBoard: { flex: 1, flexDirection: "row", flexWrap: "wrap", borderRadius: radius.sm, borderWidth: 3, overflow: "hidden" },
   swatchSquare: { width: "50%", height: "50%" },
-  pieceLink: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    paddingTop: spacing.md,
-    borderTopWidth: 1.5,
-    borderTopColor: colors.border,
-  },
-  pieceLinkLabel: { flex: 1 },
-  pieceTile: { borderRadius: radius.sm, borderWidth: 2, overflow: "hidden" },
   // The row fills the card's face, so a press lights all of it.
   linkCard: { padding: 0, overflow: "hidden" },
   linkRow: {
@@ -303,5 +300,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xl,
   },
   linkText: { flex: 1 },
+  // Laid out like the switch rows, padded like a card's face: the press lights the whole card.
+  pieceRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.lg },
   pressed: { backgroundColor: colors.surfacePressed },
 });

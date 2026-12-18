@@ -56,7 +56,7 @@
    - Güncelleme (2026-12-15): Cburnett yerine oyunun kendi fildişi/kömür seti geldi. Kaynaklar assets/pieces/{ivory,charcoal}_chess (1024 px kare tuval, ortak alt çizgi), `npm run pieces:build` 256 px'e küçültüp assets/pieces/board/ içine yazar. Cburnett lisans notu kaldırıldı.
    - Güncelleme (2026-12-15): fildişi/kömür set beğenilmedi, tahta şimdilik assets/pieces/cases setini kullanıyor (150 px kare, {w|b}{k|q|r|b|n|p}.png, doğrudan bağlı). Lisansı belirsiz, yayından önce netleştirilmeli.
    - Güncelleme (2026-12-15): tahta assets/pieces/cases-2d setine geçti (cases'in renkli, gölgeli hali; aynı 150 px kare ve alt çizgi). Eski setler (fildişi/kömür, cases) ve `pieces:build` silindi.
-   - Güncelleme (2026-12-18): cases-2d'nin adı raphael oldu; oyuncu Ayarlar'dan Rafael, Michelangelo ve Da Vinci setlerinden birini seçer (specs/028-piece-sets).
+   - Güncelleme (2026-12-18): cases-2d'nin adı raphael oldu; oyuncu Ayarlar'dan Da Vinci (varsayılan), Michelangelo ve Rafael setlerinden birini seçer (specs/028-piece-sets).
 2. **Lisanslar** → Ayarlar → Lisanslar sayfası (US5).
 3. **Kare adları** → kenarda, küçük ve soluk; Ayarlar'dan kapatılabilir, varsayılan açık (US4).
 
