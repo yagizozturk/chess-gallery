@@ -14,19 +14,6 @@ export function LockGlyph({ size = 28, color = "#5E574C" }: { size?: number; col
   );
 }
 
-/** Award rosette of a solved puzzle or a guessed painting. */
-export function Rosette({ size = 40 }: { size?: number }) {
-  return (
-    <Svg width={size} height={size * 1.3} viewBox="0 0 40 52">
-      <Path d="M13 26 7 50l7-4 4 6 4-22z" fill={mapColors.velvet} stroke={mapColors.velvetDark} strokeWidth={1.2} />
-      <Path d="M27 26l6 24-7-4-4 6-4-22z" fill={mapColors.velvet} stroke={mapColors.velvetDark} strokeWidth={1.2} />
-      <Circle cx="20" cy="18" r="16" fill={mapColors.gilt} stroke={mapColors.giltDark} strokeWidth={1.5} />
-      <Circle cx="20" cy="18" r="11.5" fill={mapColors.giltLight} stroke={mapColors.giltDark} strokeWidth={1} />
-      <Path d="m20 11 2.1 4.4 4.8.6-3.5 3.3.9 4.7-4.3-2.3-4.3 2.3.9-4.7-3.5-3.3 4.8-.6z" fill={mapColors.giltDark} />
-    </Svg>
-  );
-}
-
 export function StarGlyph({ size = 22, color = mapColors.giltDark }: { size?: number; color?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">

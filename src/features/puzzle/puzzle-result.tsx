@@ -2,14 +2,14 @@ import { Image, type ImageSource } from "expo-image";
 import { SymbolView } from "expo-symbols";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import LottieView from "lottie-react-native";
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, { FadeIn, FadeInUp, useReducedMotion } from "react-native-reanimated";
+import Animated, { FadeIn, FadeInUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from "react-native-svg";
 
 import type { JourneySection, SaveAttemptResult } from "@/api/types";
 import { AppText } from "@/components/app-text";
+import { Trophy, TROPHY_ART, trophyBox } from "@/components/trophy";
 import { TileMosaic } from "@/features/map/tile-mosaic";
 import { aboveLevelBy, coinsNote, formatSolveTime } from "@/features/puzzle/result-notes";
 import { PuzzleButton } from "@/features/puzzle/puzzle-ui";
@@ -21,18 +21,12 @@ import { colors, darkMapColors, playFonts, puzzleColors, radius, spacing } from 
 // when no tile opened), "Puzzle solved!", a word for a puzzle above the player's level (else perfect, or with a
 // hint), the time, accuracy, brushes and rating in four boxes, Continue and Play again.
 
-const TROPHY = require("../../../assets/animation/animation-trophy.json");
 const STAR: ImageSource = require("../../../assets/level/level-star.png");
 const BRUSH: ImageSource = require("../../../assets/icons/icon-art-pen.png");
 
 /** The content's width on a wide screen. */
 const MAX_CONTENT = 460;
 const MAX_TROPHY = 280;
-/**
- * The trophy and its rays take this share of the Lottie's square canvas; the rest is empty. The layout
- * box is only that big and the animation is drawn over it, centred, so the emptiness pushes nothing down.
- */
-const TROPHY_ART = 0.7;
 const STAT_ICON = 38;
 /** The painting's cream frame, as on the map's band. */
 const PAINTING_FRAME = 5;
@@ -74,32 +68,6 @@ function CountUp({ to, delay, format }: { to: number; delay: number; format: (va
 const formatCoins = (value: number) => `+${value}`;
 const formatPercent = (value: number) => `${value}%`;
 const formatDelta = (value: number) => (value > 0 ? `+${value}` : value < 0 ? `−${Math.abs(value)}` : "±0");
-
-/** The room the trophy takes in the layout: its drawing, not the Lottie's whole canvas. */
-const trophyBox = (size: number) => Math.round(size * TROPHY_ART);
-
-/** The trophy turning, when this solve opened no tile (a replay). Still, on its last frame, with Reduce Motion. */
-function Trophy({ size }: { size: number }) {
-  const still = useReducedMotion();
-  const box = trophyBox(size);
-  const overhang = -(size - box) / 2;
-  return (
-    <Animated.View
-      entering={FadeIn.delay(100).duration(250)}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{ width: box, height: box }}
-    >
-      <LottieView
-        source={TROPHY}
-        autoPlay={!still}
-        loop
-        progress={still ? 1 : undefined}
-        style={{ position: "absolute", left: overhang, top: overhang, width: size, height: size }}
-      />
-    </Animated.View>
-  );
-}
 
 type PaintingSoFarProps = {
   section: JourneySection;
@@ -304,7 +272,7 @@ export function PuzzleResult({ visible, result, helped, accuracy, puzzleRating, 
               onUrlExpired={onUrlExpired}
             />
           ) : (
-            <Trophy size={trophy} />
+            <Trophy size={trophy} entering={FadeIn.delay(100).duration(250)} />
           )}
         </View>
 

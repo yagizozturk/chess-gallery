@@ -1,3 +1,5 @@
+import { useAudioPlayer } from "expo-audio";
+import * as Haptics from "expo-haptics";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
@@ -14,8 +16,13 @@ import type { GuessResult } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { Card, MODAL_EDGE } from "@/components/card";
-import { Rosette } from "@/features/map/art";
+import { Trophy } from "@/components/trophy";
+import { useSoundEnabled } from "@/features/settings/sound-setting";
 import { colors, playFonts, radius, spacing } from "@/theme";
+
+const VICTORY = require("../../../assets/audio/bolum_zaferi.wav");
+/** The trophy's Lottie canvas; it takes 70% of that in the card (components/trophy.tsx). */
+const TROPHY = 150;
 
 type GuessModalProps = {
   sectionId: string;
@@ -32,6 +39,9 @@ export function GuessModal({ sectionId, visible, onClose, onDismissed }: GuessMo
   const guess = useGuessPainting();
   const [text, setText] = useState("");
   const shake = useSharedValue(0);
+  const soundOn = useSoundEnabled();
+  // The puzzle's victory sound, for naming the painting.
+  const victory = useAudioPlayer(VICTORY);
 
   useEffect(() => {
     if (visible) {
@@ -41,6 +51,23 @@ export function GuessModal({ sectionId, visible, onClose, onDismissed }: GuessMo
   }, [visible]);
 
   const result = guess.data ?? null;
+
+  // The painting is named: the trophy turns, the victory sound plays, the phone cheers.
+  useEffect(() => {
+    if (!result?.is_correct) return;
+    if (soundOn) {
+      try {
+        victory
+          .seekTo(0)
+          .then(() => victory.play())
+          .catch(() => undefined);
+      } catch {
+        // A missed sound is fine, a crash is not.
+      }
+    }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    // Once per correct guess, not again when the sound switch changes.
+  }, [result]);
 
   useEffect(() => {
     if (result && !result.is_correct) {
@@ -69,9 +96,7 @@ export function GuessModal({ sectionId, visible, onClose, onDismissed }: GuessMo
           <Card style={styles.card} edge={MODAL_EDGE}>
             {result?.is_correct ? (
               <View style={styles.result}>
-                <Animated.View entering={ZoomIn.springify().damping(12)}>
-                  <Rosette size={64} />
-                </Animated.View>
+                <Trophy size={TROPHY} entering={ZoomIn.springify().damping(12)} />
                 <AppText variant="label">{t("guess.correctTitle")}</AppText>
                 <AppText style={styles.paintingTitle}>{result.painting?.title}</AppText>
                 <AppText variant="subtitle" style={styles.centerText}>
