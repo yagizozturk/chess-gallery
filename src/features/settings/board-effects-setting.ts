@@ -2,7 +2,7 @@ import { AccessibilityInfo } from "react-native";
 
 import { createSwitchSetting, type SwitchDefault } from "@/features/settings/switch-setting";
 
-// Board effects (specs/019-board-effects, FR-016; Settings → Effects): trails, sparks, the camera and the
+// Board effects (specs/019-board-effects, FR-016; Profile → Effects): trails, sparks, the camera and the
 // celebrations. Until the player sets the switch it is on, unless the system asks for reduced motion.
 
 function systemMotionAllowed(): SwitchDefault {

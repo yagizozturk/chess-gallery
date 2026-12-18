@@ -15,8 +15,8 @@ import { colors, playFonts, spacing } from "@/theme";
 
 /**
  * The profile's account card (specs/027). A guest: "Save your account" with Apple/Google. A saved
- * account: how it signs in ("Linked with Apple") and Log out. A guest has no log out: it would lose
- * everything.
+ * account: how it signs in ("Linked with Apple"), the other provider to add, and Log out. A guest has
+ * no log out: it would lose everything.
  */
 export function AccountCard() {
   const { t } = useTranslation();
@@ -54,10 +54,11 @@ export function AccountCard() {
       },
     ]);
 
+  const linked = linkedProviders(user.identities);
   return (
     <Card>
       <AppText variant="label">{t("account.section")}</AppText>
-      {linkedProviders(user.identities).map((provider) => {
+      {linked.map((provider) => {
         const email = providerEmail(user.identities, provider);
         return (
           <View key={provider} style={styles.row}>
@@ -69,6 +70,8 @@ export function AccountCard() {
           </View>
         );
       })}
+      {/* The other provider can be added too: then either one signs in. */}
+      <AccountButtons exclude={linked} />
       <Button variant="secondary" title={t("account.signOut")} loading={leaving} onPress={confirmSignOut} />
     </Card>
   );

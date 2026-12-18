@@ -59,7 +59,6 @@ function RootNavigator() {
       >
         <Stack.Protected guard={state === "app"}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="settings" />
           <Stack.Screen name="licenses" />
           <Stack.Screen name="pieces" />
           <Stack.Screen

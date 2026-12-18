@@ -18,7 +18,7 @@ import { colors, playFonts, radius, spacing } from "@/theme";
 /** The six pieces, one row of each colour, in the preview. */
 const PREVIEW: PieceSymbol[] = ["k", "q", "r", "b", "n", "p"];
 
-/** Settings → Board → Pieces (specs/028-piece-sets): each set on the picked board colour; a tap picks it at once. */
+/** Profile → Pieces (specs/028-piece-sets): each set on the picked board colour; a tap picks it at once. */
 export default function PiecesScreen() {
   const { t } = useTranslation();
   const picked = usePieceSet();

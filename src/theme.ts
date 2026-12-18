@@ -145,7 +145,7 @@ export const tabBarColors = {
 } as const;
 
 /**
- * The board's squares (specs/021-board-themes): the player picks one in Settings → Board colour, sage
+ * The board's squares (specs/021-board-themes): the player picks one on the Profile → Board colour, sage
  * (the first) until they do. Each square name takes the opposite square's colour; the frame and its deeper bottom edge
  * are darker shades of the dark square.
  */

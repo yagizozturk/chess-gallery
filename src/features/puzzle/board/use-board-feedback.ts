@@ -8,7 +8,7 @@ import { useSoundEnabled } from "@/features/settings/sound-setting";
 // Sound and touch feedback for the board (adapted from ChessVolt mobile's use-board-feedback). One
 // sound per moment: a move's sound is picked by move-sound.ts (a plain move sounds one way for the
 // other side, another for the player's right move); a wrong move, a hint and the solving move have
-// their own. Sounds follow the Settings switch; haptics always play. With the board effects
+// their own. Sounds follow the profile's sound switch; haptics always play. With the board effects
 // on, the move haptics come with the effects instead, at the moment they hit (moveHaptics: false,
 // specs/019-board-effects); the hint keeps its own.
 

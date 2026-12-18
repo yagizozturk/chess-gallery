@@ -11,7 +11,7 @@ import { withButtonSound } from "@/features/sound/button-sound";
 import { colors, playFonts, spacing } from "@/theme";
 
 /**
- * Settings' last card: "Delete my account" (App Store Guideline 5.1.1(v), specs/027). Two
+ * The profile's last card: "Delete my account" (App Store Guideline 5.1.1(v), specs/027). Two
  * confirmations, then (Apple accounts) Apple's own sheet; the app starts over as a new guest.
  */
 export function DeleteAccountCard() {

@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 
 import { pieceSets, type PieceSet, type PieceSetId } from "@/features/puzzle/board/piece-sets";
 
-// The board's pieces (specs/028-piece-sets; Settings → Board → Pieces), kept on the device.
+// The board's pieces (specs/028-piece-sets; Profile → Pieces), kept on the device.
 
 const STORAGE_KEY = "settings.piece-set";
 export const DEFAULT_PIECE_SET: PieceSetId = "leonardoDaVinci";

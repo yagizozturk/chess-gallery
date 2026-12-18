@@ -9,11 +9,11 @@ type PieceArtProps = {
   type: PieceSymbol;
   color: Color;
   size: number;
-  /** Draws this set's piece instead of the one picked in Settings (the piece set screen's previews). */
+  /** Draws this set's piece instead of the one picked on the Profile (the piece set screen's previews). */
   images?: PieceImages;
 };
 
-/** One chess piece from the set picked in Settings (piece-sets.ts), drawn at the square's size. */
+/** One chess piece from the set picked on the Profile (piece-sets.ts), drawn at the square's size. */
 export const PieceArt = memo(function PieceArt({ type, color, size, images }: PieceArtProps) {
   const picked = usePieceSet();
   return (

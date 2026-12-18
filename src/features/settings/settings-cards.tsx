@@ -1,71 +1,35 @@
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { Image, type ImageSource } from "expo-image";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Switch, View } from "react-native";
 
 import { AppText } from "@/components/app-text";
 import { Card } from "@/components/card";
-import { Screen } from "@/components/screen";
-import { ScreenHeader } from "@/components/screen-header";
-import { AccountButtons } from "@/features/auth/account-buttons";
-import { linkedProviders, providerEmail } from "@/features/auth/account-rules";
-import { useAuth } from "@/features/auth/auth-provider";
-import { PROVIDER_NAMES } from "@/features/auth/credentials";
-import { DeleteAccountCard } from "@/features/auth/delete-account-card";
 import { PieceArt } from "@/features/puzzle/board/piece-art";
 import { setBoardEffects, useBoardEffects } from "@/features/settings/board-effects-setting";
 import { setBoardTheme, useBoardTheme } from "@/features/settings/board-theme-setting";
-import { NameCard } from "@/features/settings/name-card";
-import { usePieceSet } from "@/features/settings/piece-set-setting";
 import { setCoordinatesShown, useCoordinatesShown } from "@/features/settings/coordinates-setting";
+import { usePieceSet } from "@/features/settings/piece-set-setting";
 import { setSoundEnabled, useSoundEnabled } from "@/features/settings/sound-setting";
 import { withButtonSound } from "@/features/sound/button-sound";
 import { boardThemes, type BoardTheme, colors, playColors, playFonts, radius, spacing } from "@/theme";
 
-// The login card's picture: the knight on a violet slab with a gold shield.
-const ACCOUNT_PICTURE: ImageSource = require("../assets/settings/settings-knight.png");
 // The left column's icons and the board tile share one width, so the rows' text lines up.
 const ICON_SIZE = 46;
 
-export default function SettingsScreen() {
+/**
+ * The settings, on the Profile tab (there is no Settings screen): sounds (every sound in the game), the
+ * board, the pieces, the effects and the licences.
+ */
+export function SettingsCards() {
   const { t } = useTranslation();
-  const auth = useAuth();
-  const user = auth.status === "signed-in" ? auth.session.user : null;
-  const linked = linkedProviders(user?.identities);
   const soundOn = useSoundEnabled();
   const coordinatesShown = useCoordinatesShown();
   const boardEffects = useBoardEffects();
 
   return (
-    <Screen scroll header={<ScreenHeader title={t("settings.title")} />}>
-      <Card style={styles.accountCard}>
-        <Image source={ACCOUNT_PICTURE} style={styles.picture} contentFit="contain" accessible={false} />
-        <AppText variant="title" style={styles.center}>
-          {user?.is_anonymous ? t("settings.accountTitle") : t("settings.accountLinkedTitle")}
-        </AppText>
-        <AppText style={[styles.hint, styles.center]}>
-          {user?.is_anonymous ? t("settings.guestHint") : t("settings.linkedHint")}
-        </AppText>
-        {linked.map((provider) => {
-          const email = providerEmail(user?.identities, provider);
-          return (
-            <View key={provider} style={styles.linkedRow}>
-              <SymbolView name={{ ios: "checkmark.seal.fill", android: "verified" }} size={20} tintColor={colors.success} />
-              <View style={styles.linkedText}>
-                <AppText>{t("account.linkedWith", { provider: PROVIDER_NAMES[provider] })}</AppText>
-                {email ? <AppText style={styles.hint}>{email}</AppText> : null}
-              </View>
-            </View>
-          );
-        })}
-        {/* A guest saves the account here; a saved account can add the other provider. */}
-        <AccountButtons exclude={linked} />
-      </Card>
-
-      <NameCard />
-
+    <>
       <Card>
         <SwitchRow
           icon={<SymbolView name={{ ios: "speaker.wave.2.fill", android: "volume_up" }} size={34} tintColor={colors.accent} />}
@@ -117,9 +81,7 @@ export default function SettingsScreen() {
           <SymbolView name={{ ios: "chevron.right", android: "chevron_right" }} size={18} weight="semibold" tintColor={colors.accent} />
         </Pressable>
       </Card>
-
-      <DeleteAccountCard />
-    </Screen>
+    </>
   );
 }
 
@@ -246,18 +208,13 @@ function PieceSetCard() {
 }
 
 const styles = StyleSheet.create({
-  accountCard: { alignItems: "stretch", paddingTop: spacing.md, paddingBottom: spacing.xl },
-  linkedText: { flex: 1 },
-  center: { textAlign: "center" },
   hint: { fontFamily: playFonts.body, fontSize: 15, lineHeight: 20, color: colors.accent },
   rowTitle: { fontFamily: playFonts.heading, fontSize: 22, lineHeight: 28, color: colors.text },
-  linkedRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 },
   switchRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   switchText: { flex: 1, gap: 2 },
   // The switch sits in its own box, centred against the text: on its own it rides at the top of the row.
   switchBox: { alignSelf: "stretch", justifyContent: "center" },
   icon: { width: ICON_SIZE, alignItems: "center", justifyContent: "center" },
-  picture: { alignSelf: "center", width: 240, aspectRatio: 500 / 333 },
   tile: {
     width: ICON_SIZE,
     height: ICON_SIZE,

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ComponentRef, type Ref, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, TextInput } from "react-native";
 
@@ -13,8 +13,13 @@ import { colors, playFonts, radius, spacing } from "@/theme";
 
 const MAX_NAME_LENGTH = 40;
 
-/** Settings: the player's username. The server refuses a name another player has (case-insensitive). */
-export function NameCard() {
+export type NameInput = ComponentRef<typeof TextInput>;
+
+/**
+ * Profile: the player's username. The server refuses a name another player has (case-insensitive).
+ * `inputRef` lets the profile's name (with its pencil) focus the field.
+ */
+export function NameCard({ inputRef }: { inputRef?: Ref<NameInput> }) {
   const { t } = useTranslation();
   const toast = useToast();
   const auth = useAuth();
@@ -53,6 +58,7 @@ export function NameCard() {
       <AppText variant="label">{t("settings.nameSection")}</AppText>
       <AppText variant="caption">{t("settings.nameHint")}</AppText>
       <TextInput
+        ref={inputRef}
         value={value}
         onChangeText={(text) => {
           setDraft(text);

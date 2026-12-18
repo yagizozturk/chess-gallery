@@ -1,6 +1,6 @@
 import { createSwitchSetting } from "@/features/settings/switch-setting";
 
-// Game sounds (Settings → Sounds): the board's and the buttons'.
+// Game sounds (Profile → Sounds): every sound in the game, the board's, the buttons' and the guess's.
 const setting = createSwitchSetting("settings.sound-enabled");
 
 export const setSoundEnabled = setting.set;

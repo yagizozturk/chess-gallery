@@ -33,7 +33,7 @@ export default function LevelScreen() {
   const [level, setLevel] = useState<StartLevel | null>(null);
   const completeOnboarding = useCompleteOnboarding();
 
-  // The player gets a generated artist name (made unique by the server) and can change it in Settings.
+  // The player gets a generated artist name (made unique by the server) and can change it on the Profile.
   // On success the profile query updates and the root guard moves to (tabs).
   const submit = () =>
     level && completeOnboarding.mutate({ startLevel: level, displayName: suggestArtistName() });

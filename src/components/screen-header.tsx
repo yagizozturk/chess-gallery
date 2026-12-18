@@ -10,7 +10,7 @@ const HEIGHT = 64;
 // The header's height is fixed, so its title may only grow so much.
 const MAX_FONT_SCALE = 1.3;
 
-/** The top of a pushed screen (settings, licences): the round back button and the title in the middle. */
+/** The top of a pushed screen (pieces, licences): the round back button and the title in the middle. */
 export function ScreenHeader({ title, onBack = () => router.back() }: { title: string; onBack?: () => void }) {
   const { t } = useTranslation();
   return (

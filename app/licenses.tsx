@@ -13,7 +13,7 @@ type Notice = { name: string; version?: string; license: string; url?: string; t
 
 const keyOf = (notice: Notice) => `${notice.name}@${notice.version ?? ""}`;
 
-/** Settings → Licences: artwork and open-source software, each with its full text (npm run licenses). */
+/** Profile → Licences: artwork and open-source software, each with its full text (npm run licenses). */
 export default function LicensesScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();

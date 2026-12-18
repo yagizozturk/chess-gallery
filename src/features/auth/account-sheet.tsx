@@ -10,7 +10,7 @@ import { AccountButtons } from "@/features/auth/account-buttons";
 import type { AccountProvider } from "@/features/auth/credentials";
 import { colors, playFonts, radius, spacing } from "@/theme";
 
-// The knight on a violet slab with a gold shield, as on the Settings account card.
+// The knight on a violet slab with a gold shield.
 const KNIGHT: ImageSource = require("../../../assets/settings/settings-knight.png");
 const MAX_CARD = 420;
 

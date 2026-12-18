@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 
 import { boardThemes, type BoardTheme, type BoardThemeId } from "@/theme";
 
-// The board's colours (specs/021-board-themes; Settings → Board colour), kept on the device.
+// The board's colours (specs/021-board-themes; Profile → Board colour), kept on the device.
 
 const STORAGE_KEY = "settings.board-theme";
 export const DEFAULT_BOARD_THEME: BoardThemeId = "sage";

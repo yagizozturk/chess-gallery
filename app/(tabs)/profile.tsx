@@ -1,6 +1,6 @@
 import { Image, type ImageSource } from "expo-image";
-import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -8,18 +8,18 @@ import { useJourney } from "@/api/journey";
 import { useProfile, useRating } from "@/api/profile";
 import { AppText } from "@/components/app-text";
 import { Card } from "@/components/card";
-import { Chunky } from "@/components/chunky";
 import { Screen } from "@/components/screen";
 import { AccountCard } from "@/features/auth/account-card";
 import { useAuth } from "@/features/auth/auth-provider";
+import { DeleteAccountCard } from "@/features/auth/delete-account-card";
+import { NameCard, type NameInput } from "@/features/settings/name-card";
+import { SettingsCards } from "@/features/settings/settings-cards";
 import { withButtonSound } from "@/features/sound/button-sound";
 import { colors, playFonts, radius, spacing } from "@/theme";
 
 const PORTRAIT: ImageSource = require("../../assets/settings/profile-lisa.png");
 const STREAK_ICON: ImageSource = require("../../assets/icons/icon-streak.png");
 const COIN_ICON: ImageSource = require("../../assets/icons/icon-art-pen.png");
-
-const goToSettings = () => router.push("/settings");
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
@@ -29,26 +29,15 @@ export default function ProfileScreen() {
   const rating = useRating(user?.id ?? null).data;
   // The map's numbers, from the cached get_journey: hidden until it has loaded once.
   const player = useJourney().data?.player;
+  // The name (with its pencil) opens the username field further down.
+  const nameInput = useRef<NameInput>(null);
 
+  // The settings live here, under the account cards: there is no Settings screen.
   return (
     <Screen scroll edges={["top"]}>
-      <View style={styles.header}>
-        <AppText variant="hero" accessibilityRole="header">
-          {t("profile.title")}
-        </AppText>
-        <Chunky
-          color={colors.violet}
-          edgeColor={colors.violetEdge}
-          depth={4}
-          radius={GEAR_SIZE / 2}
-          onPress={goToSettings}
-          accessibilityLabel={t("profile.settings")}
-          hitSlop={6}
-          faceStyle={styles.gear}
-        >
-          <SymbolView name={{ ios: "gearshape.fill", android: "settings" }} size={26} tintColor={colors.text} />
-        </Chunky>
-      </View>
+      <AppText variant="hero" accessibilityRole="header" style={styles.header}>
+        {t("profile.title")}
+      </AppText>
 
       <Card style={styles.card}>
         <Arches />
@@ -61,7 +50,7 @@ export default function ProfileScreen() {
         <Image source={PORTRAIT} style={styles.portrait} contentFit="contain" accessible={false} />
 
         <Pressable
-          onPress={withButtonSound(goToSettings)}
+          onPress={withButtonSound(() => nameInput.current?.focus())}
           style={({ pressed }) => [styles.name, pressed && styles.pressed]}
           accessibilityRole="button"
           accessibilityHint={t("profile.editName")}
@@ -90,6 +79,14 @@ export default function ProfileScreen() {
       ) : null}
 
       <AccountCard />
+      <NameCard inputRef={nameInput} />
+
+      <AppText variant="title" accessibilityRole="header" style={styles.section}>
+        {t("profile.settings")}
+      </AppText>
+      <SettingsCards />
+
+      <DeleteAccountCard />
     </Screen>
   );
 }
@@ -118,14 +115,14 @@ function Stat({ icon, value, label }: { icon: ImageSource; value: number; label:
   );
 }
 
-const GEAR_SIZE = 56;
 const PORTRAIT_WIDTH = 240;
 const ARCH_WIDTH = 120;
 const RATING_EDGE = 5;
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: spacing.sm },
-  gear: { width: GEAR_SIZE, height: GEAR_SIZE, alignItems: "center", justifyContent: "center" },
+  header: { marginTop: spacing.sm },
+  // "Settings" over the settings' cards, a little apart from the account ones above.
+  section: { marginTop: spacing.md },
   card: { alignItems: "center", gap: spacing.md, paddingTop: spacing.lg, overflow: "hidden" },
   arch: {
     position: "absolute",

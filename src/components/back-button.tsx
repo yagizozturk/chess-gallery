@@ -6,7 +6,7 @@ import { colors } from "@/theme";
 
 const SIZE = 52;
 
-/** The round violet back button at the top left (the puzzle screen, settings, licences). */
+/** The round violet back button at the top left (the puzzle screen, pieces, licences). */
 export function BackButton({ onPress, accessibilityLabel }: { onPress: () => void; accessibilityLabel: string }) {
   return (
     <Chunky

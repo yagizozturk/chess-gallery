@@ -2,7 +2,7 @@ import type { Color, PieceSymbol } from "chess.js";
 import type { ImageSource } from "expo-image";
 
 // =================================================================================================
-// The piece sets (Settings → Board → Pieces): assets/pieces/<id>/{w|b}{k|q|r|b|n|p}.png, 150 px square.
+// The piece sets (Profile → Pieces): assets/pieces/<id>/{w|b}{k|q|r|b|n|p}.png, 150 px square.
 // Each image is the whole square, the piece standing on the same line in every one, so it is drawn at the
 // square's size and never moved. Metro needs every require spelled out.
 // =================================================================================================

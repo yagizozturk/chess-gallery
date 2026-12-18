@@ -9,7 +9,7 @@ import { boardColors } from "@/theme";
 
 const INDEXES = [0, 1, 2, 3, 4, 5, 6, 7];
 
-/** The 8x8 grid, in the colours picked in Settings. The top left square is light from either side. */
+/** The 8x8 grid, in the colours picked on the Profile. The top left square is light from either side. */
 export const BoardSquares = memo(function BoardSquares() {
   const theme = useBoardTheme();
   const light = { backgroundColor: theme.light };
