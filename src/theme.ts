@@ -30,6 +30,9 @@ export const colors = {
   backdrop: "rgba(8, 9, 24, 0.72)", // behind modals
 } as const;
 
+/** The paper of the confetti burst when a painting is won (components/confetti.tsx). */
+export const confettiColors = ["#FFD43B", "#B49CFF", "#7B5CE6", "#FF7AB6", "#6EE7A0", "#5CC8FF", "#FF9F43"] as const;
+
 /** Journey palette: parchment, walnut and gilt frames, velvet covers. */
 export const mapColors = {
   parchment: "#EFE3C8",

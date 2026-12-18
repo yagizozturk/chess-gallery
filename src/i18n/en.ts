@@ -203,10 +203,8 @@ export const en = {
     hint: "Type its name in any language. Guess as often as you like.",
     placeholder: "Painting name",
     submit: "Guess",
-    correctTitle: "That's it!",
     wrongTitle: "Not quite",
     wrongBody: "Try again, or open more tiles first.",
-    achievementUnlocked: "Achievement: {{name}}",
     error: "Couldn't send the guess: {{message}}",
   },
   achievements: {

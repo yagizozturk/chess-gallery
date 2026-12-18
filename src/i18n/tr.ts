@@ -204,10 +204,8 @@ export const tr: Translation = {
     hint: "Adını herhangi bir dilde yaz. İstediğin kadar tahmin edebilirsin.",
     placeholder: "Tablonun adı",
     submit: "Tahmin et",
-    correctTitle: "Bildin!",
     wrongTitle: "Olmadı",
     wrongBody: "Tekrar dene ya da önce birkaç kare daha aç.",
-    achievementUnlocked: "Başarım: {{name}}",
     error: "Tahmin gönderilemedi: {{message}}",
   },
   achievements: {

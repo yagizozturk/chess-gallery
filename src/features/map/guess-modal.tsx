@@ -3,26 +3,17 @@ import * as Haptics from "expo-haptics";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSequence,
-  withTiming,
-  ZoomIn,
-} from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 
 import { useGuessPainting } from "@/api/sections";
 import type { GuessResult } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { Card, MODAL_EDGE } from "@/components/card";
-import { Trophy } from "@/components/trophy";
 import { useSoundEnabled } from "@/features/settings/sound-setting";
 import { colors, playFonts, radius, spacing } from "@/theme";
 
 const VICTORY = require("../../../assets/audio/bolum_zaferi.wav");
-/** The trophy's Lottie canvas; it takes 70% of that in the card (components/trophy.tsx). */
-const TROPHY = 150;
 
 type GuessModalProps = {
   sectionId: string;
@@ -33,7 +24,11 @@ type GuessModalProps = {
   onDismissed?: () => void;
 };
 
-/** Free-text guess of the painting (guess_painting), with the outcome animated in place. Guesses are not limited: after a wrong one the player tries again. */
+/**
+ * Free-text guess of the painting (guess_painting). Guesses are not limited: a wrong one shakes the
+ * card and the player tries again. A right one closes it at once, to the sound of victory: the map
+ * opens the painting full screen, with confetti.
+ */
 export function GuessModal({ sectionId, visible, onClose, onDismissed }: GuessModalProps) {
   const { t } = useTranslation();
   const guess = useGuessPainting();
@@ -52,7 +47,7 @@ export function GuessModal({ sectionId, visible, onClose, onDismissed }: GuessMo
 
   const result = guess.data ?? null;
 
-  // The painting is named: the trophy turns, the victory sound plays, the phone cheers.
+  // The painting is named: the victory sound plays, the phone cheers and the card makes way for it.
   useEffect(() => {
     if (!result?.is_correct) return;
     if (soundOn) {
@@ -66,6 +61,7 @@ export function GuessModal({ sectionId, visible, onClose, onDismissed }: GuessMo
       }
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    onClose(result);
     // Once per correct guess, not again when the sound switch changes.
   }, [result]);
 
@@ -94,71 +90,45 @@ export function GuessModal({ sectionId, visible, onClose, onDismissed }: GuessMo
         <Pressable style={StyleSheet.absoluteFill} onPress={() => onClose(result)} accessibilityLabel={t("common.close")} />
         <Animated.View style={shakeStyle}>
           <Card style={styles.card} edge={MODAL_EDGE}>
-            {result?.is_correct ? (
-              <View style={styles.result}>
-                <Trophy size={TROPHY} entering={ZoomIn.springify().damping(12)} />
-                <AppText variant="label">{t("guess.correctTitle")}</AppText>
-                <AppText style={styles.paintingTitle}>{result.painting?.title}</AppText>
-                <AppText variant="subtitle" style={styles.centerText}>
-                  {result.painting?.artist}
-                </AppText>
-                <Animated.View entering={ZoomIn.delay(250)} style={styles.coinChip}>
-                  <AppText variant="button" style={styles.coinText}>
-                    {t("common.coins", { count: result.coins })}
+            <View style={styles.form}>
+              <AppText variant="title" style={styles.centerText}>
+                {t("guess.title")}
+              </AppText>
+              <AppText variant="caption" style={styles.centerText}>
+                {t("guess.hint")}
+              </AppText>
+              <TextInput
+                value={text}
+                onChangeText={setText}
+                placeholder={t("guess.placeholder")}
+                placeholderTextColor={colors.textMuted}
+                selectionColor={colors.violet}
+                keyboardAppearance="dark"
+                autoFocus
+                autoCorrect={false}
+                maxLength={200}
+                returnKeyType="send"
+                onSubmitEditing={submit}
+                style={styles.input}
+                accessibilityLabel={t("guess.placeholder")}
+              />
+              {result ? (
+                <View style={styles.wrong}>
+                  <AppText variant="button" style={styles.wrongTitle}>
+                    {t("guess.wrongTitle")}
                   </AppText>
-                </Animated.View>
-                {result.achievements.map((key, index) => (
-                  <Animated.View key={key} entering={ZoomIn.delay(450 + index * 200)} style={styles.achievementChip}>
-                    <AppText variant="caption" style={styles.achievementText}>
-                      {t("guess.achievementUnlocked", { name: t(`achievements.${key}` as "achievements.sharp_eye") })}
-                    </AppText>
-                  </Animated.View>
-                ))}
-                <View style={styles.resultButton}>
-                  <Button title={t("common.close")} onPress={() => onClose(result)} />
+                  <AppText variant="caption" style={styles.centerText}>
+                    {t("guess.wrongBody")}
+                  </AppText>
                 </View>
-              </View>
-            ) : (
-              <View style={styles.form}>
-                <AppText variant="title" style={styles.centerText}>
-                  {t("guess.title")}
+              ) : null}
+              {guess.error ? (
+                <AppText variant="caption" style={styles.error}>
+                  {t("guess.error", { message: guess.error.message })}
                 </AppText>
-                <AppText variant="caption" style={styles.centerText}>
-                  {t("guess.hint")}
-                </AppText>
-                <TextInput
-                  value={text}
-                  onChangeText={setText}
-                  placeholder={t("guess.placeholder")}
-                  placeholderTextColor={colors.textMuted}
-                  selectionColor={colors.violet}
-                  keyboardAppearance="dark"
-                  autoFocus
-                  autoCorrect={false}
-                  maxLength={200}
-                  returnKeyType="send"
-                  onSubmitEditing={submit}
-                  style={styles.input}
-                  accessibilityLabel={t("guess.placeholder")}
-                />
-                {result ? (
-                  <View style={styles.wrong}>
-                    <AppText variant="button" style={styles.wrongTitle}>
-                      {t("guess.wrongTitle")}
-                    </AppText>
-                    <AppText variant="caption" style={styles.centerText}>
-                      {t("guess.wrongBody")}
-                    </AppText>
-                  </View>
-                ) : null}
-                {guess.error ? (
-                  <AppText variant="caption" style={styles.error}>
-                    {t("guess.error", { message: guess.error.message })}
-                  </AppText>
-                ) : null}
-                <Button title={t("guess.submit")} loading={guess.isPending} disabled={!text.trim()} onPress={submit} />
-              </View>
-            )}
+              ) : null}
+              <Button title={t("guess.submit")} loading={guess.isPending} disabled={!text.trim()} onPress={submit} />
+            </View>
           </Card>
         </Animated.View>
       </KeyboardAvoidingView>
@@ -188,29 +158,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surfaceSunken,
   },
-  result: { alignItems: "center", gap: spacing.sm },
-  resultButton: { alignSelf: "stretch", marginTop: spacing.sm },
-  paintingTitle: { fontFamily: playFonts.heading, fontSize: 30, lineHeight: 36, color: colors.text, textAlign: "center" },
-  coinChip: {
-    marginTop: spacing.sm,
-    marginBottom: spacing.xs,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.pill,
-    backgroundColor: colors.yellow,
-    borderBottomWidth: 3,
-    borderBottomColor: colors.yellowEdge,
-  },
-  coinText: { color: colors.onYellow },
-  achievementChip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
-    backgroundColor: colors.violet,
-    borderBottomWidth: 3,
-    borderBottomColor: colors.violetEdge,
-  },
-  achievementText: { fontFamily: playFonts.bodyBold, color: colors.text },
   wrong: { alignItems: "center", gap: 2 },
   wrongTitle: { color: colors.danger },
   centerText: { textAlign: "center" },

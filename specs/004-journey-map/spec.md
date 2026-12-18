@@ -39,7 +39,7 @@ Parşömen / galeri planı üzerinde dikey, kıvrımlı bir yol çizilir; her ak
   - henüz hiç kare açılmadıysa "Önce bir kare aç" yazar.
 - Serbest metin modalı `guess_painting`'i çağırır.
   - Yanlış tahminde modal sallanır ve bir sonraki hakkın ne zaman geleceği söylenir.
-  - Doğru tahminde rozet, coin ve başarım bildirimi gösterilir. Modal kapanınca örtüler kare kare kalkar ve tam görsel görünür.
+  - Doğru tahminde pencere kapanır, tablo tam ekran açılır ve konfeti patlar; coin görüntüleyici kapanınca bildirilir (başarımlar şimdilik gösterilmez). Modal kapanınca örtüler kare kare kalkar ve tam görsel görünür.
 - `guess_unlocked` geldiğinde (puzzle sonrası) "Yeni tahmin hakkın var!" mesajı çıkar.
 - Doğru tahminden sonra:
   - düğme "Sıradaki tabloya geç" olur;

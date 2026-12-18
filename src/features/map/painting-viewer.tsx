@@ -3,12 +3,14 @@ import X from "lucide-react-native/icons/x";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, { Easing, FadeIn, FadeOut, SlideInDown } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { JourneySection } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { Chunky } from "@/components/chunky";
+import { Confetti } from "@/components/confetti";
+import { panelEntering } from "@/components/popup-motion";
 import { fitPainting } from "@/features/map/layout";
 import { StillBackdrop } from "@/features/map/map-backdrop";
 import type { SectionTheme } from "@/features/map/section-theme";
@@ -27,6 +29,10 @@ const PLINTH = { slab: 16, ledge: 14, base: 92 };
 const PLINTH_HEIGHT = PLINTH.slab + PLINTH.ledge + PLINTH.base;
 /** The covered painting is seen for a moment before its covers lift. */
 const UNVEIL_DELAY_MS = 600;
+/** The confetti bursts once the viewer has faded in, just before the covers lift. */
+const CONFETTI_DELAY_MS = 250;
+/** Where it bursts from: the middle, a little above, about where the painting is. */
+const CONFETTI_Y = 0.45;
 /** "About the painting" under the plinth: the button, its edge, and the gap above it. */
 const ABOUT_BUTTON = 48;
 const ABOUT_DEPTH = 5;
@@ -38,7 +44,7 @@ type PaintingViewerProps = {
   number: number;
   theme: SectionTheme;
   visible: boolean;
-  /** The painting has just been won (a correct guess, or the last tile): it opens covered and every cover lifts. */
+  /** The painting has just been won (a correct guess, or the last tile): it opens covered, confetti bursts and every cover lifts. */
   unveiling: boolean;
   onClose: () => void;
   onUrlExpired: () => void;
@@ -162,6 +168,7 @@ function ViewerContent({ section, number, theme, unveiling, onClose, onUrlExpire
           </View>
         ) : null}
       </View>
+      {unveiling ? <Confetti x={width / 2} y={height * CONFETTI_Y} delay={CONFETTI_DELAY_MS} /> : null}
       {about && description ? (
         <AboutPanel title={t("map.aboutPainting")} text={description} accent={theme.accent} maxHeight={height * 0.6} onClose={() => setAbout(false)} />
       ) : null}
@@ -177,7 +184,7 @@ function AboutPanel({ title, text, accent, maxHeight, onClose }: AboutPanelProps
   return (
     <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} style={styles.aboutBackdrop}>
       <Pressable style={[styles.aboutRoot, { paddingBottom: insets.bottom + spacing.xl }]} onPress={onClose}>
-        <Animated.View entering={SlideInDown.duration(260).easing(Easing.out(Easing.cubic))} style={[styles.aboutCard, { maxHeight, borderColor: accent }]}>
+        <Animated.View entering={panelEntering} style={[styles.aboutCard, { maxHeight, borderColor: accent }]}>
           <AppText style={styles.aboutTitle} maxFontSizeMultiplier={1.2}>
             {title}
           </AppText>
