@@ -6,7 +6,7 @@ import { boardThemes, type BoardTheme, type BoardThemeId } from "@/theme";
 // The board's colours (specs/021-board-themes; Settings → Board colour), kept on the device.
 
 const STORAGE_KEY = "settings.board-theme";
-export const DEFAULT_BOARD_THEME: BoardThemeId = "lavender";
+export const DEFAULT_BOARD_THEME: BoardThemeId = "sage";
 
 /** The theme with this id; the default one for an unknown or missing id (e.g. a theme that was removed). */
 export function boardThemeFor(id: string | null | undefined): BoardTheme {

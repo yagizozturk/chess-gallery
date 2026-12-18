@@ -6,7 +6,7 @@
 Oyuncu Ayarlar → Tahta kartında 10 tahta renginden birini seçer (Lichess'in tahta seçicisi örnek alındı). Seçim cihazda tutulur, varsayılan bugünkü mor (Lavanta).
 
 ## Gereksinimler
-- FR-001 Renkler tek yerde: `src/theme.ts` içinde `boardThemes` (id, light, dark, kare adlarının iki rengi, çerçeve ve çerçevenin alt kenarı). Sıra: lavender (varsayılan), walnut, maple, ocean, meadow, sage, marble, rose, coral, dusk. Önizleme: `palettes.png`.
+- FR-001 Renkler tek yerde: `src/theme.ts` içinde `boardThemes` (id, light, dark, kare adlarının iki rengi, çerçeve ve çerçevenin alt kenarı). Sıra: sage (varsayılan), lavender, walnut, maple, ocean, meadow, marble, rose, coral, dusk. Önizleme: `palettes.png`.
 - FR-002 Ayarlar'daki Tahta kartında "Kare adları" anahtarının altında "Tahta rengi": seçili temanın adı ve 5'li iki sıra halinde 2x2 küçük tahtalar; seçili olan sarı çerçeveli. Dokununca hemen uygulanır.
 - FR-003 Seçim AsyncStorage'da `settings.board-theme` anahtarında. Bilinmeyen ya da silinmiş bir id varsayılana düşer.
 - FR-004 Tema kareleri, kare adlarını, terfi seçicinin taş kutularını, tahta yüklenirken görünen yer tutucuyu ve Ayarlar'daki tahta ikonunu boyar. Çerçeve koyu karenin koyu tonudur, temayla değişir; Ayarlar'daki küçük tahtalar da çerçeveleriyle görünür. Son hamle, ipucu, işaret ve efekt renkleri her temada aynı kalır.

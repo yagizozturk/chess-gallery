@@ -145,17 +145,17 @@ export const tabBarColors = {
 } as const;
 
 /**
- * The board's squares (specs/021-board-themes): the player picks one in Settings → Board colour, lavender
- * until they do. Each square name takes the opposite square's colour; the frame and its deeper bottom edge
+ * The board's squares (specs/021-board-themes): the player picks one in Settings → Board colour, sage
+ * (the first) until they do. Each square name takes the opposite square's colour; the frame and its deeper bottom edge
  * are darker shades of the dark square.
  */
 export const boardThemes = [
+  { id: "sage", light: "#C8D5C2", dark: "#7C9677", coordinateOnLight: "#5E7859", coordinateOnDark: "#E2EBDE", frame: "#5D7658", frameEdge: "#43573F" },
   { id: "lavender", light: "#B9A8F0", dark: "#7D63D8", coordinateOnLight: "rgba(78, 56, 170, 0.8)", coordinateOnDark: "rgba(232, 225, 255, 0.85)", frame: "#6B4CD9", frameEdge: "#4A2FB0" },
   { id: "walnut", light: "#EED8B8", dark: "#AE7D56", coordinateOnLight: "#946541", coordinateOnDark: "#F5E6CF", frame: "#8A5A36", frameEdge: "#64401F" },
   { id: "maple", light: "#F5E3C3", dark: "#CF9257", coordinateOnLight: "#B27438", coordinateOnDark: "#FBEFD9", frame: "#A86A30", frameEdge: "#7C4A1C" },
   { id: "ocean", light: "#D8E4F0", dark: "#6E93C2", coordinateOnLight: "#4F76A8", coordinateOnDark: "#E8F0F8", frame: "#4C72A6", frameEdge: "#345484" },
   { id: "meadow", light: "#EBF0D0", dark: "#7C9E58", coordinateOnLight: "#5F8040", coordinateOnDark: "#F4F7E4", frame: "#5A7D3C", frameEdge: "#405C28" },
-  { id: "sage", light: "#C8D5C2", dark: "#7C9677", coordinateOnLight: "#5E7859", coordinateOnDark: "#E2EBDE", frame: "#5D7658", frameEdge: "#43573F" },
   { id: "marble", light: "#DFE1E6", dark: "#959AA6", coordinateOnLight: "#717684", coordinateOnDark: "#F0F1F4", frame: "#6E7381", frameEdge: "#4F5360" },
   { id: "rose", light: "#F6D7E0", dark: "#CC8199", coordinateOnLight: "#A9607A", coordinateOnDark: "#FBE9EE", frame: "#A85C76", frameEdge: "#7F4157" },
   { id: "coral", light: "#F7D8D0", dark: "#D4705C", coordinateOnLight: "#B5523F", coordinateOnDark: "#FCEBE6", frame: "#AE4F3C", frameEdge: "#82372A" },
