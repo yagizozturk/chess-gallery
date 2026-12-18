@@ -4,6 +4,7 @@
     "slug": "chess-gallery",
     "scheme": "chessgallery",
     "version": "0.1.0",
+    "icon": "./assets/images/icon.png",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "backgroundColor": "#14162E",
