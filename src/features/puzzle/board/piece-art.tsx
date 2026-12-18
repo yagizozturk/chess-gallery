@@ -1,36 +1,24 @@
 import type { Color, PieceSymbol } from "chess.js";
-import { Image, type ImageSource } from "expo-image";
+import { Image } from "expo-image";
 import { memo } from "react";
 
-// =================================================================================================
-// The chess pieces: the "cases-2d" set in assets/pieces/cases-2d, {w|b}{k|q|r|b|n|p}.png, 150 px square.
-// Each image is the whole square, the piece standing on the same line in every one, so it is drawn
-// at the square's size and never moved.
-// =================================================================================================
+import type { PieceImages } from "@/features/puzzle/board/piece-sets";
+import { usePieceSet } from "@/features/settings/piece-set-setting";
 
-const PIECES: Record<Color, Record<PieceSymbol, ImageSource>> = {
-  w: {
-    k: require("../../../../assets/pieces/cases-2d/wk.png"),
-    q: require("../../../../assets/pieces/cases-2d/wq.png"),
-    r: require("../../../../assets/pieces/cases-2d/wr.png"),
-    b: require("../../../../assets/pieces/cases-2d/wb.png"),
-    n: require("../../../../assets/pieces/cases-2d/wn.png"),
-    p: require("../../../../assets/pieces/cases-2d/wp.png"),
-  },
-  b: {
-    k: require("../../../../assets/pieces/cases-2d/bk.png"),
-    q: require("../../../../assets/pieces/cases-2d/bq.png"),
-    r: require("../../../../assets/pieces/cases-2d/br.png"),
-    b: require("../../../../assets/pieces/cases-2d/bb.png"),
-    n: require("../../../../assets/pieces/cases-2d/bn.png"),
-    p: require("../../../../assets/pieces/cases-2d/bp.png"),
-  },
+type PieceArtProps = {
+  type: PieceSymbol;
+  color: Color;
+  size: number;
+  /** Draws this set's piece instead of the one picked in Settings (the piece set screen's previews). */
+  images?: PieceImages;
 };
 
-export const PieceArt = memo(function PieceArt({ type, color, size }: { type: PieceSymbol; color: Color; size: number }) {
+/** One chess piece from the set picked in Settings (piece-sets.ts), drawn at the square's size. */
+export const PieceArt = memo(function PieceArt({ type, color, size, images }: PieceArtProps) {
+  const picked = usePieceSet();
   return (
     <Image
-      source={PIECES[color][type]}
+      source={(images ?? picked.images)[color][type]}
       style={{ width: size, height: size }}
       contentFit="contain"
       transition={null}

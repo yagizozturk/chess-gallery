@@ -61,6 +61,7 @@ function RootNavigator() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="settings" />
           <Stack.Screen name="licenses" />
+          <Stack.Screen name="pieces" />
           <Stack.Screen
             name="puzzle/[chapterId]"
             // No swipe back: leaving a puzzle goes through "Give up" (saved as abandoned).
