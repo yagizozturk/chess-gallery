@@ -37,10 +37,12 @@ export async function isAppleAvailable(): Promise<boolean> {
   return Platform.OS === "ios" && (await AppleAuthentication.isAvailableAsync());
 }
 
-/** Google needs its client IDs in .env; on iOS the iOS one (its URL scheme is in the native build). */
+/**
+ * Google needs its client ID in .env: on iOS the iOS one (its URL scheme is in the native build), on
+ * Android the web one (the only way Android hands back an ID token).
+ */
 export function isGoogleAvailable(): boolean {
-  if (!env.googleWebClientId) return false;
-  return Platform.OS !== "ios" || !!env.googleIosClientId;
+  return Platform.OS === "ios" ? !!env.googleIosClientId : !!env.googleWebClientId;
 }
 
 /**
@@ -81,9 +83,9 @@ function configureGoogle() {
 }
 
 /**
- * Google's native sheet. The token's audience is the web client ID, which Supabase's Google provider
- * lists. The free SDK cannot pass a nonce on iOS, but its token carries one: Supabase needs
- * "Skip nonce checks" on for Google.
+ * Google's native sheet. The token's audience is the web client ID when there is one, otherwise (iOS
+ * only) the iOS client ID; Supabase's Google provider must list it under Client IDs. The free SDK
+ * cannot pass a nonce on iOS, but its token carries one: Supabase needs "Skip nonce checks" on for Google.
  */
 export async function googleCredential(): Promise<CredentialResult> {
   if (!isGoogleAvailable()) return failure(i18n.t("account.googleMissing"));

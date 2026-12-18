@@ -16,7 +16,7 @@ App Store'dan önce hesap akışları: misafir (anonim) oyuncu ilerlemesini Appl
 4. Oyuncu Ayarlar → "Hesabımı sil" ile iki onaydan sonra hesabını ve bütün verisini siler; uygulama yeni bir misafir hesapla baştan başlar. Misafir de silebilir.
 
 ## Gereksinimler
-- FR-001 Google girişi native: `@react-native-google-signin/google-signin` (webClientId + iosClientId), ID token Supabase'e. iOS URL şeması iOS client ID'den türetilir (`app.config.ts`). Client ID'ler `.env`'de (`EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`); yoksa Google butonu gösterilmez.
+- FR-001 Google girişi native: `@react-native-google-signin/google-signin` (iosClientId; webClientId sadece Android için gerekir), ID token Supabase'e. iOS URL şeması iOS client ID'den türetilir (`app.config.ts`). Client ID'ler `.env`'de (`EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, Android için `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`); platformun ID'si yoksa Google butonu gösterilmez.
 - FR-002 Apple girişi native (`expo-apple-authentication`, `usesAppleSignIn`), SHA-256 nonce: hash Apple'a, ham nonce Supabase'e. Sadece iOS.
 - FR-003 Kaydetme önce `linkIdentity` (ID token) ile mevcut kullanıcıya yapılır, yeni hesap açılmaz. Hata `identity_already_exists`, `email_exists` ya da `user_already_exists` ise çakışma sayılır.
 - FR-004 Çakışma: misafir onboarding'i bitirmişse uyarılı soru; onboarding'deki taze misafirde (kaybedecek bir şey yok) soru sorulmadan geçilir; bağlı hesapta soru, uyarısız (o hesap silinmez). Geçiş = aynı ID token ile `signInWithIdToken`. Geçiş başarılıysa eski misafir hesabı eski oturumun token'ıyla `delete-account`'a gönderilir, sıralamada sahipsiz kalmasın.

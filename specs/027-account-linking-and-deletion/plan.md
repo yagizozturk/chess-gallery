@@ -34,7 +34,7 @@ supabase/config.jsonc  functions.delete-account.verify_jwt = false
 ## Konsollarda yapılacaklar
 ### Supabase (Chess Gallery projesi)
 1. Authentication → Sign In / Providers → "Allow anonymous sign-ins" açık (zaten), **"Allow manual linking" açık** (yoksa `linkIdentity` `manual_linking_disabled` döner).
-2. Google provider: Enabled; **Client IDs** = `WEB_CLIENT_ID,IOS_CLIENT_ID` (virgülle, boşluksuz); Client Secret = web client secret; **"Skip nonce checks" açık** (ücretsiz SDK iOS'ta nonce'u bize vermiyor ama token'a kendisi koyuyor; açık olmazsa "Passed nonce and nonce in id_token should either both exist or not").
+2. Google provider: Enabled; **Client IDs** = `IOS_CLIENT_ID` (web client varsa `WEB_CLIENT_ID,IOS_CLIENT_ID`, virgülle, boşluksuz; web client yoksa token'ın audience'ı iOS ID'sidir); **"Skip nonce checks" açık** (ücretsiz SDK iOS'ta nonce'u bize vermiyor ama token'a kendisi koyuyor; açık olmazsa "Passed nonce and nonce in id_token should either both exist or not").
 3. Apple provider: Enabled; **Client IDs** = `com.chessgallery.app`. Secret Key (OAuth) boş kalabilir: sadece native giriş var.
 4. Edge Functions → Secrets: `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` (.p8 dosyasının tamamı, BEGIN/END satırlarıyla), `APPLE_CLIENT_ID` = `com.chessgallery.app`. CLI: `npx supabase secrets set APPLE_TEAM_ID=... APPLE_KEY_ID=... APPLE_CLIENT_ID=com.chessgallery.app` ve `npx supabase secrets set APPLE_PRIVATE_KEY="$(cat AuthKey_XXXX.p8)"`.
 5. Deploy: `npx supabase functions deploy delete-account --no-verify-jwt`. Migration yok.
@@ -46,9 +46,9 @@ supabase/config.jsonc  functions.delete-account.verify_jwt = false
 4. Services ID gerekmez (web/Android Apple girişi yok).
 
 ### Google Cloud
-1. iOS client: Bundle ID `com.chessgallery.app` (yapıldı). Web client (yapıldı).
+1. iOS client: Bundle ID `com.chessgallery.app` (yapıldı). Web client sadece Android için gerekir; iOS'a özel uygulamada yok.
 2. OAuth consent screen (Google Auth Platform → Audience): **Publishing status "In production"**. "Testing"te kalırsa sadece test kullanıcıları girebilir. Kapsamlar email/profile/openid: doğrulama gerekmez.
-3. Client ID'leri `.env`'e: `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, sonra `npx expo prebuild --clean` ve yeni build.
+3. Client ID'leri `.env`'e: `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` (Android için `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`), sonra `npx expo prebuild --clean` ve yeni build.
 
 ### App Store Connect
 - Review notes: "Account deletion: Profile → gear (Settings) → Delete my account". Sign in with Apple, Google'la eşdeğer seçenek olarak var (Guideline 4.8).

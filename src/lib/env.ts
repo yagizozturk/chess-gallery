@@ -13,7 +13,7 @@ function optional(value: string | undefined): string | null {
 export const env = {
   supabaseUrl: required("EXPO_PUBLIC_SUPABASE_URL", process.env.EXPO_PUBLIC_SUPABASE_URL),
   supabaseAnonKey: required("EXPO_PUBLIC_SUPABASE_ANON_KEY", process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY),
-  /** Google Sign-In (specs/027); without them the Google button is hidden. */
+  /** Google Sign-In (specs/027): iOS needs only the iOS ID, Android the web ID; else no Google button. */
   googleWebClientId: optional(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID),
   googleIosClientId: optional(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID),
 };
