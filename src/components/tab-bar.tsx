@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/app-text";
-import { withButtonSound } from "@/features/sound/button-sound";
 import { playFonts, spacing, tabBarColors } from "@/theme";
 
 const ICON = 42;
@@ -25,7 +24,7 @@ const TABS: Record<TabName, { label: "tabs.map" | "tabs.gallery" | "tabs.leaderb
 
 /**
  * The tab bar: a dark rounded bar on the map's wall, full-colour icons with their names under them, the
- * open tab on a lighter purple. Sits under the screens, not over them.
+ * open tab on a lighter purple. Sits under the screens, not over them. Silent: no click between tabs.
  */
 export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const { t } = useTranslation();
@@ -43,7 +42,7 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
           return (
             <Pressable
               key={route.key}
-              onPress={withButtonSound(onPress)}
+              onPress={onPress}
               onLongPress={() => emitter.emit({ type: "tabLongPress", target: route.key })}
               role="tab"
               accessibilityState={{ selected: focused }}
