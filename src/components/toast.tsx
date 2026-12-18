@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { StyleSheet, View, type ViewStyle } from "react-native";
-import Animated, { FadeInUp, FadeOutUp, LinearTransition } from "react-native-reanimated";
+import Animated, { Easing, FadeInUp, FadeOutUp, LinearTransition } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText } from "@/components/app-text";
@@ -37,7 +37,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((toast) => (
           <Animated.View
             key={toast.id}
-            entering={FadeInUp.springify().damping(16)}
+            entering={FadeInUp.duration(250).easing(Easing.out(Easing.cubic))}
             exiting={FadeOutUp.duration(250)}
             layout={LinearTransition}
             style={styles.toast}

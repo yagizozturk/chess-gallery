@@ -1,10 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, { type SharedValue, useAnimatedStyle, ZoomIn } from "react-native-reanimated";
+import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 
 import { useChapterPreview } from "@/api/puzzles";
 import { AppText } from "@/components/app-text";
 import { Chunky } from "@/components/chunky";
+import { popupEntering } from "@/components/popup-motion";
 import type { SectionTheme } from "@/features/map/section-theme";
 import { POPUP_GAP, type PopupAnchor, popupBox } from "@/features/map/step-popup-place";
 import { playFonts, spacing } from "@/theme";
@@ -67,7 +68,7 @@ export function StepPopup({ chapterId, number, total, theme, anchor, side, scrol
       />
       <Animated.View pointerEvents="box-none" style={[styles.anchor, follow]}>
         <Animated.View
-          entering={ZoomIn.duration(170)}
+          entering={popupEntering}
           style={[
             styles.card,
             side === "below" ? { top: POPUP_GAP + ARROW / 2 } : { bottom: POPUP_GAP + ARROW / 2 },

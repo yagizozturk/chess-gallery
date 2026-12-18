@@ -1,11 +1,12 @@
 import { Image, type ImageSource } from "expo-image";
 import { useTranslation } from "react-i18next";
 import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, { ZoomIn } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { Card, MODAL_EDGE } from "@/components/card";
+import { popupEntering } from "@/components/popup-motion";
 import { AccountButtons } from "@/features/auth/account-buttons";
 import type { AccountProvider } from "@/features/auth/credentials";
 import { colors, playFonts, radius, spacing } from "@/theme";
@@ -37,7 +38,7 @@ export function AccountSheet({ visible, title, message, dismissLabel, onClose, o
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose} onDismiss={onDismissed}>
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t("common.close")} />
-        <Animated.View entering={ZoomIn.springify().damping(16)} style={{ width: cardWidth }}>
+        <Animated.View entering={popupEntering} style={{ width: cardWidth }}>
           <Card style={styles.card} edge={MODAL_EDGE}>
             <Image source={KNIGHT} style={styles.picture} contentFit="contain" accessible={false} />
             <View style={styles.text}>

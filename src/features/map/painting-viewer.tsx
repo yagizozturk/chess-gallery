@@ -3,7 +3,7 @@ import X from "lucide-react-native/icons/x";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, { FadeIn, FadeOut, SlideInDown } from "react-native-reanimated";
+import Animated, { Easing, FadeIn, FadeOut, SlideInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { JourneySection } from "@/api/types";
@@ -177,7 +177,7 @@ function AboutPanel({ title, text, accent, maxHeight, onClose }: AboutPanelProps
   return (
     <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} style={styles.aboutBackdrop}>
       <Pressable style={[styles.aboutRoot, { paddingBottom: insets.bottom + spacing.xl }]} onPress={onClose}>
-        <Animated.View entering={SlideInDown.springify().damping(18)} style={[styles.aboutCard, { maxHeight, borderColor: accent }]}>
+        <Animated.View entering={SlideInDown.duration(260).easing(Easing.out(Easing.cubic))} style={[styles.aboutCard, { maxHeight, borderColor: accent }]}>
           <AppText style={styles.aboutTitle} maxFontSizeMultiplier={1.2}>
             {title}
           </AppText>

@@ -12,12 +12,20 @@ import { radius, spacing } from "@/theme";
 const BUTTON_HEIGHT = 52;
 const BUTTON_RADIUS = radius.lg;
 
+// Apple's answer, kept once known: a popup opened later draws its Apple button on the first frame,
+// instead of growing (and jumping, centred) when the answer comes in.
+let appleKnown: boolean | null = null;
+
 /** Whether Sign in with Apple can be offered here (iOS 13+ with an Apple ID). */
 export function useAppleAvailable(): boolean {
-  const [available, setAvailable] = useState(false);
+  const [available, setAvailable] = useState(appleKnown ?? false);
   useEffect(() => {
+    if (appleKnown !== null) return;
     let live = true;
-    void isAppleAvailable().then((value) => live && setAvailable(value));
+    void isAppleAvailable().then((value) => {
+      appleKnown = value;
+      if (live) setAvailable(value);
+    });
     return () => {
       live = false;
     };

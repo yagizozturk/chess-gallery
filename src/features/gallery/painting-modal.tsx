@@ -4,13 +4,14 @@ import Sparkle from "lucide-react-native/icons/sparkle";
 import X from "lucide-react-native/icons/x";
 import { useTranslation } from "react-i18next";
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, { ZoomIn } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 
 import type { JourneySection } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { Card, MODAL_EDGE } from "@/components/card";
 import { Chunky } from "@/components/chunky";
+import { popupEntering } from "@/components/popup-motion";
 import { ProgressBar } from "@/components/progress-bar";
 import { solvedCount } from "@/features/gallery/gallery-items";
 import { LockedFrame } from "@/features/gallery/locked-frame";
@@ -51,7 +52,7 @@ export function PaintingModal({ visible, section, number, onClose, onContinue, o
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t("common.close")} />
         {section ? (
-          <Animated.View entering={ZoomIn.springify().damping(16)} style={{ width: cardWidth }}>
+          <Animated.View entering={popupEntering} style={{ width: cardWidth }}>
             <Card style={styles.card} edge={MODAL_EDGE}>
               {section.revealed ? (
                 <Unlocked section={section} paintingWidth={paintingWidth} onClose={onClose} onUrlExpired={onUrlExpired} />
