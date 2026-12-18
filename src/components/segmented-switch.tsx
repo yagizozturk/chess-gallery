@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/app-text";
 import { Card, CARD_EDGE } from "@/components/card";
+import { withButtonSound } from "@/features/sound/button-sound";
 import { colors, playFonts } from "@/theme";
 
 const HEIGHT = 54;
@@ -25,7 +26,7 @@ export function SegmentedSwitch<T extends string>({ options, value, onChange }: 
               key={option.value}
               role="tab"
               accessibilityState={{ selected }}
-              onPress={() => onChange(option.value)}
+              onPress={withButtonSound(() => onChange(option.value))}
               style={[styles.option, selected && styles.selected]}
             >
               <AppText

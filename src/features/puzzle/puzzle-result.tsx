@@ -13,6 +13,7 @@ import { AppText } from "@/components/app-text";
 import { TileMosaic } from "@/features/map/tile-mosaic";
 import { aboveLevelBy, coinsNote, formatSolveTime } from "@/features/puzzle/result-notes";
 import { PuzzleButton } from "@/features/puzzle/puzzle-ui";
+import { withButtonSound } from "@/features/sound/button-sound";
 import { colors, darkMapColors, playFonts, puzzleColors, radius, spacing } from "@/theme";
 
 // The result screen (specs/022-result-screen): over the whole puzzle screen once the solve is saved (and
@@ -365,7 +366,7 @@ export function PuzzleResult({ visible, result, helped, accuracy, puzzleRating, 
           <Animated.View entering={FadeInUp.delay(800).duration(300)} style={styles.buttons}>
             <PuzzleButton title={t("puzzle.result.continue")} onPress={onContinue} />
             <Pressable
-              onPress={onPlayAgain}
+              onPress={withButtonSound(onPlayAgain)}
               accessibilityRole="button"
               accessibilityLabel={t("puzzle.result.playAgain")}
               hitSlop={spacing.md}

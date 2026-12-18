@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { Square } from "chess.js";
 import { act } from "react";
 import { createRoot, type Root } from "test-renderer";
 
@@ -18,8 +19,16 @@ const mockRpc = jest.fn<(name: string, args: Record<string, unknown>) => Promise
 jest.mock("@/lib/supabase", () => ({
   supabase: { rpc: (name: string, args: Record<string, unknown>) => mockRpc(name, args) },
 }));
+/** The sounds played, in order: "opponent:move", "correct:combo", "wrong", "hint", "solved". */
+const mockSounds: string[] = [];
 jest.mock("@/features/puzzle/board/use-board-feedback", () => {
-  const feedback = { opponentMoved() {}, correct() {}, wrong() {}, hint() {}, solved() {} };
+  const feedback = {
+    opponentMoved: (sound: string) => mockSounds.push(`opponent:${sound}`),
+    correct: (sound: string) => mockSounds.push(`correct:${sound}`),
+    wrong: () => mockSounds.push("wrong"),
+    hint: () => mockSounds.push("hint"),
+    solved: () => mockSounds.push("solved"),
+  };
   return { useBoardFeedback: () => feedback };
 });
 
@@ -27,6 +36,10 @@ const CHAPTER = "chapter-1";
 // Mate in one after the setup move.
 const PUZZLE = { start_fen: "6k1/p4ppp/8/8/8/8/8/3RR1K1 b - - 0 1", setup_move: "a7a6", moves: "e1e8" };
 const SOLUTION: BoardMove = { from: "e1", to: "e8", uci: "e1e8", fenBefore: "6k1/5ppp/p7/8/8/8/8/3RR1K1 w - - 0 2", slideMs: 0 };
+// Four quiet moves of the white king, the black king stepping back and forth: room for a combo.
+const LONG_PUZZLE = { start_fen: "6k1/8/8/8/8/8/8/K6R b - - 0 1", setup_move: "g8g7", moves: "a1b1 g7g8 b1c1 g8g7 c1d1 g7g8 d1e1" };
+
+let puzzle: typeof PUZZLE;
 
 let attempts: Attempt[];
 let effectsOn: boolean;
@@ -44,7 +57,7 @@ function assign(): Attempt {
 }
 
 function row(attempt: Attempt) {
-  return [{ attempt_id: attempt.id, puzzle_id: "puzzle-1", puzzle_type: "tactic", ...PUZZLE, started_at: attempt.started_at }];
+  return [{ attempt_id: attempt.id, puzzle_id: "puzzle-1", puzzle_type: "tactic", ...puzzle, started_at: attempt.started_at }];
 }
 
 function server(name: string, args: Record<string, unknown>): unknown {
@@ -95,6 +108,17 @@ async function open(listen?: (moment: readonly BoardEvent[]) => void) {
   await settle(1000);
 }
 
+/** The player's move `uci` from the position on the board, dropped on its square. */
+function drop(uci: string): BoardMove {
+  return { from: uci.slice(0, 2) as Square, to: uci.slice(2, 4) as Square, uci, fenBefore: player.engine!.fen, slideMs: 0 };
+}
+
+/** Plays the player's move and lets the reply come. */
+async function play(uci: string) {
+  await act(async () => player.onMove(drop(uci)));
+  await settle(1000);
+}
+
 /** The counters the last save sent, without what differs from one attempt to the next. */
 function savedCounters() {
   const saves = mockRpc.mock.calls.filter(([name]) => name === "save_puzzle_attempt");
@@ -106,6 +130,8 @@ beforeEach(() => {
   jest.useFakeTimers();
   attempts = [];
   effectsOn = false;
+  puzzle = PUZZLE;
+  mockSounds.length = 0;
   client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity }, mutations: { gcTime: Infinity } } });
   mockRpc.mockReset();
   mockRpc.mockImplementation(async (name, args) => ({ data: server(name, args), error: null }));
@@ -205,5 +231,66 @@ describe("with the board effects on", () => {
     await act(async () => player.onMove(SOLUTION));
     await settle(1000);
     expect(player.status).toBe("result");
+  });
+});
+
+describe("sounds", () => {
+  it("the mate plays the victory only, not the check", async () => {
+    await open();
+    await act(async () => player.onMove(SOLUTION));
+    await settle(5000);
+
+    expect(mockSounds).toEqual(["opponent:move", "solved"]);
+  });
+
+  it("the third right move in a row plays the combo", async () => {
+    puzzle = LONG_PUZZLE;
+    await open();
+    await play("a1b1");
+    await play("b1c1");
+    await play("c1d1");
+    await play("d1e1");
+
+    expect(mockSounds).toEqual([
+      "opponent:move",
+      "correct:move",
+      "opponent:move",
+      "correct:move",
+      "opponent:move",
+      "correct:combo",
+      "opponent:move",
+      "solved",
+    ]);
+  });
+
+  it("a wrong move plays its own sound and starts the combo again", async () => {
+    puzzle = LONG_PUZZLE;
+    await open();
+    await play("a1b1");
+    await play("b1b2");
+    await play("b1c1");
+    await play("c1d1");
+
+    expect(mockSounds).toEqual([
+      "opponent:move",
+      "correct:move",
+      "opponent:move",
+      "wrong",
+      "correct:move",
+      "opponent:move",
+      // Two in a row since the mistake: no combo yet.
+      "correct:move",
+      "opponent:move",
+    ]);
+  });
+
+  it("a tapped piece sounds when it lands", async () => {
+    puzzle = LONG_PUZZLE;
+    await open();
+    await act(async () => player.onMove({ ...drop("a1b1"), slideMs: 200 }));
+    expect(mockSounds).toEqual(["opponent:move"]);
+
+    await settle(200);
+    expect(mockSounds).toEqual(["opponent:move", "correct:move"]);
   });
 });

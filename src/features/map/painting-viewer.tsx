@@ -12,6 +12,7 @@ import { fitPainting } from "@/features/map/layout";
 import { StillBackdrop } from "@/features/map/map-backdrop";
 import type { SectionTheme } from "@/features/map/section-theme";
 import { TileMosaic } from "@/features/map/tile-mosaic";
+import { withButtonSound } from "@/features/sound/button-sound";
 import { darkMapColors, playFonts, spacing } from "@/theme";
 
 const FRAME = 14;
@@ -109,7 +110,7 @@ function ViewerContent({ section, number, theme, unveiling, onClose, onUrlExpire
         <Pressable
           style={styles.frame}
           disabled={!description}
-          onPress={() => setAbout(true)}
+          onPress={withButtonSound(() => setAbout(true))}
           accessibilityRole={description ? "button" : undefined}
           accessibilityLabel={description ? t("map.aboutPainting") : undefined}
         >

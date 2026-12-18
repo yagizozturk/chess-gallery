@@ -6,6 +6,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { AppText } from "@/components/app-text";
 import { ScreenHeader } from "@/components/screen-header";
 import notices from "@/features/licenses/notices.json";
+import { withButtonSound } from "@/features/sound/button-sound";
 import { colors, playFonts, radius, spacing } from "@/theme";
 
 type Notice = { name: string; version?: string; license: string; url?: string; text: number };
@@ -45,7 +46,7 @@ export default function LicensesScreen() {
             <View style={styles.item}>
               <Pressable
                 style={({ pressed }) => [styles.header, pressed && styles.pressed]}
-                onPress={() => setOpen(expanded ? null : key)}
+                onPress={withButtonSound(() => setOpen(expanded ? null : key))}
                 accessibilityRole="button"
                 accessibilityState={{ expanded }}
               >

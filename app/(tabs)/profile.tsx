@@ -12,6 +12,7 @@ import { Chunky } from "@/components/chunky";
 import { Screen } from "@/components/screen";
 import { AccountCard } from "@/features/auth/account-card";
 import { useAuth } from "@/features/auth/auth-provider";
+import { withButtonSound } from "@/features/sound/button-sound";
 import { colors, playFonts, radius, spacing } from "@/theme";
 
 const PORTRAIT: ImageSource = require("../../assets/settings/profile-lisa.png");
@@ -60,7 +61,7 @@ export default function ProfileScreen() {
         <Image source={PORTRAIT} style={styles.portrait} contentFit="contain" accessible={false} />
 
         <Pressable
-          onPress={goToSettings}
+          onPress={withButtonSound(goToSettings)}
           style={({ pressed }) => [styles.name, pressed && styles.pressed]}
           accessibilityRole="button"
           accessibilityHint={t("profile.editName")}

@@ -19,6 +19,7 @@ import { setBoardTheme, useBoardTheme } from "@/features/settings/board-theme-se
 import { NameCard } from "@/features/settings/name-card";
 import { setCoordinatesShown, useCoordinatesShown } from "@/features/settings/coordinates-setting";
 import { setSoundEnabled, useSoundEnabled } from "@/features/settings/sound-setting";
+import { withButtonSound } from "@/features/sound/button-sound";
 import { boardThemes, type BoardTheme, colors, playColors, playFonts, radius, spacing } from "@/theme";
 
 // The login card's picture: the knight on a violet slab with a gold shield.
@@ -101,7 +102,7 @@ export default function SettingsScreen() {
       <Card style={styles.linkCard}>
         <Pressable
           style={({ pressed }) => [styles.linkRow, pressed && styles.pressed]}
-          onPress={() => router.push("/licenses")}
+          onPress={withButtonSound(() => router.push("/licenses"))}
           accessibilityRole="button"
           accessibilityLabel={t("licenses.title")}
         >
@@ -185,7 +186,7 @@ function BoardThemePicker() {
                 key={theme.id}
                 testID={`board-theme-${theme.id}`}
                 style={({ pressed }) => [styles.swatch, selected && styles.swatchSelected, pressed && styles.swatchPressed]}
-                onPress={() => setBoardTheme(theme.id)}
+                onPress={withButtonSound(() => setBoardTheme(theme.id))}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: selected }}
                 accessibilityLabel={t(`settings.boardThemes.${theme.id}`)}

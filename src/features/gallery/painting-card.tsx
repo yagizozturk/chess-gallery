@@ -7,6 +7,7 @@ import { imageCacheKey } from "@/api/signed-urls";
 import type { JourneySection } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { FRAMED_ASPECT, LockedFrame } from "@/features/gallery/locked-frame";
+import { withButtonSound } from "@/features/sound/button-sound";
 import { darkMapColors, playFonts, spacing } from "@/theme";
 
 /** The cream frame around a painting: its width on each side, and its darker bottom edge. */
@@ -57,7 +58,7 @@ export function PaintingCard({ section, width, onPress, onUrlExpired }: Painting
   const name = section.revealed ? (section.painting.title ?? t("map.unknownPainting")) : t("gallery.locked");
   return (
     <Pressable
-      onPress={onPress}
+      onPress={withButtonSound(onPress)}
       accessibilityRole="button"
       accessibilityLabel={name}
       style={({ pressed }) => [styles.card, { width }, pressed && styles.pressed]}

@@ -4,6 +4,7 @@ import Svg, { Path } from "react-native-svg";
 
 import { AppText } from "@/components/app-text";
 import { Chunky } from "@/components/chunky";
+import { withButtonSound } from "@/features/sound/button-sound";
 import { playFonts, puzzleColors } from "@/theme";
 
 // The puzzle screen's controls (specs/014-puzzle-screen), on the map's dark wall.
@@ -18,10 +19,12 @@ type PuzzleButtonProps = {
   disabled?: boolean;
   loading?: boolean;
   accessibilityLabel?: string;
+  /** The button's click; off for the hint, which has its own sound. */
+  pressSound?: boolean;
 };
 
 /** The yellow button on an orange edge: Hint, Continue, Try again. Grey when disabled. */
-export function PuzzleButton({ title, onPress, icon, disabled, loading, accessibilityLabel }: PuzzleButtonProps) {
+export function PuzzleButton({ title, onPress, icon, disabled, loading, accessibilityLabel, pressSound }: PuzzleButtonProps) {
   const inactive = disabled || loading;
   return (
     <Chunky
@@ -31,6 +34,7 @@ export function PuzzleButton({ title, onPress, icon, disabled, loading, accessib
       radius={26}
       disabled={inactive}
       onPress={onPress}
+      pressSound={pressSound}
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       faceStyle={styles.buttonFace}

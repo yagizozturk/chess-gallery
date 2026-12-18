@@ -27,6 +27,7 @@ import { usePuzzlePlayer } from "@/features/puzzle/use-puzzle-player";
 import { useBoardEffects } from "@/features/settings/board-effects-setting";
 import { useBoardTheme } from "@/features/settings/board-theme-setting";
 import { useCoordinatesShown } from "@/features/settings/coordinates-setting";
+import { withButtonSound } from "@/features/sound/button-sound";
 import { playFonts, puzzleColors, spacing } from "@/theme";
 
 // The puzzle screen (specs/014-puzzle-screen): the map's dark wall, the stat pills, a violet board.
@@ -279,6 +280,7 @@ export default function PuzzleScreen() {
                         />
                       }
                       onPress={player.hint}
+                      pressSound={false}
                     />
                   </View>
                   <Sparkle />

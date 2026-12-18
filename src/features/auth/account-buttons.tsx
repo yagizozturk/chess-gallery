@@ -6,6 +6,7 @@ import Svg, { Path } from "react-native-svg";
 
 import { type AccountProvider, isAppleAvailable, isGoogleAvailable } from "@/features/auth/credentials";
 import { useConnectAccount } from "@/features/auth/use-connect-account";
+import { withButtonSound } from "@/features/sound/button-sound";
 import { radius, spacing } from "@/theme";
 
 const BUTTON_HEIGHT = 52;
@@ -55,7 +56,7 @@ export function AccountButtons({ exclude = [], onLinked, onSwitched }: AccountBu
             buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
             cornerRadius={BUTTON_RADIUS}
             style={styles.apple}
-            onPress={() => void connect("apple")}
+            onPress={withButtonSound(() => void connect("apple"))}
           />
           {busy === "apple" ? <Busy /> : null}
         </View>
@@ -72,7 +73,7 @@ function GoogleButton({ busy, disabled, onPress }: { busy: boolean; disabled: bo
       accessibilityRole="button"
       accessibilityState={{ disabled, busy }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={withButtonSound(onPress)}
       style={({ pressed }) => [styles.google, pressed && styles.pressed]}
     >
       <GoogleLogo />

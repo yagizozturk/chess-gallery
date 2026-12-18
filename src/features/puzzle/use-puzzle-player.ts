@@ -8,6 +8,7 @@ import { createBoardEvents } from "@/features/puzzle/board/effects/events";
 import { createPuzzleEffects, type PuzzleEffects } from "@/features/puzzle/board/effects/puzzle-effects";
 import { CELEBRATION_MS } from "@/features/puzzle/board/effects/timing";
 import type { BoardMark, BoardMove, GalleryBoardHandle } from "@/features/puzzle/board/gallery-board";
+import { moveSound } from "@/features/puzzle/board/move-sound";
 import { useBoardFeedback } from "@/features/puzzle/board/use-board-feedback";
 import {
   applyReply,
@@ -124,6 +125,15 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
+  /** When the player's piece is on its square: now if it was dropped there, after the slide if tapped. */
+  const onLanding = useCallback(
+    (move: BoardMove, action: () => void) => {
+      if (move.slideMs > 0) later(move.slideMs, action);
+      else action();
+    },
+    [later],
+  );
+
   /** start_puzzle_attempt, then a fresh engine. On an expired attempt the server returns a new one. */
   const begin = useCallback(
     (id: string) => {
@@ -207,8 +217,8 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
         if (setupMove) {
           fx((puzzleEffects) => puzzleEffects.opponentMove(state.fen, setupMove));
           await boardRef.current?.playMove(setupMove);
+          feedback.opponentMoved(moveSound(state.fen, setupMove));
         }
-        feedback.opponentMoved();
         setEngine(applySetup(state));
         setBusy(false);
       })();
@@ -258,7 +268,7 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
         case "wrong":
           setEngine(outcome.state);
           setLastFeedback("wrong");
-          feedback.wrong();
+          onLanding(move, feedback.wrong);
           fx((puzzleEffects) => puzzleEffects.wrongMove(move));
           setMarks([
             ...hintMarks(outcome.state),
@@ -273,10 +283,12 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
           });
           return;
 
-        case "correct":
+        case "correct": {
           setEngine(outcome.state);
           setLastFeedback("correct");
-          feedback.correct();
+          // The engine's streak counts like the combo: right moves in a row, from 0 after a wrong one.
+          const sound = moveSound(move.fenBefore, move.uci, outcome.state.streak);
+          onLanding(move, () => feedback.correct(sound));
           fx((puzzleEffects) => puzzleEffects.playerMove(move, false));
           setMarks([{ square: move.to, tone: "correct" }]);
           setBusy(true);
@@ -284,18 +296,19 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
             void (async () => {
               fx((puzzleEffects) => puzzleEffects.opponentMove(outcome.state.fen, outcome.reply));
               await boardRef.current?.playMove(outcome.reply);
-              feedback.opponentMoved();
+              feedback.opponentMoved(moveSound(outcome.state.fen, outcome.reply));
               setEngine(applyReply(outcome.state));
               setMarks([]);
               setBusy(false);
             })();
           });
           return;
+        }
 
         case "solved": {
           setEngine(outcome.state);
           setLastFeedback(outcome.alternative ? "alternative" : "correct");
-          feedback.solved();
+          onLanding(move, feedback.solved);
           const celebrated = fx((puzzleEffects) => puzzleEffects.playerMove(move, true));
           setMarks([{ square: move.to, tone: "correct" }]);
           setBusy(true);
@@ -309,7 +322,7 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
         }
       }
     },
-    [feedback, finish, fx, later, reportMove, setEngine],
+    [feedback, finish, fx, later, onLanding, reportMove, setEngine],
   );
 
   const hint = useCallback(() => {

@@ -3,6 +3,7 @@ import { Pressable, type PressableProps, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Circle, Ellipse, Rect } from "react-native-svg";
 
+import { withButtonSound } from "@/features/sound/button-sound";
 import { darkMapColors } from "@/theme";
 
 /**
@@ -27,7 +28,7 @@ type PathButtonProps = Omit<PressableProps, "children" | "style"> & {
 };
 
 /** A round coin of a button whose face sinks when pressed. */
-export function PathButton({ icon: Icon, colors, size, ...props }: PathButtonProps) {
+export function PathButton({ icon: Icon, colors, size, onPress, ...props }: PathButtonProps) {
   const pressed = useSharedValue(0);
   const { depth, sink, shadowX, shadowY } = measure(size);
   const r = size / 2;
@@ -39,6 +40,7 @@ export function PathButton({ icon: Icon, colors, size, ...props }: PathButtonPro
     <Pressable
       accessibilityRole="button"
       {...props}
+      onPress={withButtonSound(onPress)}
       onPressIn={() => (pressed.value = withTiming(1, { duration: 80 }))}
       onPressOut={() => (pressed.value = withTiming(0, { duration: 80 }))}
       style={{ width: size, height }}

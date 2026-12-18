@@ -12,6 +12,7 @@ import { CollectionBadge, isFullCollection } from "@/features/map/collection-bad
 import { fitPainting } from "@/features/map/layout";
 import type { SectionTheme } from "@/features/map/section-theme";
 import { TileMosaic } from "@/features/map/tile-mosaic";
+import { withButtonSound } from "@/features/sound/button-sound";
 import { darkMapColors, guessChipColors, playFonts, spacing } from "@/theme";
 
 /** The band's full height, its margins included. */
@@ -87,7 +88,7 @@ export function SectionBand(props: SectionBandProps) {
           <View>
             <Sparks />
             <Pressable
-              onPress={onOpenPainting}
+              onPress={withButtonSound(onOpenPainting)}
               accessibilityRole="imagebutton"
               accessibilityLabel={t("map.enlarge")}
               hitSlop={8}
@@ -134,7 +135,7 @@ function BandStatus({ section, theme, revealed, onGuess }: { section: JourneySec
   if (section.can_guess) {
     return (
       <Pressable
-        onPress={onGuess}
+        onPress={withButtonSound(onGuess)}
         accessibilityRole="button"
         hitSlop={8}
         style={({ pressed }) => [styles.chip, styles.guess, pressed && styles.pressed]}

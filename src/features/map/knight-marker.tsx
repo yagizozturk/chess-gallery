@@ -13,6 +13,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { STEP_SIZE } from "@/features/map/map-rows";
+import { withButtonSound } from "@/features/sound/button-sound";
 
 const SOURCE = require("../../../assets/map/active-step.png");
 
@@ -40,7 +41,7 @@ export const KNIGHT_MARKER = {
 type KnightMarkerProps = Omit<PressableProps, "children" | "style">;
 
 /** Where the player is: the knight on its pedestal. It bobs a little, unless Reduce Motion is on. */
-export function KnightMarker(props: KnightMarkerProps) {
+export function KnightMarker({ onPress, ...props }: KnightMarkerProps) {
   const still = useReducedMotion();
   const bob = useSharedValue(0);
 
@@ -59,7 +60,7 @@ export function KnightMarker(props: KnightMarkerProps) {
   const lift = useAnimatedStyle(() => ({ transform: [{ translateY: -3 * bob.value }] }));
 
   return (
-    <Pressable accessibilityRole="button" {...props} style={{ width: KNIGHT_MARKER.width, height: KNIGHT_MARKER.height }}>
+    <Pressable accessibilityRole="button" {...props} onPress={withButtonSound(onPress)} style={{ width: KNIGHT_MARKER.width, height: KNIGHT_MARKER.height }}>
       <Animated.View pointerEvents="none" style={[styles.fill, lift]}>
         <Image
           source={SOURCE}

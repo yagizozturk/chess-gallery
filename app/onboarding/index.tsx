@@ -12,6 +12,7 @@ import { AccountSheet } from "@/features/auth/account-sheet";
 import { StillBackdrop } from "@/features/map/map-backdrop";
 import { PlayButton } from "@/features/onboarding/ui/play-button";
 import { PlayText } from "@/features/onboarding/ui/play-text";
+import { withButtonSound } from "@/features/sound/button-sound";
 import { playColors, playFonts } from "@/theme";
 
 const LOGO = require("../../assets/splash/logo.png");
@@ -58,7 +59,7 @@ export default function WelcomeScreen() {
         />
         {anyProvider ? (
           <Pressable
-            onPress={() => setSignIn(true)}
+            onPress={withButtonSound(() => setSignIn(true))}
             accessibilityRole="button"
             hitSlop={8}
             style={({ pressed }) => [styles.haveAccount, pressed && styles.pressed]}

@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, type PressableProps, StyleSheet, View } f
 
 import { AppText } from "@/components/app-text";
 import { Chunky } from "@/components/chunky";
+import { withButtonSound } from "@/features/sound/button-sound";
 import { colors, spacing } from "@/theme";
 
 type Variant = "primary" | "secondary" | "ghost";
@@ -23,7 +24,7 @@ const FACES = {
 const MAX_FONT_SCALE = 1.3;
 
 /** The app's button, in the puzzle screen's style: a flat colour face on a hard edge that sinks when pressed. */
-export function Button({ title, variant = "primary", loading = false, disabled, icon, ...props }: ButtonProps) {
+export function Button({ title, variant = "primary", loading = false, disabled, icon, onPress, ...props }: ButtonProps) {
   const inactive = !!disabled || loading;
 
   if (variant === "ghost") {
@@ -34,6 +35,7 @@ export function Button({ title, variant = "primary", loading = false, disabled, 
         disabled={inactive}
         style={({ pressed }) => [styles.ghost, pressed && styles.ghostPressed, inactive && styles.ghostDisabled]}
         {...props}
+        onPress={withButtonSound(onPress)}
       >
         {loading ? <ActivityIndicator color={colors.accent} /> : <Label title={title} icon={icon} color={colors.accent} />}
       </Pressable>
@@ -52,6 +54,7 @@ export function Button({ title, variant = "primary", loading = false, disabled, 
       accessibilityLabel={props.accessibilityLabel ?? title}
       accessibilityState={{ disabled: inactive, busy: loading }}
       faceStyle={styles.face}
+      onPress={onPress}
       {...props}
     >
       {loading ? <ActivityIndicator color={look.text} /> : <Label title={title} icon={icon} color={greyed ? colors.disabledText : look.text} />}

@@ -43,6 +43,8 @@ export function createSwitchSetting(storageKey: string, fallback: boolean | Swit
       notify();
       void AsyncStorage.setItem(storageKey, next ? "1" : "0");
     },
+    /** The value now, outside React (a sound that plays on a tap). */
+    get: current,
     use: (): boolean => useSyncExternalStore(subscribe, current),
   };
 }

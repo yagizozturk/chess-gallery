@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/app-text";
+import { withButtonSound } from "@/features/sound/button-sound";
 import { playFonts, spacing, tabBarColors } from "@/theme";
 
 const ICON = 42;
@@ -42,7 +43,7 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
           return (
             <Pressable
               key={route.key}
-              onPress={onPress}
+              onPress={withButtonSound(onPress)}
               onLongPress={() => emitter.emit({ type: "tabLongPress", target: route.key })}
               role="tab"
               accessibilityState={{ selected: focused }}

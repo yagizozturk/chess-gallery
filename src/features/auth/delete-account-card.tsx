@@ -7,6 +7,7 @@ import { AppText } from "@/components/app-text";
 import { Card } from "@/components/card";
 import { useToast } from "@/components/toast";
 import { deleteAccount } from "@/features/auth/account";
+import { withButtonSound } from "@/features/sound/button-sound";
 import { colors, playFonts, spacing } from "@/theme";
 
 /**
@@ -44,7 +45,7 @@ export function DeleteAccountCard() {
     <Card style={styles.card}>
       <Pressable
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-        onPress={confirmTwice}
+        onPress={withButtonSound(confirmTwice)}
         disabled={deleting}
         accessibilityRole="button"
         accessibilityState={{ busy: deleting, disabled: deleting }}

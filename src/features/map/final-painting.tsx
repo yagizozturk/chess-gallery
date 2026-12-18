@@ -6,6 +6,7 @@ import type { JourneySection } from "@/api/types";
 import { fitPainting } from "@/features/map/layout";
 import { FINAL_CANVAS } from "@/features/map/map-rows";
 import { TileMosaic } from "@/features/map/tile-mosaic";
+import { withButtonSound } from "@/features/sound/button-sound";
 import { darkMapColors } from "@/theme";
 
 const EDGE = 5;
@@ -34,7 +35,7 @@ export function FinalPainting({ section, onPress, onUrlExpired }: FinalPaintingP
 
   return (
     <Pressable
-      onPress={onPress}
+      onPress={withButtonSound(onPress)}
       accessibilityRole="imagebutton"
       accessibilityLabel={`${t("section.finalReveal")}, ${t("map.enlarge")}`}
       style={({ pressed }) => pressed && styles.pressed}
