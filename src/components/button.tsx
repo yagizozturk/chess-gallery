@@ -6,11 +6,11 @@ import { Chunky } from "@/components/chunky";
 import { withButtonSound } from "@/features/sound/button-sound";
 import { colors, spacing } from "@/theme";
 
-type Variant = "primary" | "secondary" | "ghost";
+type Variant = "primary" | "secondary" | "danger" | "ghost";
 
 type ButtonProps = Omit<PressableProps, "children" | "style"> & {
   title: string;
-  /** primary: yellow on an orange edge; secondary: violet on a deeper violet edge; ghost: text only. */
+  /** primary: yellow on an orange edge; secondary: violet on a deeper violet edge; danger: coral red; ghost: text only. */
   variant?: Variant;
   loading?: boolean;
   icon?: ReactNode;
@@ -19,6 +19,7 @@ type ButtonProps = Omit<PressableProps, "children" | "style"> & {
 const FACES = {
   primary: { face: colors.yellow, edge: colors.yellowEdge, text: colors.onYellow },
   secondary: { face: colors.violet, edge: colors.violetEdge, text: colors.text },
+  danger: { face: colors.dangerFace, edge: colors.dangerEdge, text: colors.text },
 } as const;
 // The button's height is fixed, so its text may only grow so much.
 const MAX_FONT_SCALE = 1.3;

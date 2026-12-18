@@ -1,28 +1,25 @@
 import { SymbolView } from "expo-symbols";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/app-text";
-import { Button } from "@/components/button";
 import { Card } from "@/components/card";
-import { signOut } from "@/features/auth/account";
-import { AccountButtons } from "@/features/auth/account-buttons";
+import { AccountButtons, useAppleAvailable } from "@/features/auth/account-buttons";
 import { linkedProviders, providerEmail } from "@/features/auth/account-rules";
 import { useAuth } from "@/features/auth/auth-provider";
-import { PROVIDER_NAMES } from "@/features/auth/credentials";
+import { isGoogleAvailable, PROVIDER_NAMES } from "@/features/auth/credentials";
 import { colors, playFonts, spacing } from "@/theme";
 
 /**
  * The profile's account card (specs/027). A guest: "Save your account" with Apple/Google. A saved
- * account: how it signs in ("Linked with Apple"), the other provider to add, and Log out. A guest has
- * no log out: it would lose everything.
+ * account: how it signs in ("Linked with Apple") and the other provider to add; its Log out is in the
+ * visitor card (SignOutButton). With nothing to show it is left out.
  */
 export function AccountCard() {
   const { t } = useTranslation();
   const auth = useAuth();
   const user = auth.status === "signed-in" ? auth.session.user : null;
-  const [leaving, setLeaving] = useState(false);
+  const apple = useAppleAvailable();
   if (!user) return null;
 
   if (user.is_anonymous) {
@@ -41,20 +38,9 @@ export function AccountCard() {
     );
   }
 
-  const confirmSignOut = () =>
-    Alert.alert(t("account.signOutTitle"), t("account.signOutBody"), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("account.signOut"),
-        style: "destructive",
-        onPress: () => {
-          setLeaving(true);
-          void signOut().finally(() => setLeaving(false));
-        },
-      },
-    ]);
-
   const linked = linkedProviders(user.identities);
+  const canAdd = (apple && !linked.includes("apple")) || (isGoogleAvailable() && !linked.includes("google"));
+  if (linked.length === 0 && !canAdd) return null;
   return (
     <Card>
       <AppText variant="label">{t("account.section")}</AppText>
@@ -72,7 +58,6 @@ export function AccountCard() {
       })}
       {/* The other provider can be added too: then either one signs in. */}
       <AccountButtons exclude={linked} />
-      <Button variant="secondary" title={t("account.signOut")} loading={leaving} onPress={confirmSignOut} />
     </Card>
   );
 }

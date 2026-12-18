@@ -12,6 +12,7 @@ import { Screen } from "@/components/screen";
 import { AccountCard } from "@/features/auth/account-card";
 import { useAuth } from "@/features/auth/auth-provider";
 import { DeleteAccountCard } from "@/features/auth/delete-account-card";
+import { SignOutButton } from "@/features/auth/sign-out-button";
 import { NameCard, type NameInput } from "@/features/settings/name-card";
 import { SettingsCards } from "@/features/settings/settings-cards";
 import { withButtonSound } from "@/features/sound/button-sound";
@@ -69,6 +70,8 @@ export default function ProfileScreen() {
             </View>
           </View>
         ) : null}
+
+        <SignOutButton style={styles.signOut} />
       </Card>
 
       {player ? (
@@ -156,6 +159,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.violet,
   },
   ratingText: { fontFamily: playFonts.heading, fontSize: 22, lineHeight: 28, color: colors.text, fontVariant: ["tabular-nums"] },
+  signOut: { alignSelf: "stretch", marginHorizontal: spacing.lg },
   stats: { flexDirection: "row", gap: spacing.md },
   stat: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.lg, paddingHorizontal: spacing.md },
   statIcon: { width: 48, height: 48 },

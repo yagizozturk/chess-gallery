@@ -23,6 +23,9 @@ export const colors = {
   disabledEdge: "#22263E",
   disabledText: "#7C82A6",
   danger: "#FF7A7A",
+  // The red button (Log out): a muted coral, warm enough for the violet wall, not a siren red.
+  dangerFace: "#D9566B",
+  dangerEdge: "#9E3548",
   success: "#6EE7A0",
   backdrop: "rgba(8, 9, 24, 0.72)", // behind modals
 } as const;
