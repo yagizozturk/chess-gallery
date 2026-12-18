@@ -31,6 +31,7 @@ import { FinalPainting, finalPaintingSize } from "@/features/map/final-painting"
 import { GateArt } from "@/features/map/gate-art";
 import { glideDuration } from "@/features/map/glide";
 import { GuessModal } from "@/features/map/guess-modal";
+import { announcesGuess } from "@/features/map/guess-notice";
 import { KNIGHT_MARKER, KnightMarker } from "@/features/map/knight-marker";
 import { MapBackdrop } from "@/features/map/map-backdrop";
 import {
@@ -222,21 +223,20 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
   const announceGuess = useCallback(() => toast.show({ title: t("section.newGuess"), tone: "gold" }), [toast, t]);
 
   // Back from a solved puzzle: once the new tile is in the data, the next step comes into view if it
-  // is not, and a regained guess is announced. The tile's cloth already lifted in the solved popup.
+  // is not, and at the 4th open tile the guess is announced. The tile's cloth already lifted in the
+  // solved popup.
   useEffect(() => {
     if (!pending || !focused) return;
     const section = sections.find((s) => s.section_id === pending.sectionId);
-    if (section && pending.tileIndex !== null && !section.tiles.some((tile) => tile.tile_index === pending.tileIndex)) return;
-    const reveal = takePendingReveal();
-    if (!reveal || !section) return;
-    const { tileIndex, guessUnlocked } = reveal;
+    if (section && !section.tiles.some((tile) => tile.tile_index === pending.tileIndex)) return;
+    if (!takePendingReveal() || !section) return;
     // The final step: the whole painting opens full screen, its covers lifting there unless the
     // painting was guessed (and so uncovered) before. Its last tile already opened in the popup.
-    if (tileIndex !== null && section.tiles_open >= section.total_tiles) {
+    if (section.tiles_open >= section.total_tiles) {
       setViewer({ sectionId: section.section_id, open: true, unveiling: !section.guessed_correctly, coins: 0 });
       return;
     }
-    if (guessUnlocked) announceGuess();
+    if (announcesGuess(section)) announceGuess();
     const next = rows.find((row) => row.key === section.next_chapter_id);
     if (next && stepDirection(next, scrollY.current, visibleHeight)) scrollToRow(next);
   }, [pending, focused, sections, rows, visibleHeight, scrollToRow, announceGuess]);

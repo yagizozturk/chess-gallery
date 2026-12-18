@@ -112,14 +112,14 @@ export default function PuzzleScreen() {
   });
 
   /**
-   * What the map does when the player is back (the next step into view, a regained guess, the final
-   * painting). Only a solve that opened something sets it: a replay's result must not wipe out the
-   * first solve's, kept from before Play again.
+   * What the map does when the player is back (the next step into view, the guess notice at the 4th
+   * tile, the final painting). Only a solve that opened a tile sets it: a replay's result must not wipe
+   * out the first solve's, kept from before Play again.
    */
   const keepReveal = () => {
     const result = player.result;
-    if (result && sectionId && (result.revealed_tile_index !== null || result.guess_unlocked)) {
-      setPendingReveal({ sectionId, tileIndex: result.revealed_tile_index, guessUnlocked: result.guess_unlocked });
+    if (result && sectionId && result.revealed_tile_index !== null) {
+      setPendingReveal({ sectionId, tileIndex: result.revealed_tile_index });
     }
   };
 

@@ -33,7 +33,7 @@
 ### US3: Sıradaki adım (P1)
 - Harita sıradaki adım ekranın ortalarındayken açılır.
 - Adım görünmüyorsa altta yön oklu "Sıradaki adım" düğmesi çıkar; dokununca oraya kaydırır.
-- Puzzle'dan dönünce (Büyük Açılış dışında) yeni karenin örtüsü banttaki resimde kalkar, ardından varsa "Yeni tahmin hakkın var!" bildirimi gelir. Section'ın sıradaki adımı görünmüyorsa harita oraya kayar.
+- Puzzle'dan dönünce (Büyük Açılış dışında) yeni karenin örtüsü banttaki resimde kalkar, ardından 4. kare açıldıysa ve tablo tahmin edilmediyse "Tablonun adını tahmin edebilirsin!" bildirimi gelir (tahmin ilk kareden beri açık, bildirim bekler). Section'ın sıradaki adımı görünmüyorsa harita oraya kayar.
 
 ### US4: Tabloyu tam ekran gör (P1)
 - Banttaki resimden ya da çözülmüş Büyük Açılış adımından açılır.
