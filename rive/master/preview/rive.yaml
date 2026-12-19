@@ -1,0 +1,5 @@
+name: master-preview
+main: Tour
+logs:
+  file: build/rive.log
+  problems: build/problems.log
