@@ -24,13 +24,16 @@ export function createSwitchSetting(storageKey: string, fallback: boolean | Swit
     });
   }
 
-  void AsyncStorage.getItem(storageKey).then((value) => {
-    // A choice made while the stored one was loading wins.
-    if (value !== null && chosen === null) {
-      chosen = value === "1";
-      notify();
-    }
-  });
+  const loaded = AsyncStorage.getItem(storageKey).then(
+    (value) => {
+      // A choice made while the stored one was loading wins.
+      if (value !== null && chosen === null) {
+        chosen = value === "1";
+        notify();
+      }
+    },
+    () => undefined,
+  );
 
   function subscribe(listener: () => void) {
     listeners.add(listener);
@@ -45,6 +48,9 @@ export function createSwitchSetting(storageKey: string, fallback: boolean | Swit
     },
     /** The value now, outside React (a sound that plays on a tap). */
     get: current,
+    /** Settles once the stored value has been read (or could not be): until then `get` is the fallback. */
+    loaded,
+    subscribe,
     use: (): boolean => useSyncExternalStore(subscribe, current),
   };
 }

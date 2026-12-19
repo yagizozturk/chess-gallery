@@ -62,6 +62,8 @@ import { StepPopup } from "@/features/map/step-popup";
 import { placePopup, type PopupAnchor } from "@/features/map/step-popup-place";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
 import { takePendingReveal, usePendingReveal } from "@/features/puzzle/pending-reveal";
+import { dropReviewRequest, requestReview, useReviewPrompt } from "@/features/review/review";
+import type { ShareMoment } from "@/features/share/use-share-painting";
 import { supabase } from "@/lib/supabase";
 import { darkMapColors, spacing } from "@/theme";
 
@@ -78,8 +80,11 @@ const decorationUrl = (path: string) => supabase.storage.from(DECORATIONS_BUCKET
 /** A panel opened for a section. The id stays while the panel fades out. */
 type SectionPanel = { sectionId: string | null; open: boolean };
 const CLOSED: SectionPanel = { sectionId: null, open: false };
-/** The viewer, opened by a tap or (unveiling, coins) by the moment the painting is won. */
-type ViewerPanel = SectionPanel & { unveiling: boolean; coins: number };
+/**
+ * The viewer, opened by a tap or (unveiling, coins) by the moment the painting is won. moment: it was
+ * won just now (a right guess, the last step): Share in the viewer, a review request once it closes.
+ */
+type ViewerPanel = SectionPanel & { unveiling: boolean; coins: number; moment: ShareMoment | null };
 /** The popup of a playable step: what it shows, and where. */
 type StepPopupState = {
   chapterId: string;
@@ -132,7 +137,7 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
   const [bandSection, setBandSection] = useState(() => sectionAt(rows, scrollY.current, visibleHeight));
   const [direction, setDirection] = useState<"up" | "down" | null>(null);
   const [guess, setGuess] = useState<SectionPanel>(CLOSED);
-  const [viewer, setViewer] = useState<ViewerPanel>({ ...CLOSED, unveiling: false, coins: 0 });
+  const [viewer, setViewer] = useState<ViewerPanel>({ ...CLOSED, unveiling: false, coins: 0, moment: null });
   /** The viewer to open once the guess modal is gone. */
   const [nextViewer, setNextViewer] = useState<ViewerPanel | null>(null);
   const [popup, setPopup] = useState<StepPopupState | null>(null);
@@ -233,7 +238,13 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
     // The final step: the whole painting opens full screen, its covers lifting there unless the
     // painting was guessed (and so uncovered) before. Its last tile already opened in the popup.
     if (section.tiles_open >= section.total_tiles) {
-      setViewer({ sectionId: section.section_id, open: true, unveiling: !section.guessed_correctly, coins: 0 });
+      setViewer({
+        sectionId: section.section_id,
+        open: true,
+        unveiling: !section.guessed_correctly,
+        coins: 0,
+        moment: { kind: "complete", tilesOpen: section.total_tiles },
+      });
       return;
     }
     if (announcesGuess(section)) announceGuess();
@@ -241,7 +252,7 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
     if (next && stepDirection(next, scrollY.current, visibleHeight)) scrollToRow(next);
   }, [pending, focused, sections, rows, visibleHeight, scrollToRow, announceGuess]);
 
-  const openPainting = (sectionId: string) => setViewer({ sectionId, open: true, unveiling: false, coins: 0 });
+  const openPainting = (sectionId: string) => setViewer({ sectionId, open: true, unveiling: false, coins: 0, moment: null });
 
   /** A playable step opens its popup (under it if it fits, else over it); Start in the popup opens the puzzle. */
   const onStepPress = (section: JourneySection, row: StepRow, state: StepState, anchor: PopupAnchor) => {
@@ -274,7 +285,15 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
   const onGuessClosed = (result: GuessResult | null) => {
     setGuess((panel) => ({ ...panel, open: false }));
     if (!result?.is_correct || !guess.sectionId) return;
-    const next: ViewerPanel = { sectionId: guess.sectionId, open: true, unveiling: true, coins: result.coins };
+    // Guessing opens no tile: the ones open now are the ones the painting was named from.
+    const tilesOpen = sections.find((section) => section.section_id === guess.sectionId)?.tiles_open ?? 0;
+    const next: ViewerPanel = {
+      sectionId: guess.sectionId,
+      open: true,
+      unveiling: true,
+      coins: result.coins,
+      moment: { kind: "guess", tilesOpen },
+    };
     // iOS cannot present a modal while another one is leaving: onDismissed opens it there.
     if (Platform.OS === "ios") setNextViewer(next);
     else setViewer(next);
@@ -287,9 +306,11 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
   };
 
   const onViewerClosed = () => {
-    setViewer((panel) => ({ ...panel, open: false, coins: 0 }));
+    setViewer((panel) => ({ ...panel, open: false, coins: 0, moment: null }));
     // Held back until now: a toast would be under the viewer.
     if (viewer.coins > 0) toast.show({ title: t("common.coins", { count: viewer.coins }), tone: "gold" });
+    // A painting just won: a good moment to ask for a review, once the map is calm (specs/029).
+    if (viewer.moment) requestReview();
   };
 
   const renderStep = (row: StepRow) => {
@@ -396,9 +417,12 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
 
   const band = sections[bandSection]!;
   const viewerIndex = sections.findIndex((section) => section.section_id === viewer.sectionId);
+  const guessIndex = sections.findIndex((section) => section.section_id === guess.sectionId);
+  const guessSection = sections[guessIndex];
   // The guest's "save your collection" waits until nothing is over the map (after the won painting's viewer).
   const calm = focused && !pending && !viewer.open && !guess.open && !nextViewer && !popup;
   const completedPaintings = sections.filter((section) => section.status === "completed").length;
+  useReviewPrompt(calm, completedPaintings);
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
@@ -477,17 +501,27 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
         </Animated.View>
       ) : null}
 
-      {guess.sectionId ? <GuessModal sectionId={guess.sectionId} visible={guess.open} onClose={onGuessClosed} onDismissed={onGuessDismissed} /> : null}
+      {guessSection ? (
+        <GuessModal
+          section={guessSection}
+          number={guessIndex + 1}
+          visible={guess.open}
+          onClose={onGuessClosed}
+          onDismissed={onGuessDismissed}
+        />
+      ) : null}
       <PaintingViewer
         section={sections[viewerIndex]}
         number={viewerIndex + 1}
         theme={sectionTheme(Math.max(0, viewerIndex))}
         visible={viewer.open}
         unveiling={viewer.unveiling}
+        share={viewer.moment}
+        coins={journey.player.coins}
         onClose={onViewerClosed}
         onUrlExpired={onUrlExpired}
       />
-      <SaveAccountReminder ready={calm} completedPaintings={completedPaintings} />
+      <SaveAccountReminder ready={calm} completedPaintings={completedPaintings} onShow={dropReviewRequest} />
     </View>
   );
 }

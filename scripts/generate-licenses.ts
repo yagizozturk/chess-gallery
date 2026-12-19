@@ -34,6 +34,7 @@ const LICENSE_FROM: Record<string, string> = {
   "@react-native/virtualized-lists": "node_modules/react-native/LICENSE",
   "expo-router": "node_modules/expo/LICENSE",
   "lottie-react-native": "scripts/licenses/lottie-react-native.txt",
+  "metro-runtime": "scripts/licenses/metro.txt",
   "standard-navigation": "scripts/licenses/standard-navigation.txt",
 };
 
@@ -64,6 +65,7 @@ const NATIVE = [
   ["SDWebImageAVIFCoder", "MIT", "https://github.com/SDWebImage/SDWebImageAVIFCoder"],
   ["SDWebImageSVGCoder", "MIT", "https://github.com/SDWebImage/SDWebImageSVGCoder"],
   ["SDWebImageWebPCoder", "MIT", "https://github.com/SDWebImage/SDWebImageWebPCoder"],
+  ["sentry-cocoa", "MIT", "https://github.com/getsentry/sentry-cocoa"],
   ["SocketRocket", "BSD-3-Clause", "https://github.com/facebookincubator/SocketRocket"],
 ] as const;
 

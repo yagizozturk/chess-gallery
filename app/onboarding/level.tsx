@@ -11,6 +11,7 @@ import { Chunky } from "@/components/chunky";
 import { suggestArtistName } from "@/features/onboarding/artist-names";
 import { START_LEVELS } from "@/features/onboarding/levels";
 import { PlayButton } from "@/features/onboarding/ui/play-button";
+import { track } from "@/lib/analytics";
 import { levelColors, playColors, playFonts } from "@/theme";
 
 const LISA = require("../../assets/level/lisa-wo-board.png");
@@ -36,7 +37,11 @@ export default function LevelScreen() {
   // The player gets a generated artist name (made unique by the server) and can change it on the Profile.
   // On success the profile query updates and the root guard moves to (tabs).
   const submit = () =>
-    level && completeOnboarding.mutate({ startLevel: level, displayName: suggestArtistName() });
+    level &&
+    completeOnboarding.mutate(
+      { startLevel: level, displayName: suggestArtistName() },
+      { onSuccess: () => track("onboarding_completed", { level }) },
+    );
 
   const accent = t("onboarding.level.titleAccent");
   const [before, after = ""] = t("onboarding.level.title", { accent: "\u0000" }).split("\u0000");

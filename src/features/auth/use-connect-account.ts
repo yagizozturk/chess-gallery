@@ -9,6 +9,7 @@ import { connectAccount, switchAccount } from "@/features/auth/account";
 import { type SwitchPrompt, switchPrompt } from "@/features/auth/account-rules";
 import { useAuth } from "@/features/auth/auth-provider";
 import { type AccountProvider, PROVIDER_NAMES } from "@/features/auth/credentials";
+import { track } from "@/lib/analytics";
 
 type Options = {
   /** Instead of the "saved" toast. */
@@ -42,6 +43,7 @@ export function useConnectAccount({ onLinked, onSwitched }: Options = {}) {
           Alert.alert(t("account.connectFailed", { provider: name }), outcome.message);
           return;
         case "linked":
+          track("account_linked", { provider });
           if (onLinked) onLinked(provider);
           else toast.show({ title: t("account.savedTitle"), message: t("account.savedBody", { provider: name }), tone: "success" });
           return;

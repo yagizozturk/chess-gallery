@@ -13,6 +13,7 @@ import { setCoordinatesShown, useCoordinatesShown } from "@/features/settings/co
 import { usePieceSet } from "@/features/settings/piece-set-setting";
 import { setSoundEnabled, useSoundEnabled } from "@/features/settings/sound-setting";
 import { withButtonSound } from "@/features/sound/button-sound";
+import { setAnalyticsEnabled, useAnalyticsEnabled } from "@/lib/analytics";
 import { boardThemes, type BoardTheme, colors, playColors, playFonts, radius, spacing } from "@/theme";
 
 // The left column's icons and the board tile share one width, so the rows' text lines up.
@@ -20,13 +21,14 @@ const ICON_SIZE = 46;
 
 /**
  * The settings, on the Profile tab (there is no Settings screen): sounds (every sound in the game), the
- * board, the pieces, the effects and the licences.
+ * board, the pieces, the effects, privacy (usage data, specs/029) and the licences.
  */
 export function SettingsCards() {
   const { t } = useTranslation();
   const soundOn = useSoundEnabled();
   const coordinatesShown = useCoordinatesShown();
   const boardEffects = useBoardEffects();
+  const analyticsOn = useAnalyticsEnabled();
 
   return (
     <>
@@ -63,6 +65,17 @@ export function SettingsCards() {
           hint={t("settings.effectsHint")}
           value={boardEffects}
           onChange={setBoardEffects}
+        />
+      </Card>
+
+      <Card>
+        <SwitchRow
+          icon={<SymbolView name={{ ios: "chart.bar.fill", android: "insights" }} size={30} tintColor={colors.accent} />}
+          section={t("settings.privacySection")}
+          label={t("settings.analyticsLabel")}
+          hint={t("settings.analyticsHint")}
+          value={analyticsOn}
+          onChange={setAnalyticsEnabled}
         />
       </Card>
 

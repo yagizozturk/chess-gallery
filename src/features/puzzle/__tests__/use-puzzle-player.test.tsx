@@ -32,6 +32,10 @@ jest.mock("@/features/puzzle/board/use-board-feedback", () => {
   return { useBoardFeedback: () => feedback };
 });
 
+/** The analytics events sent, as [event, properties]. */
+const mockTrack = jest.fn<(event: string, properties: Record<string, unknown>) => void>();
+jest.mock("@/lib/analytics", () => ({ track: (event: string, properties: Record<string, unknown>) => mockTrack(event, properties) }));
+
 const CHAPTER = "chapter-1";
 // Mate in one after the setup move.
 const PUZZLE = { start_fen: "6k1/p4ppp/8/8/8/8/8/3RR1K1 b - - 0 1", setup_move: "a7a6", moves: "e1e8" };
@@ -132,6 +136,7 @@ beforeEach(() => {
   effectsOn = false;
   puzzle = PUZZLE;
   mockSounds.length = 0;
+  mockTrack.mockReset();
   client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity }, mutations: { gcTime: Infinity } } });
   mockRpc.mockReset();
   mockRpc.mockImplementation(async (name, args) => ({ data: server(name, args), error: null }));
@@ -175,6 +180,29 @@ describe("attempts opened by one visit to a puzzle", () => {
     await open();
     expect(player.assignment?.attempt_id).toBe("attempt-2");
     expect(attempts).toHaveLength(2);
+  });
+});
+
+describe("analytics", () => {
+  it("a solve sends its start and its finish with the counters", async () => {
+    await open();
+    await act(async () => player.hint());
+    await act(async () => player.onMove(SOLUTION));
+    await settle(5000);
+
+    expect(mockTrack.mock.calls.map(([event]) => event)).toEqual(["puzzle_started", "puzzle_finished"]);
+    expect(mockTrack.mock.calls[0]?.[1]).toEqual({ puzzle_rating: undefined, theme: undefined, restart: false });
+    expect(mockTrack.mock.calls[1]?.[1]).toEqual(
+      expect.objectContaining({ result: "solved", hint_count: 1, wrong_move_count: 0, coins: 0, first_solve: false }),
+    );
+  });
+
+  it("giving up finishes as abandoned", async () => {
+    await open();
+    await act(async () => player.abandon(() => undefined));
+    await settle(1000);
+
+    expect(mockTrack).toHaveBeenLastCalledWith("puzzle_finished", expect.objectContaining({ result: "abandoned", hint_count: 0 }));
   });
 });
 

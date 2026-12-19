@@ -12,14 +12,20 @@ import "@/i18n";
 import { ToastProvider } from "@/components/toast";
 import { AuthProvider } from "@/features/auth/auth-provider";
 import { useAppRouteState } from "@/features/auth/use-app-route-state";
+import { useActiveDays } from "@/features/review/review";
 import { AppSplash } from "@/features/splash/app-splash";
+import { initErrorTracking, withErrorTracking } from "@/lib/error-tracking";
 import { queryClient } from "@/lib/query-client";
 import { lightStatusBar } from "@/lib/status-bar";
 import { colors } from "@/theme";
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+// Before anything renders, so a crash on the first screen is reported too (specs/029).
+initErrorTracking();
 
-export default function RootLayout() {
+export default withErrorTracking(RootLayout);
+
+function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     Fredoka_500Medium,
     Fredoka_600SemiBold,
@@ -48,6 +54,8 @@ export default function RootLayout() {
 // player lands on the first screen allowed. Only one group is open at a time.
 function RootNavigator() {
   const { state, error } = useAppRouteState();
+  // The days the app is used, for the review prompt (specs/029).
+  useActiveDays();
 
   return (
     <View style={styles.root}>

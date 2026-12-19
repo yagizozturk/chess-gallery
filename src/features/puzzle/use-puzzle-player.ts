@@ -22,6 +22,7 @@ import {
   type PuzzleState,
   requestHint,
 } from "@/features/puzzle/engine/puzzle-engine";
+import { track } from "@/lib/analytics";
 
 // Connects the puzzle engine to the board, the server and the feedback. Flow:
 //   start_puzzle_attempt (assigns the puzzle, the server clock starts) → a short pause and the setup
@@ -139,6 +140,7 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
     (id: string) => {
       start.mutate(id, {
         onSuccess: (started) => {
+          track("puzzle_started", { puzzle_rating: started.puzzle_rating, theme: started.theme_slug, restart: restartingRef.current });
           restartingRef.current = false;
           try {
             const state = createPuzzle({ startFen: started.start_fen, setupMove: started.setup_move, moves: started.moves });
@@ -231,15 +233,25 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
         onDone?.(null);
         return;
       }
+      const counters = attemptCounters(state);
       save.mutate(
         {
           attemptId: assignment.attempt_id,
           status,
           clientDurationMs: Date.now() - startedAtRef.current,
-          ...attemptCounters(state),
+          ...counters,
         },
         {
           onSuccess: (saved) => {
+            track("puzzle_finished", {
+              result: status === "completed" ? "solved" : "abandoned",
+              clean: saved.clean ?? false,
+              duration_ms: saved.duration_ms ?? 0,
+              hint_count: counters.hintCount,
+              wrong_move_count: counters.wrongMoveCount,
+              coins: saved.coins?.total ?? 0,
+              first_solve: saved.chapter_completed ?? false,
+            });
             if (status === "completed") setResult(saved);
             onDone?.(saved);
           },

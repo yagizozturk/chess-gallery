@@ -19,13 +19,15 @@ type SaveAccountReminderProps = {
   ready: boolean;
   /** Sections the player has completed. */
   completedPaintings: number;
+  /** It opens: nothing else may ask for the player's attention now (the review prompt). */
+  onShow?: () => void;
 };
 
 /**
  * "Save your collection": a guest who completes their 1st, 3rd and 10th painting is asked once each to
  * save the account with Apple or Google (specs/027). Nothing for a saved account.
  */
-export function SaveAccountReminder({ ready, completedPaintings }: SaveAccountReminderProps) {
+export function SaveAccountReminder({ ready, completedPaintings, onShow }: SaveAccountReminderProps) {
   const { t } = useTranslation();
   const toast = useToast();
   const auth = useAuth();
@@ -57,9 +59,10 @@ export function SaveAccountReminder({ ready, completedPaintings }: SaveAccountRe
       setLastShown(due);
       void AsyncStorage.setItem(STORAGE_PREFIX + guestId, String(due));
       setSheet({ visible: true, milestone: due });
+      onShow?.();
     }, SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [ready, due, guestId, sheet.visible]);
+  }, [ready, due, guestId, sheet.visible, onShow]);
 
   const close = () => setSheet((current) => ({ ...current, visible: false }));
 

@@ -24,10 +24,12 @@ import { PuzzleResult } from "@/features/puzzle/puzzle-result";
 import { solveAccuracy } from "@/features/puzzle/result-notes";
 import { PuzzleButton, Sparkle } from "@/features/puzzle/puzzle-ui";
 import { usePuzzlePlayer } from "@/features/puzzle/use-puzzle-player";
+import { noteSetback } from "@/features/review/review";
 import { useBoardEffects } from "@/features/settings/board-effects-setting";
 import { useBoardTheme } from "@/features/settings/board-theme-setting";
 import { useCoordinatesShown } from "@/features/settings/coordinates-setting";
 import { withButtonSound } from "@/features/sound/button-sound";
+import { track } from "@/lib/analytics";
 import { playFonts, puzzleColors, spacing } from "@/theme";
 
 // The puzzle screen (specs/014-puzzle-screen): the map's dark wall, the stat pills, a violet board.
@@ -70,9 +72,37 @@ export default function PuzzleScreen() {
     }
     Alert.alert(t("puzzle.abandonTitle"), t("puzzle.abandonBody"), [
       { text: t("puzzle.keepPlaying"), style: "cancel" },
-      { text: t("puzzle.abandonConfirm"), style: "destructive", onPress: () => player.abandon(() => router.back()) },
+      {
+        text: t("puzzle.abandonConfirm"),
+        style: "destructive",
+        onPress: () => {
+          // Giving up is a setback: no review prompt right after it (specs/029).
+          noteSetback();
+          player.abandon(() => router.back());
+        },
+      },
     ]);
   };
+
+  // An error screen (the puzzle did not load, or the solve was not saved) is a setback too.
+  const failed = player.status === "error" || player.saveFailed;
+  useEffect(() => {
+    if (failed) noteSetback();
+  }, [failed]);
+
+  // The tile this solve opened, and the section if it was the last one (specs/029). A section named
+  // before was completed then: its last step does not complete it again.
+  const sectionIndex = journey?.sections.findIndex((s) => s.section_id === sectionId) ?? -1;
+  const section = journey?.sections[sectionIndex];
+  const solved = player.result;
+  useEffect(() => {
+    if (!solved || !section || solved.revealed_tile_index === null) return;
+    const open = new Set([...section.tiles.map((tile) => tile.tile_index), solved.revealed_tile_index]);
+    const tiles = { section_number: sectionIndex + 1, tiles_open: open.size, total_tiles: section.total_tiles };
+    track("tile_revealed", { ...tiles, tile_index: solved.revealed_tile_index });
+    if (solved.section_completed && !section.guessed_correctly) track("section_completed", { ...tiles, method: "solve" });
+    // Once per result: the journey refetched after the save must not send it again.
+  }, [solved]);
 
   /**
    * The day's first solve shows the day streak once, after the result (specs/024-day-streak-screen):
@@ -296,7 +326,7 @@ export default function PuzzleScreen() {
         helped={(engine?.hintCount ?? 0) > 0}
         accuracy={engine ? solveAccuracy(engine) : 100}
         puzzleRating={assignment?.puzzle_rating ?? null}
-        section={journey?.sections.find((s) => s.section_id === sectionId) ?? null}
+        section={section ?? null}
         onUrlExpired={() => void queryClient.invalidateQueries({ queryKey: queryKeys.journeyAll })}
         onContinue={() => afterResult("continue")}
         onPlayAgain={() => afterResult("again")}

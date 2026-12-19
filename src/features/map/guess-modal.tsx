@@ -6,17 +6,21 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 
 import { useGuessPainting } from "@/api/sections";
-import type { GuessResult } from "@/api/types";
+import type { GuessResult, JourneySection } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { Card, MODAL_EDGE } from "@/components/card";
+import { noteSetback } from "@/features/review/review";
 import { useSoundEnabled } from "@/features/settings/sound-setting";
+import { track } from "@/lib/analytics";
 import { colors, playFonts, radius, spacing } from "@/theme";
 
 const VICTORY = require("../../../assets/audio/bolum_zaferi.wav");
 
 type GuessModalProps = {
-  sectionId: string;
+  section: JourneySection;
+  /** The section's place on the map, from 1 (analytics). */
+  number: number;
   visible: boolean;
   /** Called when the modal closes; `result` is the guess outcome if one was made. */
   onClose: (result: GuessResult | null) => void;
@@ -29,7 +33,8 @@ type GuessModalProps = {
  * card and the player tries again. A right one closes it at once, to the sound of victory: the map
  * opens the painting full screen, with confetti.
  */
-export function GuessModal({ sectionId, visible, onClose, onDismissed }: GuessModalProps) {
+export function GuessModal({ section, number, visible, onClose, onDismissed }: GuessModalProps) {
+  const sectionId = section.section_id;
   const { t } = useTranslation();
   const guess = useGuessPainting();
   const [text, setText] = useState("");
@@ -81,7 +86,21 @@ export function GuessModal({ sectionId, visible, onClose, onDismissed }: GuessMo
 
   const submit = () => {
     const value = text.trim();
-    if (value && !guess.isPending) guess.mutate({ sectionId, text: value });
+    if (!value || guess.isPending) return;
+    // Guessing opens no tile: the count now is the count the guess was made from.
+    const tiles = { section_number: number, tiles_open: section.tiles_open, total_tiles: section.total_tiles };
+    guess.mutate(
+      { sectionId, text: value },
+      {
+        onSuccess: (answer) => {
+          track("guess_made", { ...tiles, correct: answer.is_correct });
+          if (answer.is_correct) track("section_completed", { ...tiles, method: "guess" });
+          // A wrong guess is a setback: no review prompt right after it.
+          else noteSetback();
+        },
+        onError: () => noteSetback(),
+      },
+    );
   };
 
   return (

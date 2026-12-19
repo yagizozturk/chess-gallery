@@ -1,8 +1,9 @@
 import Info from "lucide-react-native/icons/info";
+import ShareIcon from "lucide-react-native/icons/share";
 import X from "lucide-react-native/icons/x";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -15,6 +16,7 @@ import { fitPainting } from "@/features/map/layout";
 import { StillBackdrop } from "@/features/map/map-backdrop";
 import type { SectionTheme } from "@/features/map/section-theme";
 import { TileMosaic } from "@/features/map/tile-mosaic";
+import { type ShareMoment, useSharePainting } from "@/features/share/use-share-painting";
 import { withButtonSound } from "@/features/sound/button-sound";
 import { darkMapColors, playFonts, spacing } from "@/theme";
 
@@ -46,6 +48,10 @@ type PaintingViewerProps = {
   visible: boolean;
   /** The painting has just been won (a correct guess, or the last tile): it opens covered, confetti bursts and every cover lifts. */
   unveiling: boolean;
+  /** Opened at the moment the painting was won: a Share button at the top right (specs/029). */
+  share: ShareMoment | null;
+  /** The player's brushes, for the share card. */
+  coins: number;
   onClose: () => void;
   onUrlExpired: () => void;
 };
@@ -66,12 +72,13 @@ export function PaintingViewer({ section, visible, ...props }: PaintingViewerPro
 type ViewerContentProps = Omit<PaintingViewerProps, "section" | "visible"> & { section: JourneySection };
 
 /** Mounted each time the modal opens, so every unveiling starts covered. */
-function ViewerContent({ section, number, theme, unveiling, onClose, onUrlExpired }: ViewerContentProps) {
+function ViewerContent({ section, number, theme, unveiling, share, coins, onClose, onUrlExpired }: ViewerContentProps) {
   const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [covered, setCovered] = useState(unveiling);
   const [about, setAbout] = useState(false);
+  const sharing = useSharePainting();
 
   useEffect(() => {
     if (!unveiling) return;
@@ -94,11 +101,36 @@ function ViewerContent({ section, number, theme, unveiling, onClose, onUrlExpire
 
   return (
     <Pressable style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]} onPress={onClose} accessibilityLabel={t("common.close")}>
+      {/* The share card, drawn only while it is captured, under everything else. */}
+      {sharing.card}
       <StillBackdrop />
       <View style={styles.top}>
         <View style={styles.close}>
           <X size={24} strokeWidth={3} color={darkMapColors.buttonIcon} />
         </View>
+        {share && !covered ? (
+          <Animated.View entering={FadeIn.delay(unveiling ? 900 : 0).duration(400)}>
+            <Chunky
+              color={darkMapColors.button}
+              edgeColor={darkMapColors.buttonEdge}
+              depth={3}
+              radius={BUTTON / 2}
+              faceStyle={styles.shareButton}
+              disabled={sharing.busy}
+              onPress={() => sharing.share({ ...share, section, number, theme, coins })}
+              accessibilityLabel={t("share.button")}
+            >
+              {sharing.busy ? (
+                <ActivityIndicator color={darkMapColors.buttonIcon} />
+              ) : (
+                <ShareIcon size={20} strokeWidth={3} color={darkMapColors.buttonIcon} />
+              )}
+              <AppText style={styles.shareLabel} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+                {t("share.button")}
+              </AppText>
+            </Chunky>
+          </Animated.View>
+        ) : null}
       </View>
       <View style={styles.captionSpace}>
         {covered ? null : (
@@ -203,7 +235,9 @@ function AboutPanel({ title, text, accent, maxHeight, onClose }: AboutPanelProps
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: darkMapColors.background },
-  top: { height: TOP_HEIGHT, justifyContent: "center", paddingHorizontal: spacing.lg },
+  top: { height: TOP_HEIGHT, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg },
+  shareButton: { minHeight: BUTTON, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg },
+  shareLabel: { fontFamily: playFonts.heading, fontSize: 18, lineHeight: 24, color: darkMapColors.buttonText },
   close: {
     width: BUTTON,
     height: BUTTON,

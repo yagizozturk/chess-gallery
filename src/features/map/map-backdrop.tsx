@@ -25,9 +25,10 @@ export function MapBackdrop({ scrollY }: { scrollY: SharedValue<number> }) {
   );
 }
 
-/** The wall as it is (for screens over the map that do not scroll). */
-export function StillBackdrop() {
-  const { width } = useWindowDimensions();
+/** The wall as it is (for screens over the map that do not scroll; the share card at its own width). */
+export function StillBackdrop({ width: fixedWidth }: { width?: number } = {}) {
+  const { width: windowWidth } = useWindowDimensions();
+  const width = fixedWidth ?? windowWidth;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip]}>
       <Tile width={width} />

@@ -2,6 +2,8 @@ import type { Session } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
+import { identifyUser } from "@/lib/analytics";
+import { setErrorUser } from "@/lib/error-tracking";
 import { supabase } from "@/lib/supabase";
 
 // Every player has a session: on first launch (and after any sign-out or account deletion) the app signs
@@ -67,6 +69,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     return () => data.subscription.unsubscribe();
   }, [startAnonymous, queryClient]);
+
+  // Analytics and error reports know the player by their user id only (specs/029). A guest who links
+  // Apple/Google keeps the id: the same person, no longer a guest.
+  const playerId = state.session?.user.id ?? null;
+  const guest = state.session?.user.is_anonymous ?? false;
+  useEffect(() => {
+    identifyUser(playerId, { guest });
+    setErrorUser(playerId);
+  }, [playerId, guest]);
 
   const resetSession = useCallback(async (userId: string) => {
     const { data } = await supabase.auth.getSession();
