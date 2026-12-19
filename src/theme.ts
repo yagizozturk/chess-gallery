@@ -70,10 +70,7 @@ export const darkMapColors = {
   star: "#454678",
   dot: "#FCC233", // the path walked
   dotAhead: "#2C3148", // the path still ahead
-  shadow: "#0D111A", // under buttons, pedestals and frames
-  knight: "#F3E5DB",
-  knightShade: "#DDC6C7",
-  knightEye: "#202438",
+  shadow: "#0D111A", // under buttons and frames
   spark: "#FEC537",
   frame: "#FAE1C0", // the final painting's cream frame
   frameShade: "#DCBA9D",
@@ -93,7 +90,7 @@ export const darkMapColors = {
 
 /**
  * One colour per section of the map, given out in map order (features/map/section-theme.ts) and repeated
- * when the sections run out. accent: playable steps and the pedestal's top; accentDark: their sides and
+ * when the sections run out. accent: playable steps and the ring around the step to play; accentDark: their sides and
  * the band at the top (white text on it); bandEdge: the band's darker bottom edge and the text on its
  * cream chip. Every step of the section takes its colour, the state told by the tone: completed, a
  * dark tone with a light tick; locked, the colour faded into the wall. The only place section colours

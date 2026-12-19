@@ -32,7 +32,6 @@ import { GateArt } from "@/features/map/gate-art";
 import { glideDuration } from "@/features/map/glide";
 import { GuessModal } from "@/features/map/guess-modal";
 import { announcesGuess } from "@/features/map/guess-notice";
-import { KNIGHT_MARKER, KnightMarker } from "@/features/map/knight-marker";
 import { MapBackdrop } from "@/features/map/map-backdrop";
 import {
   buildMapRows,
@@ -326,38 +325,40 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
     const figures = figuresByBend(section.section_id, steps, places, decorations, figurePool);
     // The path below this step is walked once the step under it is solved.
     const walked = section.chapters[row.stepIndex - 1]?.completed ?? false;
-    /** The step's knight or button, from the row's top left. */
-    const at = (left: number, top: number, centerX: number, height: number) => ({ left, top, anchor: { x: centerX, top: row.offset + top, bottom: row.offset + top + height } });
+    const buttonHeight = pathButtonHeight(STEP_SIZE);
+    /** The step's button centred on (centerX, centerY) of the row, and where its popup points. */
+    const at = (centerX: number, centerY: number) => {
+      const top = centerY - buttonHeight / 2;
+      return { left: centerX - STEP_SIZE / 2, top, anchor: { x: centerX, top: row.offset + top, bottom: row.offset + top + buttonHeight } };
+    };
 
     let node;
     if (row.slot === 0) {
       const frame = finalPaintingSize(section);
       const playable = state === "current" || state === "open";
       // In front of the painting's lower left corner.
-      const knightLeft = x - frame.width / 2 - KNIGHT_MARKER.center.x + 4;
-      const knight = at(knightLeft, row.centerY + frame.height / 2 - KNIGHT_MARKER.center.y - 6, knightLeft + KNIGHT_MARKER.center.x, KNIGHT_MARKER.height);
+      const place = at(x - frame.width / 2 + 4, row.centerY + frame.height / 2 - 6);
       node = (
         <>
           <View style={[styles.place, { left: x - frame.width / 2, top: row.centerY - frame.height / 2 }]}>
             <FinalPainting section={section} onPress={() => openPainting(section.section_id)} onUrlExpired={onUrlExpired} />
           </View>
           {playable ? (
-            <View style={[styles.place, { left: knight.left, top: knight.top }]}>
-              <KnightMarker
-                onPress={() => onStepPress(section, row, state, knight.anchor)}
-                accessibilityLabel={t("section.finalReveal")}
-                accessibilityState={{ selected: state === "current" }}
+            <View style={[styles.place, { left: place.left, top: place.top }]}>
+              <StepNode
+                number={chapter.order_index}
+                type={chapter.type}
+                state={state}
+                theme={theme}
+                label={t("section.finalReveal")}
+                onPress={() => onStepPress(section, row, state, place.anchor)}
               />
             </View>
           ) : null}
         </>
       );
     } else {
-      const buttonHeight = pathButtonHeight(STEP_SIZE);
-      const place =
-        state === "current"
-          ? at(x - KNIGHT_MARKER.center.x, row.centerY - KNIGHT_MARKER.center.y, x, KNIGHT_MARKER.height)
-          : at(x - STEP_SIZE / 2, row.centerY - buttonHeight / 2, x, buttonHeight);
+      const place = at(x, row.centerY);
       node = (
         <View style={[styles.place, { left: place.left, top: place.top }]}>
           <StepNode

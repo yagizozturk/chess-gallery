@@ -4,7 +4,7 @@ import { darkMapColors, sectionPalettes } from "@/theme";
 export type StepTone = { top: string; base: string; icon: string };
 
 export type SectionTheme = {
-  /** Playable steps and the top of the pedestal. */
+  /** Playable steps and the ring around the step to play. */
   accent: string;
   /** Their sides, and the band at the top. White text on it. */
   accentDark: string;
