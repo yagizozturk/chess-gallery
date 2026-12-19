@@ -7,7 +7,7 @@ Puzzle ekranının üstüne bir karakter gelir (`mockup.png`). Karakter tahtanı
 
 ## Gereksinimler
 - FR-001 Sıra: üst bar, karakter + baloncuk, tahta, altında solda alt alta tema ve puan, sağda "Moves 0/2" hapı, ipucu butonu.
-- FR-002 Karakter `assets/char/` içindeki PNG'lerden biridir, her puzzle'da rastgele, art arda aynısı gelmez. Klasör `require.context` ile taranır: yeni karakter için dosyayı oraya koymak yeter. Hepsi aynı tuvalde çizilir: 500 genişlik, figür ortada (x 100–400), gövde yüksekliğin ~%88'inde biter, eller onun altında. Gövde çerçevenin üst kenarında biter, eller çerçevenin üstüne biner.
+- FR-002 (Yerini Master aldı: assets/rive/master.riv, tepkileri src/features/puzzle/mentor/master-cues.ts. PNG karakterler ve rastgele seçim kaldırıldı.) Karakter `assets/char/` içindeki PNG'lerden biridir, her puzzle'da rastgele, art arda aynısı gelmez. Klasör `require.context` ile taranır: yeni karakter için dosyayı oraya koymak yeter. Hepsi aynı tuvalde çizilir: 500 genişlik, figür ortada (x 100–400), gövde yüksekliğin ~%88'inde biter, eller onun altında. Gövde çerçevenin üst kenarında biter, eller çerçevenin üstüne biner.
 - FR-002b Puan satırı "Rating: 1500" ("Puan: 1500"). Parantezde seviye denendi, vazgeçildi.
 - FR-003 Baloncuk kodla çizilir: krem yuvarlak kutu, karaktere bakan SVG kuyruk. Renkler `puzzleColors.bubble*`.
 - FR-004 Baloncuk her zaman durum satırını söyler (White to play, Correct!, Wrong, rakip oynuyor, kaydediliyor, Solved!); doğru yeşil, yanlış kırmızı.

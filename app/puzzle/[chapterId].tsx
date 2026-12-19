@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Alert, BackHandler, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,8 +16,10 @@ import { DayStreakScreen } from "@/features/puzzle/day-streak";
 import { BoardOverEffects, BoardUnderEffects } from "@/features/puzzle/board/effects/board-layers";
 import { BoardStage } from "@/features/puzzle/board/effects/board-stage";
 import { useEffectHaptics } from "@/features/puzzle/board/effects/use-effect-haptics";
+import { matedKing } from "@/features/puzzle/board/board-rules";
 import { GalleryBoard } from "@/features/puzzle/board/gallery-board";
 import { useBoardSize } from "@/features/puzzle/board/use-board-size";
+import type { MasterWatch } from "@/features/puzzle/mentor/master-cues";
 import { Mentor, type MentorStatus } from "@/features/puzzle/mentor/mentor";
 import { setPendingReveal } from "@/features/puzzle/pending-reveal";
 import { PuzzleResult } from "@/features/puzzle/puzzle-result";
@@ -195,6 +197,23 @@ export default function PuzzleScreen() {
   })();
   const boardWidth = boardSize + FRAME * 2;
 
+  // What the Master over the board reacts to: the moves, the hints, the solve and its checkmate, and
+  // the player's turn with nothing moving (he thinks then).
+  const puzzleSolved = engine?.phase === "solved";
+  const solvedFen = puzzleSolved ? engine.fen : null;
+  const mate = useMemo(() => (solvedFen ? matedKing(solvedFen) !== null : false), [solvedFen]);
+  const watch = useMemo<MasterWatch>(
+    () => ({
+      correct: engine?.correctMoveCount ?? 0,
+      wrong: engine?.wrongMoveCount ?? 0,
+      hints: engine?.hintCount ?? 0,
+      solved: puzzleSolved,
+      mate,
+      waiting: player.interactive,
+    }),
+    [engine?.correctMoveCount, engine?.wrongMoveCount, engine?.hintCount, puzzleSolved, mate, player.interactive],
+  );
+
   const back = (
     <BackButton onPress={onBack} accessibilityLabel={player.status === "celebrating" ? t("puzzle.effects.skip") : t("puzzle.abandon")} />
   );
@@ -219,7 +238,7 @@ export default function PuzzleScreen() {
         ) : (
           <View style={styles.body}>
             <View style={styles.mentor}>
-              <Mentor events={events} status={status} width={boardWidth} />
+              <Mentor events={events} status={status} watch={watch} width={boardWidth} />
             </View>
 
             <BoardStage

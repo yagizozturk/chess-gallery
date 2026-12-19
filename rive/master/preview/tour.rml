@@ -8,15 +8,17 @@
             <SolidColor colorValue="FF14162E" name="Color"/>
         </Fill>
 
-        <NestedArtboard artboardId="0:1" name="Master" id="1:3">
-            <NestedStateMachine animationId="0:2" name="Master">
-                <NestedNumber inputId="0:3" name="mood" id="1:4"/>
-                <NestedTrigger inputId="0:4" name="happy" id="1:5"/>
-                <NestedTrigger inputId="0:5" name="celebrate" id="1:6"/>
-                <NestedTrigger inputId="0:6" name="surprised" id="1:7"/>
-                <NestedTrigger inputId="0:7" name="hint" id="1:8"/>
-                <NestedNumber inputId="0:8" name="lookX" id="1:9"/>
-            </NestedStateMachine>
+        <!-- Stateful, so the placement owns the instance the tour timeline keys. -->
+        <NestedArtboard artboardId="0:1" isStateful="true" name="Master" id="1:3">
+            <NestedStateMachine animationId="0:2" name="Master"/>
+            <ViewModelInstance viewModelId="0:300" exports="true" name="Tour" id="1:13">
+                <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:301" name="mood" id="1:4"/>
+                <ViewModelInstanceTrigger viewModelPropertyId="0:302" name="happy" id="1:5"/>
+                <ViewModelInstanceTrigger viewModelPropertyId="0:303" name="celebrate" id="1:6"/>
+                <ViewModelInstanceTrigger viewModelPropertyId="0:304" name="surprised" id="1:7"/>
+                <ViewModelInstanceTrigger viewModelPropertyId="0:305" name="hint" id="1:8"/>
+                <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:306" name="lookX" id="1:9"/>
+            </ViewModelInstance>
         </NestedArtboard>
 
         <StateMachine name="Tour" id="1:2">
@@ -32,7 +34,7 @@
 
         <LinearAnimation loopValue="loop" duration="1590" name="tour" id="1:12">
             <KeyedObject objectId="1:4">
-                <KeyedProperty property="nestedValue">
+                <KeyedProperty property="propertyValue">
                     <KeyFrameDouble value="0" frame="0"/>
                     <KeyFrameDouble value="1" frame="270"/>
                     <KeyFrameDouble value="2" frame="450"/>
@@ -61,7 +63,7 @@
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="1:9">
-                <KeyedProperty property="nestedValue">
+                <KeyedProperty property="propertyValue">
                     <KeyFrameDouble value="0" frame="0"/>
                     <KeyFrameDouble value="-1" frame="1440"/>
                     <KeyFrameDouble value="1" frame="1490"/>

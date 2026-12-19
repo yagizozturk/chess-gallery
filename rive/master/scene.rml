@@ -1,5 +1,5 @@
 <Rive version="1" kind="fragment">
-    <Artboard defaultStateMachineId="0:2" styleId="0:9" clip="true" width="480" height="480" name="Master" id="0:1">
+    <Artboard defaultStateMachineId="0:2" viewModelId="0:300" viewModelInstanceId="0:307" styleId="0:9" clip="true" width="480" height="480" name="Master" id="0:1">
         <LayoutComponentStyle name="Artboard Style" id="0:9"/>
         <Node name="Root" id="0:10">
             <Node name="HeadBreath" id="0:11">
@@ -487,13 +487,8 @@
             </Node>
         </Node>
 
+        <!-- Driven by the Master view model (end of file): mood, lookX, and the four reaction triggers. -->
         <StateMachine name="Master" id="0:2">
-            <StateMachineNumber name="mood" id="0:3"/>
-            <StateMachineTrigger name="happy" id="0:4"/>
-            <StateMachineTrigger name="celebrate" id="0:5"/>
-            <StateMachineTrigger name="surprised" id="0:6"/>
-            <StateMachineTrigger name="hint" id="0:7"/>
-            <StateMachineNumber name="lookX" id="0:8"/>
 
             <StateMachineLayer name="Idle" id="0:200">
                 <AnyState x="160" y="-120"/>
@@ -507,18 +502,60 @@
             <StateMachineLayer name="Mood" id="0:210">
                 <AnyState x="240" y="-160">
                     <StateTransition stateToId="0:211" duration="200">
-                        <TransitionNumberCondition inputId="0:3" opValue="lessThan" value="0.5"/>
+                        <TransitionViewModelCondition opValue="lessThan">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:300-0:301" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="0.5"/>
+                        </TransitionViewModelCondition>
                     </StateTransition>
                     <StateTransition stateToId="0:212" duration="200">
-                        <TransitionNumberCondition inputId="0:3" opValue="greaterThanOrEqual" value="0.5"/>
-                        <TransitionNumberCondition inputId="0:3" opValue="lessThan" value="1.5"/>
+                        <TransitionViewModelCondition opValue="greaterThanOrEqual">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:300-0:301" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="0.5"/>
+                        </TransitionViewModelCondition>
+                        <TransitionViewModelCondition opValue="lessThan">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:300-0:301" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="1.5"/>
+                        </TransitionViewModelCondition>
                     </StateTransition>
                     <StateTransition stateToId="0:213" duration="200">
-                        <TransitionNumberCondition inputId="0:3" opValue="greaterThanOrEqual" value="1.5"/>
-                        <TransitionNumberCondition inputId="0:3" opValue="lessThan" value="2.5"/>
+                        <TransitionViewModelCondition opValue="greaterThanOrEqual">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:300-0:301" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="1.5"/>
+                        </TransitionViewModelCondition>
+                        <TransitionViewModelCondition opValue="lessThan">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:300-0:301" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="2.5"/>
+                        </TransitionViewModelCondition>
                     </StateTransition>
                     <StateTransition stateToId="0:214" duration="200">
-                        <TransitionNumberCondition inputId="0:3" opValue="greaterThanOrEqual" value="2.5"/>
+                        <TransitionViewModelCondition opValue="greaterThanOrEqual">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:300-0:301" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="2.5"/>
+                        </TransitionViewModelCondition>
                     </StateTransition>
                 </AnyState>
                 <ExitState x="640" y="-160"/>
@@ -537,26 +574,57 @@
                 <EntryState x="0" y="0">
                     <StateTransition stateToId="0:221"/>
                 </EntryState>
-                <BlendState1DInput x="160" y="0" inputId="0:8" id="0:221">
+                <BlendState1DViewModel x="160" y="0" id="0:221">
+                    <BindablePropertyNumber>
+                        <DataBindContext sourcePathIds="0:300-0:306" propertyKey="636"/>
+                    </BindablePropertyNumber>
                     <BlendAnimation1D animationId="0:110" value="-1"/>
                     <BlendAnimation1D animationId="0:111" value="0"/>
                     <BlendAnimation1D animationId="0:112" value="1"/>
-                </BlendState1DInput>
+                </BlendState1DViewModel>
             </StateMachineLayer>
 
             <StateMachineLayer name="Reaction" id="0:230">
                 <AnyState x="240" y="-160">
                     <StateTransition stateToId="0:232" duration="150">
-                        <TransitionTriggerCondition inputId="0:4"/>
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger>
+                                    <DataBindContext sourcePathIds="0:300-0:302" propertyKey="686"/>
+                                </BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
                     </StateTransition>
                     <StateTransition stateToId="0:233" duration="150">
-                        <TransitionTriggerCondition inputId="0:5"/>
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger>
+                                    <DataBindContext sourcePathIds="0:300-0:303" propertyKey="686"/>
+                                </BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
                     </StateTransition>
                     <StateTransition stateToId="0:234" duration="150">
-                        <TransitionTriggerCondition inputId="0:6"/>
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger>
+                                    <DataBindContext sourcePathIds="0:300-0:304" propertyKey="686"/>
+                                </BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
                     </StateTransition>
                     <StateTransition stateToId="0:235" duration="150">
-                        <TransitionTriggerCondition inputId="0:7"/>
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger>
+                                    <DataBindContext sourcePathIds="0:300-0:305" propertyKey="686"/>
+                                </BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
                     </StateTransition>
                 </AnyState>
                 <ExitState x="640" y="-160"/>
@@ -1254,4 +1322,23 @@
 
         <LinearAnimation duration="60" name="no-reaction" id="0:114"/>
     </Artboard>
+
+    <!-- What the app sets. mood: 0 idle, 1 think, 2 talk, 3 sad. lookX: -1..1, pupils left/right.
+         The triggers play their reaction once, then the current mood comes back. -->
+    <ViewModel defaultInstanceId="0:307" name="Master" id="0:300">
+        <ViewModelPropertyNumber name="mood" id="0:301"/>
+        <ViewModelPropertyTrigger name="happy" id="0:302"/>
+        <ViewModelPropertyTrigger name="celebrate" id="0:303"/>
+        <ViewModelPropertyTrigger name="surprised" id="0:304"/>
+        <ViewModelPropertyTrigger name="hint" id="0:305"/>
+        <ViewModelPropertyNumber name="lookX" id="0:306"/>
+        <ViewModelInstance exports="true" name="Default" id="0:307">
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:301"/>
+            <ViewModelInstanceTrigger viewModelPropertyId="0:302"/>
+            <ViewModelInstanceTrigger viewModelPropertyId="0:303"/>
+            <ViewModelInstanceTrigger viewModelPropertyId="0:304"/>
+            <ViewModelInstanceTrigger viewModelPropertyId="0:305"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:306"/>
+        </ViewModelInstance>
+    </ViewModel>
 </Rive>

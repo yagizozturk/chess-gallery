@@ -2,4 +2,9 @@
 // uploaded at build time match the crashes reported from it (specs/029).
 const { getSentryExpoConfig } = require("@sentry/react-native/metro");
 
-module.exports = getSentryExpoConfig(__dirname);
+const config = getSentryExpoConfig(__dirname);
+
+// Rive files (assets/rive) are bundled like images.
+config.resolver.assetExts.push("riv");
+
+module.exports = config;

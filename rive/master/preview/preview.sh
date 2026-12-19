@@ -1,9 +1,9 @@
 #!/bin/sh
 # Plays the Master through every state.
 #
-# The Rive CLI window cannot set state machine inputs, so tour.rml nests the
-# Master and keys its inputs on a timeline (idle, blink, think, talk, sad,
-# happy, celebrate, surprised, hint, lookX). Nesting needs a component
+# The Rive CLI window cannot change view model values over time, so tour.rml
+# nests the Master and keys its view model on a timeline (idle, blink, think,
+# talk, sad, happy, celebrate, surprised, hint, lookX). Nesting needs a component
 # artboard, so master.rml is a throwaway copy of ../scene.rml with that flag
 # set. Never edit master.rml: edit ../scene.rml and run this again.
 #

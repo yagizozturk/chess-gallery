@@ -4,16 +4,17 @@ The old grandmaster and museum curator who sits above the chess board.
 
 - Source: `scene.rml` in this folder (a Rive CLI project, written by hand).
 - Output: `assets/rive/master.riv`. Artboard `Master`, 480x480, transparent background.
-- State machine: `Master`.
+- State machine: `Master`, driven by the view model `Master`.
+- In the app: the puzzle screen's mentor, `src/features/puzzle/mentor/master.tsx`.
 
 ![States](preview/states.png)
 
 Left to right, top to bottom: idle, blink, think, talk, sad, happy, celebrate, surprised, hint, `lookX = 1`.
 `preview/tour.mp4` plays all of them in that order.
 
-## Inputs
+## View model
 
-| Input | Type | Values |
+| Property | Type | Values |
 | --- | --- | --- |
 | `mood` | Number | `0` idle, `1` think, `2` talk, `3` sad |
 | `happy` | Trigger | plays once, then back to the current mood |
@@ -22,8 +23,16 @@ Left to right, top to bottom: idle, blink, think, talk, sad, happy, celebrate, s
 | `hint` | Trigger | plays once, then back to the current mood |
 | `lookX` | Number | `-1` to `1`: pupils look left to right, 5 px each way |
 
-These are classic state machine inputs. Set or fire them by name on the `Master` state machine
-(in `rive-react-native`: `setInputState("Master", "mood", 2)`, `fireState("Master", "happy")`).
+These are properties of the view model `Master` (instance `Default`), not classic state machine inputs:
+`@rive-app/react-native` no longer supports inputs on its default runtime. In the app:
+
+```ts
+const { riveFile } = useRiveFile(require("../assets/rive/master.riv"));
+const { instance } = useViewModelInstance(riveFile, { async: true });
+useRiveNumber("mood", instance).setValue(2);
+useRiveTrigger("happy", instance).trigger();
+// <RiveView file={riveFile} dataBind={instance} />
+```
 
 `mood` is rounded to the nearest state. A trigger fired while another reaction plays replaces it.
 `lookX` moves the pupils at once, so ease the value in the app if the eyes should glide.
@@ -55,12 +64,17 @@ A later layer wins when two key the same thing, which is how a reaction covers t
 
 ```bash
 rive rive/master                         # live window: idle and blink only
+rive rive/master --data=mood=1           # the same, in another mood
 rive/master/preview/preview.sh           # live window: a tour through every state
 rive/master/preview/preview.sh record    # rewrites preview/tour.mp4 and preview/states.png (needs ffmpeg)
 ```
 
-The CLI window cannot set state machine inputs. `preview/tour.rml` works around that: it nests the Master
-and keys its inputs on a timeline. Change the timeline there to try other combinations.
+The CLI window takes view model values only at the start (`--data`). `preview/tour.rml` works around that:
+it nests the Master with its own view model instance and keys the values on a timeline. Change the timeline
+there to try other combinations. Headless, `rive rive/master --commands` takes `data happy=1` and the like
+between `advance` and `screenshot` lines.
+
+The free plan's file plays a short Rive splash screen when it loads in the app; a paid plan publishes without it.
 
 ## Change and publish
 
