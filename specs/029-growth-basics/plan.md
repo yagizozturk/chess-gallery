@@ -70,7 +70,7 @@ Hazırlık: `.env`'de PostHog key, Sentry DSN/org/project, `.env.sentry-build-pl
 1. **İlk açılış**: PostHog → Activity: "Application Installed", "Application Opened"; Persons'ta kişi = Supabase user id, `guest: true`, e-posta/ad yok.
 2. **Onboarding**: seviye seç → `onboarding_completed { level }`.
 3. **Puzzle**: başla → `puzzle_started`; çöz → `puzzle_finished { result: solved }`, `tile_revealed`; başka puzzle'ı bırak → `puzzle_finished { result: abandoned }`.
-4. **Tahmin**: yanlış → `guess_made { correct: false }`; doğru → `guess_made { correct: true }`, `section_completed { method: guess }`. Görüntüleyicide Paylaş → paylaşım sayfası: görsel (ızgara, ad, "N karoda tahmin ettim", fırça, link) + metin; `share_tapped`.
+4. **Tahmin**: yanlış → `guess_made { correct: false }`; doğru → `guess_made { correct: true }`, `section_completed { method: guess }`. Görüntüleyicide Paylaş → paylaşım sayfası: görsel (ızgara, ad, "N karede tahmin ettim", link) + metin; `share_tapped`.
 5. **Değerlendirme**: (2. bölüm bitmiş ya da 3 gün) doğru tahmin → görüntüleyiciyi kapat → ~1,5 sn sonra değerlendirme penceresi (TestFlight'ta görünmez; `review_prompted` event'i gelir). Aynı gün tekrar: gelmez (90 gün).
 6. **Aksilik**: yanlış tahmin, sonra doğru tahmin → değerlendirme gelmez.
 7. **Bitirme**: bir bölümün son adımını çöz → `section_completed { method: solve }`, görüntüleyicide Paylaş: ad yok, "N puzzle çözdüm".

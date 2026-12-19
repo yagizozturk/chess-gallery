@@ -12,8 +12,6 @@ import type { SectionTheme } from "@/features/map/section-theme";
 import type { ShareKind } from "@/features/share/share-text";
 import { darkMapColors, playFonts } from "@/theme";
 
-const BRUSH = require("../../../assets/icons/icon-art-pen.png");
-
 /** Laid out in points at this size, captured at 1080 × 1920 (use-share-painting.tsx). */
 export const CARD = { width: 360, height: 640 } as const;
 const FRAME = 12;
@@ -32,8 +30,6 @@ export type ShareCardProps = {
   theme: SectionTheme;
   /** Tiles open when the painting was won. */
   tilesOpen: number;
-  /** The player's brushes. */
-  coins: number;
   storeUrl: string | null;
   /** Every image is in (or the wait is over): the card can be captured. Called once. */
   onReady: () => void;
@@ -41,11 +37,11 @@ export type ShareCardProps = {
 
 /**
  * The share card (specs/029-growth-basics, FR-013): the wall, the app's name, the section, the painting
- * in its frame, its name only if the player named it, what they did, their brushes and the store link.
+ * in its frame, its name only if the player named it, what they did and the store link.
  * A named painting shows its tiles as they were (closed ones under cloth); a finished one, whole.
  */
 export const ShareCard = forwardRef<ShareCardHandle, ShareCardProps>(function ShareCard(
-  { kind, section, number, theme, tilesOpen, coins, storeUrl, onReady },
+  { kind, section, number, theme, tilesOpen, storeUrl, onReady },
   ref,
 ) {
   const { t } = useTranslation();
@@ -133,12 +129,6 @@ export const ShareCard = forwardRef<ShareCardHandle, ShareCardProps>(function Sh
       </View>
 
       <View style={styles.bottom}>
-        <View style={styles.brushes}>
-          <Image source={BRUSH} style={styles.brushIcon} contentFit="contain" />
-          <Text allowFontScaling={false} style={styles.brushText}>
-            {t("share.brushes", { count: coins })}
-          </Text>
-        </View>
         {storeUrl ? (
           <View style={styles.store}>
             <Text allowFontScaling={false} style={styles.storeLabel}>
@@ -218,18 +208,6 @@ const styles = StyleSheet.create({
   artist: { fontFamily: playFonts.bodyBold, fontSize: 16, lineHeight: 21, color: darkMapColors.spark, textAlign: "center" },
   headline: { fontFamily: playFonts.heading, fontSize: 24, lineHeight: 30, color: darkMapColors.text, textAlign: "center" },
   bottom: { alignItems: "center", gap: 12 },
-  brushes: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingLeft: 10,
-    paddingRight: 16,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: darkMapColors.brick,
-  },
-  brushIcon: { width: 28, height: 28 },
-  brushText: { fontFamily: playFonts.heading, fontSize: 20, lineHeight: 26, color: darkMapColors.text },
   store: { alignItems: "center" },
   storeLabel: { fontFamily: playFonts.bodyBold, fontSize: 14, lineHeight: 18, color: darkMapColors.textMuted },
   storeUrl: { fontFamily: playFonts.bodyBold, fontSize: 14, lineHeight: 18, color: darkMapColors.text },

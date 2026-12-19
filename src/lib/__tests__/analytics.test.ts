@@ -11,7 +11,7 @@ import { type AnalyticsClient, createAnalytics, identifyUser, track } from "@/li
 
 const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-/** "Share usage data", read from the device when `load` is called. */
+/** "Share usage analytics", read from the device when `load` is called. */
 function fakeConsent(initial: boolean) {
   let value = initial;
   const listeners = new Set<() => void>();

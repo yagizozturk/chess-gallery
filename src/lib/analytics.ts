@@ -4,7 +4,7 @@ import { env } from "@/lib/env";
 
 // Product analytics (specs/029-growth-basics). The one door to PostHog: screens call `track` and
 // `identifyUser` from here, never PostHog itself. Nothing is sent without a key, from a dev build, or
-// while the player has "Share usage data" off (Profile → Privacy). The person is the Supabase user id:
+// while the player has "Share usage analytics" off (Profile → Privacy). The person is the Supabase user id:
 // a guest who links Apple/Google keeps it, so they stay one person. No email, name or username is sent.
 
 /** Every event and its properties. */
@@ -46,7 +46,7 @@ export type AnalyticsClient = {
   optOut(): unknown;
 };
 
-/** The player's consent: "Share usage data", read from the device. */
+/** The player's consent: "Share usage analytics", read from the device. */
 export type AnalyticsConsent = {
   get(): boolean;
   subscribe(listener: () => void): () => void;
@@ -168,7 +168,7 @@ export function createAnalytics({ createClient, consent }: { createClient: () =>
 // ---------------------------------------------------------------------------------------------------
 // The app's instance.
 
-/** "Share usage data" (Profile → Privacy): on until the player turns it off. */
+/** "Share usage analytics" (Profile → Privacy): on until the player turns it off. */
 const consentSetting = createSwitchSetting("settings.analytics-enabled", true);
 
 export const setAnalyticsEnabled = consentSetting.set;

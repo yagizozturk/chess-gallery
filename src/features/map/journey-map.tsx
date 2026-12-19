@@ -517,7 +517,6 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
         visible={viewer.open}
         unveiling={viewer.unveiling}
         share={viewer.moment}
-        coins={journey.player.coins}
         onClose={onViewerClosed}
         onUrlExpired={onUrlExpired}
       />

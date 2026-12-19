@@ -20,7 +20,7 @@ export type ShareMoment = {
   tilesOpen: number;
 };
 
-type Job = ShareMoment & { section: JourneySection; number: number; theme: SectionTheme; coins: number };
+type Job = ShareMoment & { section: JourneySection; number: number; theme: SectionTheme };
 
 /**
  * Share a won painting (specs/029-growth-basics): `share` draws the card where it cannot be seen
@@ -82,7 +82,6 @@ export function useSharePainting(): { share: (job: Job) => void; busy: boolean; 
         number={job.number}
         theme={job.theme}
         tilesOpen={job.tilesOpen}
-        coins={job.coins}
         storeUrl={env.appStoreUrl}
         onReady={() => void send()}
       />

@@ -50,8 +50,6 @@ type PaintingViewerProps = {
   unveiling: boolean;
   /** Opened at the moment the painting was won: a Share button at the top right (specs/029). */
   share: ShareMoment | null;
-  /** The player's brushes, for the share card. */
-  coins: number;
   onClose: () => void;
   onUrlExpired: () => void;
 };
@@ -72,7 +70,7 @@ export function PaintingViewer({ section, visible, ...props }: PaintingViewerPro
 type ViewerContentProps = Omit<PaintingViewerProps, "section" | "visible"> & { section: JourneySection };
 
 /** Mounted each time the modal opens, so every unveiling starts covered. */
-function ViewerContent({ section, number, theme, unveiling, share, coins, onClose, onUrlExpired }: ViewerContentProps) {
+function ViewerContent({ section, number, theme, unveiling, share, onClose, onUrlExpired }: ViewerContentProps) {
   const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -117,7 +115,7 @@ function ViewerContent({ section, number, theme, unveiling, share, coins, onClos
               radius={BUTTON / 2}
               faceStyle={styles.shareButton}
               disabled={sharing.busy}
-              onPress={() => sharing.share({ ...share, section, number, theme, coins })}
+              onPress={() => sharing.share({ ...share, section, number, theme })}
               accessibilityLabel={t("share.button")}
             >
               {sharing.busy ? (
