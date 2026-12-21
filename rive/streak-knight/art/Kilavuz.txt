@@ -1,0 +1,22 @@
+600 × 668 • Şeffaf tuval • Başlangıç sol üst, Y aşağı doğru artar.
+Birleşik SVG'de her parça kendi grubunda. Tek tek aktarırken numara sırası arkadan öne gider. Tuval boşluklarını kırpan editörlerde birleşik dosyayı kullan.
+Göz için üç pozdan aynı anda yalnızca birini göster. Açık → yarı → kapalı → yarı → açık geçişini 160 ms içinde dene. Bakış için açık gözü yatayda ±4, dikeyde ±2 birim kaydır.
+Yelede kökleri sabit tutup uçları hareket ettir. Tepe, sarı ve orta tutamlarda sırasıyla 3°, 2° ve 1° ile başla. Gölgeyi alt tutamla birlikte hareket ettir.
+Baş, kulak, göz, ağız ve burnu aynı üst gruba bağla. Başın boyunla birleştiği yerde küçük açılar kullan.
+
+Önerilen dönüş merkezleri (x, y)
+yele_alt  306, 292
+yele_golge  292, 267
+yele_orta  258, 204
+yele_sari  354, 190
+yele_tepe  260, 138
+govde  245, 514
+kulak  267, 266
+bas  253, 311
+burun  98, 342
+agiz  156, 350
+goz_acik  207, 299
+kaide  250, 620
+altin_halka  250, 526
+goz_yari  207, 299
+goz_kapali  207, 299

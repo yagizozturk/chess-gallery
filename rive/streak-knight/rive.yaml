@@ -1,0 +1,12 @@
+name: streak-knight
+main: StreakKnight
+output:
+  dir: ../../assets/rive
+logs:
+  file: build/rive.log
+  problems: build/problems.log
+exclude:
+  - art
+  - build
+  - preview
+  - tools
