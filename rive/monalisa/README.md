@@ -6,8 +6,9 @@ Mona Lisa leans out of her frame and plays the knight one square to the left. Th
 - Source: `scene.rml` in this folder (a Rive CLI project).
 - Output: `assets/rive/monalisa.riv`. Artboard `MonaLisa`, 1200x1299, transparent background.
 - State machine: `Main`, driven by the view model `MonaLisa`.
-- In the app: the welcome screen, `src/features/onboarding/welcome-lisa.tsx`. `play` fires once, 3 s after
-  the file is on screen.
+- In the app: the splash after a cold start and the welcome screen, `src/features/splash/lisa.tsx`. On the
+  splash `play` fires once, 1 s after the file is on screen, and the splash stays until the move is over
+  (2.8 s: `MOVE_MS` there must follow the scene lengths below).
 
 ![The move](preview/move.png)
 
@@ -69,8 +70,9 @@ rive/monalisa/preview/record.sh      # rewrites preview/move.mp4 and preview/mov
 The CLI window takes view model values only at the start (`--data`). Headless,
 `rive rive/monalisa --commands` takes `data play=1` between `advance` and `screenshot` lines.
 
-The free plan's file plays Rive's own splash screen for about 2.3 s when it loads in the app; a paid plan
-publishes without it. The welcome screen's 3 s wait before `play` is there for that splash.
+The free plan's file carries Rive's own splash screen (extra artboards in the `.riv`). In the app it was
+not seen (simulator, `@rive-app/react-native` 0.5.20): the view draws `MonaLisa` from its first frame, and
+`play` 1 s after the file is on screen starts the move.
 
 ## Change and publish
 

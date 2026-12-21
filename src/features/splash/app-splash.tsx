@@ -1,18 +1,31 @@
 import { Image } from "expo-image";
 import * as SplashScreen from "expo-splash-screen";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeOut } from "react-native-reanimated";
 
 import { StillBackdrop } from "@/features/map/map-backdrop";
+import { Lisa } from "@/features/splash/lisa";
 import { colors } from "@/theme";
 
 const LOGO = require("../../../assets/splash/logo.png");
-const LISA = require("../../../assets/splash/lisa.png");
 
 /** How long the splash stays at least, from when it appears. */
 export const SPLASH_MS = 2000;
+
+/** After Lisa's move the splash stays this long, with the knight on its new square. */
+const AFTER_MOVE_MS = 400;
+
+let up = true;
+
+/**
+ * The splash still covers the first screen (true from a cold start until it leaves). What is under it
+ * need not perform: the welcome screen's Lisa does not play the move the splash has just shown.
+ */
+export function splashIsUp(): boolean {
+  return up;
+}
 
 type AppSplashProps = {
   /** The app knows where to go (or has an error to show): the splash may leave once its time is up. */
@@ -20,21 +33,39 @@ type AppSplashProps = {
 };
 
 /**
- * The splash after a cold start: the logo and Lisa on the map's dark wall, over the first screen, for
- * SPLASH_MS at least and until the app is ready; then it fades away. The native splash (a plain colour)
- * hides as soon as this one is on screen. Mounted once with the root, so coming back from the
- * background does not show it again.
+ * The splash after a cold start: the logo and Lisa on the map's dark wall, over the first screen. Lisa
+ * plays her knight and the splash stays until her move is over and the app is ready; then it fades
+ * away. With the still Lisa (Reduce Motion, or her file does not play) it stays SPLASH_MS at least.
+ * The native splash (a plain colour) hides as soon as this one is on screen. Mounted once with the
+ * root, so coming back from the background does not show it again.
  */
 export function AppSplash({ ready }: AppSplashProps) {
   const { t } = useTranslation();
   const [timeUp, setTimeUp] = useState(false);
+  const shownAt = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    const timeout = setTimeout(() => setTimeUp(true), SPLASH_MS);
-    return () => clearTimeout(timeout);
+  /** The splash's time is up `ms` from now, and never before SPLASH_MS. */
+  const stayFor = useCallback((ms: number) => {
+    if (timer.current) clearTimeout(timer.current);
+    const least = shownAt.current + SPLASH_MS - Date.now();
+    timer.current = setTimeout(() => setTimeUp(true), Math.max(ms, least, 0));
   }, []);
 
-  if (ready && timeUp) return null;
+  useEffect(() => {
+    shownAt.current = Date.now();
+    stayFor(0);
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, [stayFor]);
+
+  const gone = ready && timeUp;
+  useEffect(() => {
+    if (gone) up = false;
+  }, [gone]);
+
+  if (gone) return null;
 
   return (
     <Animated.View
@@ -47,7 +78,7 @@ export function AppSplash({ ready }: AppSplashProps) {
       <StillBackdrop />
       <View style={styles.content}>
         <Image source={LOGO} style={styles.logo} contentFit="contain" />
-        <Image source={LISA} style={styles.lisa} contentFit="contain" />
+        <Lisa style={styles.lisa} moves onMoving={(ms) => stayFor(ms + AFTER_MOVE_MS)} />
       </View>
     </Animated.View>
   );
