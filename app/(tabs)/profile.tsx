@@ -1,6 +1,6 @@
 import { Image, type ImageSource } from "expo-image";
 import { SymbolView } from "expo-symbols";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -12,6 +12,7 @@ import { Screen } from "@/components/screen";
 import { AccountCard } from "@/features/auth/account-card";
 import { useAuth } from "@/features/auth/auth-provider";
 import { DeleteAccountCard } from "@/features/auth/delete-account-card";
+import { DayStreakPreview } from "@/features/puzzle/day-streak-preview";
 import { SignOutButton } from "@/features/auth/sign-out-button";
 import { NameCard, type NameInput } from "@/features/settings/name-card";
 import { SettingsCards } from "@/features/settings/settings-cards";
@@ -32,6 +33,8 @@ export default function ProfileScreen() {
   const player = useJourney().data?.player;
   // The name (with its pencil) opens the username field further down.
   const nameInput = useRef<NameInput>(null);
+  // A long press on the day streak plays the day streak screen again (it only comes once a day).
+  const [streakPreview, setStreakPreview] = useState(false);
 
   // The settings live here, under the account cards: there is no Settings screen.
   return (
@@ -76,7 +79,7 @@ export default function ProfileScreen() {
 
       {player ? (
         <View style={styles.stats}>
-          <Stat icon={STREAK_ICON} value={player.day_streak} label={t("profile.dayStreak")} />
+          <Stat icon={STREAK_ICON} value={player.day_streak} label={t("profile.dayStreak")} onLongPress={() => setStreakPreview(true)} />
           <Stat icon={COIN_ICON} value={player.coins} label={t("profile.coins")} />
         </View>
       ) : null}
@@ -90,6 +93,8 @@ export default function ProfileScreen() {
       <SettingsCards />
 
       <DeleteAccountCard />
+
+      <DayStreakPreview visible={streakPreview} count={player?.day_streak ?? 0} onClose={() => setStreakPreview(false)} />
     </Screen>
   );
 }
@@ -104,9 +109,11 @@ function Arches() {
   );
 }
 
-function Stat({ icon, value, label }: { icon: ImageSource; value: number; label: string }) {
-  return (
-    <Card style={styles.stat}>
+type StatProps = { icon: ImageSource; value: number; label: string; onLongPress?: () => void };
+
+function Stat({ icon, value, label, onLongPress }: StatProps) {
+  const card = (
+    <Card style={onLongPress ? styles.statCard : [styles.statCard, styles.statBox]}>
       <Image source={icon} style={styles.statIcon} contentFit="contain" />
       <View style={styles.statText} accessible accessibilityLabel={`${label}: ${value}`}>
         <AppText style={styles.statValue}>{value}</AppText>
@@ -115,6 +122,13 @@ function Stat({ icon, value, label }: { icon: ImageSource; value: number; label:
         </AppText>
       </View>
     </Card>
+  );
+  if (!onLongPress) return card;
+  // Nothing shows that it can be pressed, and a screen reader still reads the number inside.
+  return (
+    <Pressable style={styles.statBox} onLongPress={onLongPress} accessible={false}>
+      {card}
+    </Pressable>
   );
 }
 
@@ -161,7 +175,9 @@ const styles = StyleSheet.create({
   ratingText: { fontFamily: playFonts.heading, fontSize: 22, lineHeight: 28, color: colors.text, fontVariant: ["tabular-nums"] },
   signOut: { alignSelf: "stretch", marginHorizontal: spacing.lg },
   stats: { flexDirection: "row", gap: spacing.md },
-  stat: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.lg, paddingHorizontal: spacing.md },
+  // Half of the row each: the card itself, or the pressable around it.
+  statBox: { flex: 1 },
+  statCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.lg, paddingHorizontal: spacing.md },
   statIcon: { width: 48, height: 48 },
   statText: { flex: 1 },
   statValue: { fontFamily: playFonts.heading, fontSize: 30, lineHeight: 34, color: colors.text, fontVariant: ["tabular-nums"] },
