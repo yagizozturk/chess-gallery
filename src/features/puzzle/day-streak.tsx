@@ -1,5 +1,4 @@
 import * as Haptics from "expo-haptics";
-import { Image, type ImageSource } from "expo-image";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -24,15 +23,13 @@ import type { DayStreak as DayStreakData } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { weekDayStates, type WeekDayState } from "@/features/puzzle/day-streak-week";
 import { PuzzleButton } from "@/features/puzzle/puzzle-ui";
+import { KNIGHT_ASPECT, StreakKnight } from "@/features/puzzle/streak-knight";
 import { colors, dayStreakColors, playFonts, spacing } from "@/theme";
 
 // The day streak screen (specs/024-day-streak-screen): after the result of the day's first solve, once a
-// day. "◆ DAILY STREAK ◆", the knight with a burning mane among sparks, the count ticking up by today's
-// solve, "day streak!", the week from Monday with today's flame lit, and Continue.
+// day. "◆ DAILY STREAK ◆", the knight with a burning, waving mane among sparks (streak-knight.tsx), the
+// count ticking up by today's solve, "day streak!", the week from Monday with today's flame lit, and Continue.
 
-const KNIGHT: ImageSource = require("../../../assets/streak/streak-knight.png");
-/** The picture's height / width (600 × 668). */
-const KNIGHT_ASPECT = 668 / 600;
 const MAX_CONTENT = 460;
 const MIN_KNIGHT = 130;
 const MAX_KNIGHT = 260;
@@ -102,7 +99,7 @@ function Glow({ size }: { size: number }) {
   );
 }
 
-/** The knight, bouncing in and floating; still with Reduce Motion. */
+/** The knight, bouncing in and floating, its mane waving; still with Reduce Motion. */
 function Knight({ width, still }: { width: number; still: boolean }) {
   const lift = useSharedValue(0);
   useEffect(() => {
@@ -119,7 +116,7 @@ function Knight({ width, still }: { width: number; still: boolean }) {
         <SparkView key={index} spark={spark} box={width} still={still} />
       ))}
       <Animated.View entering={ZoomIn.springify().damping(11).delay(100)} style={style}>
-        <Image source={KNIGHT} style={{ width, height }} contentFit="contain" />
+        <StreakKnight width={width} still={still} />
       </Animated.View>
     </View>
   );
