@@ -13,7 +13,7 @@ type DayStreakPreviewProps = {
 /**
  * The day streak screen outside a solve, to look at it again: the real screen only comes once a day.
  * It plays as after the day's first solve (the knight comes in, the count ticks up to `count`, today's
- * flame lights); the week is made up from the count. Opened by a long press on Profile's day streak.
+ * flame lights); the week is made up from the count. Opened by a tap on Profile's day streak.
  */
 export function DayStreakPreview({ visible, count, onClose }: DayStreakPreviewProps) {
   return (

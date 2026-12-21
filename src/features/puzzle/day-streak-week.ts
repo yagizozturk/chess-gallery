@@ -30,9 +30,17 @@ export function previewDayStreak(count: number, today: number): DayStreak {
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-/** Today's place in the week, 0 (Monday) to 6 (Sunday), in Europe/Istanbul like the server's days. */
+/**
+ * Today's place in the week, 0 (Monday) to 6 (Sunday), in Europe/Istanbul like the server's days; the
+ * phone's own day where the engine cannot tell Istanbul's.
+ */
 export function istanbulWeekday(now: Date): number {
-  const name = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Istanbul", weekday: "short" }).format(now);
-  const index = WEEKDAYS.indexOf(name);
-  return index >= 0 ? index : (now.getDay() + 6) % 7;
+  try {
+    const name = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Istanbul", weekday: "short" }).format(now);
+    const index = WEEKDAYS.indexOf(name);
+    if (index >= 0) return index;
+  } catch {
+    // no time zone data: fall through
+  }
+  return (now.getDay() + 6) % 7;
 }

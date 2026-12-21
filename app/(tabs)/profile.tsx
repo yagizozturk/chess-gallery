@@ -33,7 +33,7 @@ export default function ProfileScreen() {
   const player = useJourney().data?.player;
   // The name (with its pencil) opens the username field further down.
   const nameInput = useRef<NameInput>(null);
-  // A long press on the day streak plays the day streak screen again (it only comes once a day).
+  // A tap on the day streak plays the day streak screen again (it only comes once a day).
   const [streakPreview, setStreakPreview] = useState(false);
 
   // The settings live here, under the account cards: there is no Settings screen.
@@ -79,7 +79,7 @@ export default function ProfileScreen() {
 
       {player ? (
         <View style={styles.stats}>
-          <Stat icon={STREAK_ICON} value={player.day_streak} label={t("profile.dayStreak")} onLongPress={() => setStreakPreview(true)} />
+          <Stat icon={STREAK_ICON} value={player.day_streak} label={t("profile.dayStreak")} onPress={() => setStreakPreview(true)} />
           <Stat icon={COIN_ICON} value={player.coins} label={t("profile.coins")} />
         </View>
       ) : null}
@@ -109,11 +109,11 @@ function Arches() {
   );
 }
 
-type StatProps = { icon: ImageSource; value: number; label: string; onLongPress?: () => void };
+type StatProps = { icon: ImageSource; value: number; label: string; onPress?: () => void };
 
-function Stat({ icon, value, label, onLongPress }: StatProps) {
+function Stat({ icon, value, label, onPress }: StatProps) {
   const card = (
-    <Card style={onLongPress ? styles.statCard : [styles.statCard, styles.statBox]}>
+    <Card style={onPress ? styles.statCard : [styles.statCard, styles.statBox]}>
       <Image source={icon} style={styles.statIcon} contentFit="contain" />
       <View style={styles.statText} accessible accessibilityLabel={`${label}: ${value}`}>
         <AppText style={styles.statValue}>{value}</AppText>
@@ -123,10 +123,14 @@ function Stat({ icon, value, label, onLongPress }: StatProps) {
       </View>
     </Card>
   );
-  if (!onLongPress) return card;
-  // Nothing shows that it can be pressed, and a screen reader still reads the number inside.
+  if (!onPress) return card;
   return (
-    <Pressable style={styles.statBox} onLongPress={onLongPress} accessible={false}>
+    <Pressable
+      onPress={withButtonSound(onPress)}
+      style={({ pressed }) => [styles.statBox, pressed && styles.pressed]}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${value}`}
+    >
       {card}
     </Pressable>
   );
