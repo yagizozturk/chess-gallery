@@ -2,22 +2,26 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
-import { useJourney } from "@/api/journey";
 import { queryKeys } from "@/api/keys";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { JourneyMap } from "@/features/map/journey-map";
+import { usePlayJourney } from "@/features/offline/use-play-journey";
+import { useOnline } from "@/lib/network";
 import { colors, spacing } from "@/theme";
 
 export default function MapScreen() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const journey = useJourney();
+  // The server's journey with the offline solves on top (specs/030-offline-play).
+  const { query: journey, data, pendingSync } = usePlayJourney();
+  const online = useOnline();
 
-  if (journey.data && journey.data.sections.length > 0) {
+  if (data && data.sections.length > 0) {
     return (
       <JourneyMap
-        journey={journey.data}
+        journey={data}
+        pendingSync={pendingSync}
         onUrlExpired={() => void queryClient.invalidateQueries({ queryKey: queryKeys.journeyAll })}
       />
     );
@@ -25,7 +29,17 @@ export default function MapScreen() {
 
   return (
     <View style={styles.center}>
-      {journey.isPending ? (
+      {!data && !online ? (
+        // Nothing on the device yet (never opened online): the gallery needs the connection once.
+        <>
+          <AppText variant="title" style={styles.centerText}>
+            {t("offline.needed")}
+          </AppText>
+          <AppText variant="caption" style={styles.centerText}>
+            {t("offline.firstLaunch")}
+          </AppText>
+        </>
+      ) : journey.isPending ? (
         <ActivityIndicator color={colors.gold} size="large" />
       ) : journey.isError ? (
         <>

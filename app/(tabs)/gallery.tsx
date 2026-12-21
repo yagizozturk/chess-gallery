@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, FlatList, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { useJourney } from "@/api/journey";
 import { queryKeys } from "@/api/keys";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
@@ -16,6 +15,7 @@ import { PaintingCard } from "@/features/gallery/painting-card";
 import { PaintingModal } from "@/features/gallery/painting-modal";
 import { requestStepFocus } from "@/features/map/step-focus";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
+import { usePlayJourney } from "@/features/offline/use-play-journey";
 import { colors, playFonts, spacing } from "@/theme";
 
 const PADDING = spacing.xl;
@@ -31,12 +31,13 @@ export default function GalleryScreen() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { width } = useWindowDimensions();
-  const journey = useJourney();
+  // With the offline solves on top (specs/030-offline-play).
+  const { query: journey, data: journeyData, pendingSync } = usePlayJourney();
   const [filter, setFilter] = useState<GalleryFilter>("all");
   const [selected, setSelected] = useState<GalleryItem | null>(null);
   const [open, setOpen] = useState(false);
 
-  const sections = journey.data?.sections;
+  const sections = journeyData?.sections;
   const items = useMemo(() => galleryItems(sections ?? [], filter), [sections, filter]);
   const total = sections?.length ?? 0;
   const unlocked = unlockedCount(sections ?? []);
@@ -57,12 +58,12 @@ export default function GalleryScreen() {
       {t("gallery.title")}
     </AppText>
   );
-  const player = journey.data?.player;
+  const player = journeyData?.player;
 
   return (
     <SafeAreaView style={styles.root} edges={["top"]}>
       {player ? (
-        <TopBar coins={player.coins} cleanStreak={player.clean_streak} leading={title} />
+        <TopBar coins={player.coins} cleanStreak={player.clean_streak} leading={title} pending={pendingSync} />
       ) : (
         <View style={styles.titleOnly}>{title}</View>
       )}

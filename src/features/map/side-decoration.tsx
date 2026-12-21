@@ -6,6 +6,7 @@ import { View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 
 import type { MapDecoration } from "@/features/map/decorations";
+import { useLottieSource } from "@/features/offline/lottie-cache";
 
 /** A decoration in a square box (left, top: in its row). Touches go through it. */
 export function SideDecoration({ decoration, place }: { decoration: MapDecoration; place: { size: number; left: number; top: number } }) {
@@ -26,9 +27,10 @@ export function SideDecoration({ decoration, place }: { decoration: MapDecoratio
   );
 }
 
-/** Plays while the map is in front, and not at all with Reduce Motion on. */
+/** Plays while the map is in front, and not at all with Reduce Motion on. From the device once stored (offline). */
 export function LoopingLottie({ uri, width, height }: { uri: string; width: number; height: number }) {
   const ref = useRef<LottieView>(null);
+  const source = useLottieSource(uri);
   const still = useReducedMotion();
   const focused = useIsFocused();
 
@@ -38,5 +40,5 @@ export function LoopingLottie({ uri, width, height }: { uri: string; width: numb
     else ref.current?.pause();
   }, [focused, still]);
 
-  return <LottieView ref={ref} source={{ uri }} autoPlay={!still} loop style={{ width, height }} />;
+  return <LottieView ref={ref} source={source} autoPlay={!still} loop style={{ width, height }} />;
 }

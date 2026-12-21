@@ -4,7 +4,7 @@ import { unwrap } from "@/api/errors";
 import { queryKeys } from "@/api/keys";
 import { msUntilUrlRefresh } from "@/api/signed-urls";
 import type { Journey } from "@/api/types";
-import { currentLanguage } from "@/i18n";
+import { currentLanguage, type Language } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -12,10 +12,16 @@ import { supabase } from "@/lib/supabase";
  * Names in the UI language.
  */
 export function useJourney() {
-  const locale = currentLanguage();
   return useQuery({
-    queryKey: queryKeys.journey(locale),
-    queryFn: async () => unwrap(await supabase.rpc("get_journey", { p_locale: locale })) as unknown as Journey,
+    ...journeyQuery(currentLanguage()),
     refetchInterval: (query) => msUntilUrlRefresh(query.state.data?.urls_expire_at),
   });
+}
+
+/** The journey query outside React (the offline sync fetches it before a new pack). */
+export function journeyQuery(locale: Language) {
+  return {
+    queryKey: queryKeys.journey(locale),
+    queryFn: async () => unwrap(await supabase.rpc("get_journey", { p_locale: locale })) as unknown as Journey,
+  };
 }

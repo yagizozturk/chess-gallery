@@ -167,6 +167,11 @@ export type SaveAttemptResult = {
   achievements: string[];
   /** On a solve only (null otherwise; missing from a server without it): the day streak screen's data. */
   day_streak?: DayStreak | null;
+  /**
+   * Solved offline (specs/030-offline-play): the app's own result until the sync. Brushes, rating and
+   * streak are not known yet; the tile and the next step are.
+   */
+  pending?: boolean;
 };
 
 /** The day streak after a solve (specs/024-day-streak-screen), Europe/Istanbul days. */

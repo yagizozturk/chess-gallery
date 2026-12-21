@@ -8,6 +8,7 @@ import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { useToast } from "@/components/toast";
+import { requireOnline } from "@/features/offline/require-online";
 import { useAuth } from "@/features/auth/auth-provider";
 import { colors, playFonts, radius, spacing } from "@/theme";
 
@@ -34,7 +35,7 @@ export function NameCard({ inputRef }: { inputRef?: Ref<NameInput> }) {
   const changed = trimmed.length > 0 && trimmed !== current;
 
   const save = () => {
-    if (!changed || setName.isPending) return;
+    if (!changed || setName.isPending || !requireOnline(toast, t)) return;
     setName.mutate(trimmed, {
       onSuccess: () => {
         setDraft(null);

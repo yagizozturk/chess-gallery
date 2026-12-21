@@ -64,6 +64,7 @@ const SOLVED = {
   wrong_move_count: 0,
   coins: 40,
   first_solve: true,
+  offline: false,
 } as const;
 
 describe("analytics wrapper", () => {
@@ -126,7 +127,7 @@ describe("analytics wrapper", () => {
     analytics.track("onboarding_completed", { level: "hard" });
 
     consent.set(true);
-    analytics.track("puzzle_started", { puzzle_rating: 1500, theme: "fork", restart: false });
+    analytics.track("puzzle_started", { puzzle_rating: 1500, theme: "fork", restart: false, offline: false });
     expect(calls).toEqual(["optIn", 'identify:user-1:{"$set":{"guest":true}}', "capture:puzzle_started"]);
   });
 

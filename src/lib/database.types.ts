@@ -19,6 +19,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"app_config": {
+                  Row: {
+                    "description": string | null,"key": string,"value": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "description"?: string | null,"key": string,"value": NonNullable<Json>
+                  }
+                  Update: {
+                    "description"?: string | null,"key"?: string,"value"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"chapters": {
                   Row: {
                     "created_at": string,"id": string,"is_final": boolean,"order_index": number,"section_id": string,"type": Database["public"]['Enums']["puzzle_type"]
@@ -103,6 +117,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"map_figures": {
+                  Row: {
+                    "created_at": string,"kind": Database["public"]['Enums']["decoration_kind"],"storage_path": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"kind": Database["public"]['Enums']["decoration_kind"],"storage_path": string
+                  }
+                  Update: {
+                    "created_at"?: string,"kind"?: Database["public"]['Enums']["decoration_kind"],"storage_path"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"move_sequences": {
                   Row: {
                     "created_at": string,"id": string,"moves": string,"pgn": string | null,"setup_move": string | null,"start_fen": string
@@ -116,6 +144,58 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"offline_pack_items": {
+                  Row: {
+                    "chapter_id": string,"pack_id": string,"puzzle_id": string,"step_index": number,"target_rating": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "chapter_id": string,"pack_id": string,"puzzle_id": string,"step_index": number,"target_rating"?: number | null
+                  }
+                  Update: {
+                    "chapter_id"?: string,"pack_id"?: string,"puzzle_id"?: string,"step_index"?: number,"target_rating"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "offline_pack_items_chapter_id_fkey"
+      columns: ["chapter_id"]
+isOneToOne: false
+      referencedRelation: "chapters"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "offline_pack_items_pack_id_fkey"
+      columns: ["pack_id"]
+isOneToOne: false
+      referencedRelation: "offline_packs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "offline_pack_items_puzzle_id_fkey"
+      columns: ["puzzle_id"]
+isOneToOne: false
+      referencedRelation: "puzzles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"offline_packs": {
+                  Row: {
+                    "created_at": string,"id": string,"min_steps": number,"step_count": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"min_steps": number,"step_count"?: number,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"min_steps"?: number,"step_count"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "offline_packs_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"painting_answers": {
                   Row: {
@@ -131,6 +211,26 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "painting_answers_painting_id_fkey"
+      columns: ["painting_id"]
+isOneToOne: false
+      referencedRelation: "paintings"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"painting_descriptions": {
+                  Row: {
+                    "description": string,"locale": string,"painting_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "description": string,"locale": string,"painting_id": string
+                  }
+                  Update: {
+                    "description"?: string,"locale"?: string,"painting_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "painting_descriptions_painting_id_fkey"
       columns: ["painting_id"]
 isOneToOne: false
       referencedRelation: "paintings"
@@ -311,14 +411,14 @@ isOneToOne: true
                   ]
                 },"puzzle_attempts": {
                   Row: {
-                    "chapter_id": string,"client_duration_ms": number | null,"coins_earned": number,"correct_move_count": number,"created_at": string,"duration_ms": number | null,"finished_at": string | null,"hint_count": number,"id": string,"last_move_at": string | null,"max_correct_streak": number,"puzzle_id": string,"rating_after": number | null,"rating_before": number | null,"started_at": string | null,"status": Database["public"]['Enums']["attempt_status"],"user_id": string,"wrong_move_count": number
+                    "chapter_id": string,"client_attempt_id": string | null,"client_duration_ms": number | null,"coins_earned": number,"correct_move_count": number,"created_at": string,"duration_ms": number | null,"finished_at": string | null,"hint_count": number,"id": string,"last_move_at": string | null,"max_correct_streak": number,"move_offsets_ms": (number)[] | null,"offline_issue": string | null,"offline_pack_id": string | null,"puzzle_id": string,"rating_after": number | null,"rating_before": number | null,"started_at": string | null,"status": Database["public"]['Enums']["attempt_status"],"user_id": string,"wrong_move_count": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "chapter_id": string,"client_duration_ms"?: number | null,"coins_earned"?: number,"correct_move_count"?: number,"created_at"?: string,"duration_ms"?: number | null,"finished_at"?: string | null,"hint_count"?: number,"id"?: string,"last_move_at"?: string | null,"max_correct_streak"?: number,"puzzle_id": string,"rating_after"?: number | null,"rating_before"?: number | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["attempt_status"],"user_id": string,"wrong_move_count"?: number
+                    "chapter_id": string,"client_attempt_id"?: string | null,"client_duration_ms"?: number | null,"coins_earned"?: number,"correct_move_count"?: number,"created_at"?: string,"duration_ms"?: number | null,"finished_at"?: string | null,"hint_count"?: number,"id"?: string,"last_move_at"?: string | null,"max_correct_streak"?: number,"move_offsets_ms"?: (number)[] | null,"offline_issue"?: string | null,"offline_pack_id"?: string | null,"puzzle_id": string,"rating_after"?: number | null,"rating_before"?: number | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["attempt_status"],"user_id": string,"wrong_move_count"?: number
                   }
                   Update: {
-                    "chapter_id"?: string,"client_duration_ms"?: number | null,"coins_earned"?: number,"correct_move_count"?: number,"created_at"?: string,"duration_ms"?: number | null,"finished_at"?: string | null,"hint_count"?: number,"id"?: string,"last_move_at"?: string | null,"max_correct_streak"?: number,"puzzle_id"?: string,"rating_after"?: number | null,"rating_before"?: number | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["attempt_status"],"user_id"?: string,"wrong_move_count"?: number
+                    "chapter_id"?: string,"client_attempt_id"?: string | null,"client_duration_ms"?: number | null,"coins_earned"?: number,"correct_move_count"?: number,"created_at"?: string,"duration_ms"?: number | null,"finished_at"?: string | null,"hint_count"?: number,"id"?: string,"last_move_at"?: string | null,"max_correct_streak"?: number,"move_offsets_ms"?: (number)[] | null,"offline_issue"?: string | null,"offline_pack_id"?: string | null,"puzzle_id"?: string,"rating_after"?: number | null,"rating_before"?: number | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["attempt_status"],"user_id"?: string,"wrong_move_count"?: number
                   }
                   Relationships: [
                     {
@@ -326,6 +426,12 @@ isOneToOne: true
       columns: ["chapter_id"]
 isOneToOne: false
       referencedRelation: "chapters"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "puzzle_attempts_offline_pack_id_fkey"
+      columns: ["offline_pack_id"]
+isOneToOne: false
+      referencedRelation: "offline_packs"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "puzzle_attempts_puzzle_id_fkey"
@@ -427,6 +533,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"section_names": {
+                  Row: {
+                    "locale": string,"name": string,"section_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "locale": string,"name": string,"section_id": string
+                  }
+                  Update: {
+                    "locale"?: string,"name"?: string,"section_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "section_names_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: false
+      referencedRelation: "sections"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sections": {
                   Row: {
                     "created_at": string,"final_bonus": number,"full_collection_bonus": number,"grid_cols": number,"grid_rows": number,"guess_bonus_per_tile": number,"guess_cooldown_tiles": number,"id": string,"is_active": boolean,"order_index": number,"painting_id": string,"tile_version": number
@@ -512,6 +638,9 @@ isOneToOne: false
 "get_leaderboard":
 { Args: { "p_limit"?: number,"p_period": string }; Returns: Json
                            },
+"get_offline_pack":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "guess_painting":
 { Args: { "p_locale"?: string,"p_section_id": string,"p_text": string }; Returns: Json
                            },
@@ -533,6 +662,9 @@ isOneToOne: false
 { Args: { "p_chapter_id": string }; Returns: {
               "already_completed": boolean,"attempt_id": string,"is_final": boolean,"moves": string,"puzzle_id": string,"puzzle_rating": number,"puzzle_type": Database["public"]['Enums']["puzzle_type"],"setup_move": string,"start_fen": string,"started_at": string,"theme_slug": string,"theme_title": string
             }[]
+                           },
+"sync_offline_attempts":
+{ Args: { "p_attempts": Json }; Returns: Json
                            }
           }
           Enums: {

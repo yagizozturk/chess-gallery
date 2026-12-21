@@ -117,6 +117,19 @@ function PaintingSoFar({ section, tileIndex, maxWidth, maxHeight, onUrlExpired }
   );
 }
 
+/** A stat the sync has not given yet: a small clock and "Pending". */
+function PendingValue() {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.pending}>
+      <SymbolView name={{ ios: "clock.fill", android: "schedule" }} size={16} tintColor={puzzleColors.meta} />
+      <AppText style={styles.pendingText} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
+        {t("offline.pendingShort")}
+      </AppText>
+    </View>
+  );
+}
+
 /** The soft violet light behind the painting, as behind the trophy of the mockup. */
 function Glow({ width, height }: { width: number; height: number }) {
   return (
@@ -249,8 +262,12 @@ export function PuzzleResult({ visible, result, helped, accuracy, puzzleRating, 
   const rated = result.rated && result.rating_delta !== null;
   const delta = rated ? Math.round(result.rating_delta ?? 0) : 0;
 
-  const note = coinsNote(result);
-  const notes = [note ? t(`puzzle.result.${note}`) : null, rated ? null : t("puzzle.result.ratingUnrated")].filter(Boolean).join(" ");
+  // Solved offline (specs/030-offline-play): brushes and rating come with the sync, and the replay waits for it.
+  const pending = result.pending === true;
+  const note = pending ? null : coinsNote(result);
+  const notes = pending
+    ? t("offline.resultPending")
+    : [note ? t(`puzzle.result.${note}`) : null, rated ? null : t("puzzle.result.ratingUnrated")].filter(Boolean).join(" ");
 
   return (
     <Animated.View entering={FadeIn.duration(250)} style={styles.screen} accessibilityViewIsModal>
@@ -309,16 +326,18 @@ export function PuzzleResult({ visible, result, helped, accuracy, puzzleRating, 
                 label={t("puzzle.result.coins")}
                 color={puzzleColors.statBrushes}
                 icon={<Image source={BRUSH} style={styles.statImage} contentFit="contain" />}
-                value={<CountUp to={result.coins.total} delay={550} format={formatCoins} />}
-                accessibilityLabel={`${t("puzzle.result.coins")}, ${formatCoins(result.coins.total)}`}
+                value={pending ? <PendingValue /> : <CountUp to={result.coins.total} delay={550} format={formatCoins} />}
+                accessibilityLabel={`${t("puzzle.result.coins")}, ${pending ? t("offline.pending") : formatCoins(result.coins.total)}`}
               />
               <Stat
                 delay={650}
                 label={t("puzzle.result.rating")}
                 color={puzzleColors.statRating}
                 icon={<Image source={STAR} style={styles.statImage} contentFit="contain" />}
-                value={rated ? <CountUp to={delta} delay={650} format={formatDelta} /> : "—"}
-                accessibilityLabel={`${t("puzzle.result.rating")}, ${rated ? formatDelta(delta) : t("puzzle.result.ratingUnrated")}`}
+                value={pending ? <PendingValue /> : rated ? <CountUp to={delta} delay={650} format={formatDelta} /> : "—"}
+                accessibilityLabel={`${t("puzzle.result.rating")}, ${
+                  pending ? t("offline.pending") : rated ? formatDelta(delta) : t("puzzle.result.ratingUnrated")
+                }`}
               />
             </View>
           </View>
@@ -333,18 +352,20 @@ export function PuzzleResult({ visible, result, helped, accuracy, puzzleRating, 
 
           <Animated.View entering={FadeInUp.delay(800).duration(300)} style={styles.buttons}>
             <PuzzleButton title={t("puzzle.result.continue")} onPress={onContinue} />
-            <Pressable
-              onPress={withButtonSound(onPlayAgain)}
-              accessibilityRole="button"
-              accessibilityLabel={t("puzzle.result.playAgain")}
-              hitSlop={spacing.md}
-              style={({ pressed }) => [styles.again, pressed && styles.againPressed]}
-            >
-              <SymbolView name={{ ios: "arrow.counterclockwise", android: "replay" }} size={22} weight="bold" tintColor={colors.accent} />
-              <AppText style={styles.againText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                {t("puzzle.result.playAgain")}
-              </AppText>
-            </Pressable>
+            {pending ? null : (
+              <Pressable
+                onPress={withButtonSound(onPlayAgain)}
+                accessibilityRole="button"
+                accessibilityLabel={t("puzzle.result.playAgain")}
+                hitSlop={spacing.md}
+                style={({ pressed }) => [styles.again, pressed && styles.againPressed]}
+              >
+                <SymbolView name={{ ios: "arrow.counterclockwise", android: "replay" }} size={22} weight="bold" tintColor={colors.accent} />
+                <AppText style={styles.againText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                  {t("puzzle.result.playAgain")}
+                </AppText>
+              </Pressable>
+            )}
           </Animated.View>
         </View>
       </ScrollView>
@@ -353,6 +374,8 @@ export function PuzzleResult({ visible, result, helped, accuracy, puzzleRating, 
 }
 
 const styles = StyleSheet.create({
+  pending: { flexDirection: "row", alignItems: "center", gap: 4 },
+  pendingText: { fontFamily: playFonts.bodyBold, fontSize: 18, lineHeight: 24, color: puzzleColors.meta },
   screen: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 10, backgroundColor: colors.background },
   scroll: { flexGrow: 1, alignItems: "center", paddingHorizontal: spacing.xl, gap: spacing.lg },
   // Grows into the room the content below leaves (onLayout sizes the painting to it), never under MIN_TOP.

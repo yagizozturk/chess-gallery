@@ -6,6 +6,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-nat
 import { AppText } from "@/components/app-text";
 import { Card } from "@/components/card";
 import { useToast } from "@/components/toast";
+import { requireOnline } from "@/features/offline/require-online";
 import { deleteAccount } from "@/features/auth/account";
 import { withButtonSound } from "@/features/sound/button-sound";
 import { colors, playFonts, spacing } from "@/theme";
@@ -27,7 +28,9 @@ export function DeleteAccountCard() {
     else if (outcome.kind === "deleted") toast.show({ title: t("account.deletedTitle"), message: t("account.deletedBody"), tone: "info" });
   };
 
+  // Deleting is the server's work (specs/030-offline-play: online only).
   const confirmTwice = () =>
+    requireOnline(toast, t) &&
     Alert.alert(t("account.deleteTitle"), t("account.deleteBody"), [
       { text: t("common.cancel"), style: "cancel" },
       {

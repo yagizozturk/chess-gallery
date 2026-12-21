@@ -1,6 +1,6 @@
 import { Fredoka_500Medium, Fredoka_600SemiBold, Fredoka_700Bold, useFonts } from "@expo-google-fonts/fredoka";
 import { LilitaOne_400Regular } from "@expo-google-fonts/lilita-one";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -12,16 +12,20 @@ import "@/i18n";
 import { ToastProvider } from "@/components/toast";
 import { AuthProvider } from "@/features/auth/auth-provider";
 import { useAppRouteState } from "@/features/auth/use-app-route-state";
+import { OfflineSync } from "@/features/offline/offline-sync";
 import { useActiveDays } from "@/features/review/review";
 import { AppSplash } from "@/features/splash/app-splash";
 import { initErrorTracking, withErrorTracking } from "@/lib/error-tracking";
-import { queryClient } from "@/lib/query-client";
+import { watchNetwork } from "@/lib/network";
+import { persistOptions, queryClient } from "@/lib/query-client";
 import { lightStatusBar } from "@/lib/status-bar";
 import { colors } from "@/theme";
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 // Before anything renders, so a crash on the first screen is reported too (specs/029).
 initErrorTracking();
+// The connection drives React Query from the start (specs/030-offline-play).
+watchNetwork();
 
 export default withErrorTracking(RootLayout);
 
@@ -36,7 +40,8 @@ function RootLayout() {
 
   return (
     <GestureHandlerRootView style={styles.root}>
-      <QueryClientProvider client={queryClient}>
+      {/* The profile and the journey are kept on the device, so the app opens offline (specs/030). */}
+      <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
         <AuthProvider>
           <SafeAreaProvider>
             <ToastProvider>
@@ -45,7 +50,7 @@ function RootLayout() {
             </ToastProvider>
           </SafeAreaProvider>
         </AuthProvider>
-      </QueryClientProvider>
+      </PersistQueryClientProvider>
     </GestureHandlerRootView>
   );
 }
@@ -53,7 +58,7 @@ function RootLayout() {
 // Routing with Stack.Protected: when a guard turns false its screens leave the history and the
 // player lands on the first screen allowed. Only one group is open at a time.
 function RootNavigator() {
-  const { state, error } = useAppRouteState();
+  const { state, error, offline } = useAppRouteState();
   // The days the app is used, for the review prompt (specs/029).
   useActiveDays();
 
@@ -84,8 +89,10 @@ function RootNavigator() {
           <Stack.Screen name="loading" />
         </Stack.Protected>
       </Stack>
+      {/* Offline play's background work: the sync, the pack. */}
+      <OfflineSync active={state === "app"} />
       {/* After a cold start: the logo over the first screen for a moment; it hides the native splash. */}
-      <AppSplash ready={state !== "loading" || !!error} />
+      <AppSplash ready={state !== "loading" || !!error || offline} />
     </View>
   );
 }

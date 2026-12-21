@@ -4,6 +4,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 
 import { identifyUser } from "@/lib/analytics";
 import { setErrorUser } from "@/lib/error-tracking";
+import { largeSecureStore } from "@/lib/large-secure-store";
 import { supabase } from "@/lib/supabase";
 
 // Every player has a session: on first launch (and after any sign-out or account deletion) the app signs
@@ -31,6 +32,24 @@ async function signInAnonymously(): Promise<string | null> {
   return error ? error.message : null;
 }
 
+/**
+ * The session Supabase keeps on the device, as stored. Offline (specs/030-offline-play) an expired access
+ * token cannot be refreshed: Supabase then reports no session but leaves it in storage (it removes it
+ * only when the server turns the refresh token down). Read here, it lets the player go on offline as
+ * themselves, and the next refresh online brings a fresh token.
+ */
+async function storedSession(): Promise<Session | null> {
+  try {
+    const key = (supabase.auth as unknown as { storageKey: string }).storageKey;
+    const text = await largeSecureStore.getItem(key);
+    if (!text) return null;
+    const session = JSON.parse(text) as Partial<Session> | null;
+    return session?.user?.id && session.refresh_token ? (session as Session) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [state, setState] = useState<AuthState>({ status: "initializing", session: null, error: null });
@@ -51,6 +70,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  /** No session at launch: the one on the device if the token only could not be refreshed, else a new guest. */
+  const resumeOrStart = useCallback(async () => {
+    const stored = await storedSession();
+    if (!stored) {
+      startAnonymous();
+      return;
+    }
+    if (lastUserId.current && lastUserId.current !== stored.user.id) queryClient.clear();
+    lastUserId.current = stored.user.id;
+    setState({ status: "signed-in", session: stored, error: null });
+  }, [queryClient, startAnonymous]);
+
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (session) {
@@ -62,13 +93,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setState({ status: "signed-in", session, error: null });
         return;
       }
-      if (event === "INITIAL_SESSION" || event === "SIGNED_OUT") {
+      if (event === "INITIAL_SESSION") {
         // Supabase calls inside this callback can deadlock the auth lock: defer.
+        setTimeout(() => void resumeOrStart(), 0);
+      } else if (event === "SIGNED_OUT") {
         setTimeout(startAnonymous, 0);
       }
     });
     return () => data.subscription.unsubscribe();
-  }, [startAnonymous, queryClient]);
+  }, [startAnonymous, resumeOrStart, queryClient]);
 
   // Analytics and error reports know the player by their user id only (specs/029). A guest who links
   // Apple/Google keeps the id: the same person, no longer a guest.

@@ -5,6 +5,7 @@ import { Alert } from "react-native";
 
 import { useProfile } from "@/api/profile";
 import { useToast } from "@/components/toast";
+import { requireOnline } from "@/features/offline/require-online";
 import { connectAccount, switchAccount } from "@/features/auth/account";
 import { type SwitchPrompt, switchPrompt } from "@/features/auth/account-rules";
 import { useAuth } from "@/features/auth/auth-provider";
@@ -31,7 +32,7 @@ export function useConnectAccount({ onLinked, onSwitched }: Options = {}) {
   const [busy, setBusy] = useState<AccountProvider | null>(null);
 
   const connect = async (provider: AccountProvider) => {
-    if (busy || !user) return;
+    if (busy || !user || !requireOnline(toast, t)) return;
     const name = PROVIDER_NAMES[provider];
     setBusy(provider);
     try {

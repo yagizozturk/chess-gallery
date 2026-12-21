@@ -32,6 +32,11 @@ jest.mock("@/features/puzzle/board/use-board-feedback", () => {
   return { useBoardFeedback: () => feedback };
 });
 
+// Online, nothing waiting to sync: the server's flow (offline play has its own tests in features/offline).
+jest.mock("@/lib/network", () => ({ isOnline: () => true }));
+jest.mock("@/features/offline/sync", () => ({ syncNow: () => Promise.resolve() }));
+jest.mock("expo-crypto", () => ({ randomUUID: () => "00000000-0000-4000-8000-000000000000" }));
+
 /** The analytics events sent, as [event, properties]. */
 const mockTrack = jest.fn<(event: string, properties: Record<string, unknown>) => void>();
 jest.mock("@/lib/analytics", () => ({ track: (event: string, properties: Record<string, unknown>) => mockTrack(event, properties) }));
@@ -191,7 +196,7 @@ describe("analytics", () => {
     await settle(5000);
 
     expect(mockTrack.mock.calls.map(([event]) => event)).toEqual(["puzzle_started", "puzzle_finished"]);
-    expect(mockTrack.mock.calls[0]?.[1]).toEqual({ puzzle_rating: undefined, theme: undefined, restart: false });
+    expect(mockTrack.mock.calls[0]?.[1]).toEqual({ puzzle_rating: undefined, theme: undefined, restart: false, offline: false });
     expect(mockTrack.mock.calls[1]?.[1]).toEqual(
       expect.objectContaining({ result: "solved", hint_count: 1, wrong_move_count: 0, coins: 0, first_solve: false }),
     );

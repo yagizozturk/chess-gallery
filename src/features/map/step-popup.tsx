@@ -8,6 +8,9 @@ import { Chunky } from "@/components/chunky";
 import { popupEntering } from "@/components/popup-motion";
 import type { SectionTheme } from "@/features/map/section-theme";
 import { POPUP_GAP, type PopupAnchor, popupBox } from "@/features/map/step-popup-place";
+import { packStep } from "@/features/offline/pack-rules";
+import { useOfflineState } from "@/features/offline/store";
+import { useOnline } from "@/lib/network";
 import { playFonts, spacing } from "@/theme";
 
 const MAX_WIDTH = 420;
@@ -42,19 +45,26 @@ type StepPopupProps = {
 export function StepPopup({ chapterId, number, total, theme, anchor, side, scrollY, onStart, onClose }: StepPopupProps) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
-  const preview = useChapterPreview(chapterId);
+  // Offline (specs/030-offline-play) the step's puzzle is the pack's; a step the pack does not hold waits
+  // for the connection. Online with solves waiting the pack's puzzle is the one the player gets too.
+  const online = useOnline();
+  const { pack, queue } = useOfflineState();
+  const step = packStep(pack, chapterId);
+  const fromPack = step !== null && (!online || queue.length > 0);
+  const unavailable = !online && step === null;
+  const preview = useChapterPreview(fromPack || unavailable ? null : chapterId);
   const box = popupBox(anchor.x, width, spacing.lg, MAX_WIDTH, ARROW_INSET);
 
   const follow = useAnimatedStyle(() => ({
     transform: [{ translateY: (side === "below" ? anchor.bottom : anchor.top) - scrollY.value }],
   }));
 
-  const data = preview.data;
+  const data = fromPack ? step.puzzle : preview.data;
   const title = data
     ? data.theme_slug
       ? t(`themes.${data.theme_slug}` as "themes.fork", { defaultValue: data.theme_title ?? data.theme_slug })
       : t("map.popup.untitled")
-    : preview.isError
+    : preview.isError || unavailable
       ? t("map.popup.untitled")
       : null;
 
@@ -100,23 +110,29 @@ export function StepPopup({ chapterId, number, total, theme, anchor, side, scrol
             <AppText style={styles.line} maxFontSizeMultiplier={MAX_FONT_SCALE}>
               {t("puzzle.rating", { rating: data.puzzle_rating })}
             </AppText>
-          ) : preview.isError ? null : (
+          ) : preview.isError || unavailable ? null : (
             <View style={[styles.placeholder, styles.linePlaceholder]} />
           )}
-          <Chunky
-            color="#FFFFFF"
-            edgeColor={`${theme.accentDark}66`}
-            depth={5}
-            radius={16}
-            onPress={onStart}
-            accessibilityLabel={t("map.popup.start")}
-            style={styles.button}
-            faceStyle={styles.buttonFace}
-          >
-            <AppText style={[styles.buttonText, { color: theme.accentDark }]} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-              {t("map.popup.start")}
+          {unavailable ? (
+            <AppText style={styles.line} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+              {t("offline.packEnd")}
             </AppText>
-          </Chunky>
+          ) : (
+            <Chunky
+              color="#FFFFFF"
+              edgeColor={`${theme.accentDark}66`}
+              depth={5}
+              radius={16}
+              onPress={onStart}
+              accessibilityLabel={t("map.popup.start")}
+              style={styles.button}
+              faceStyle={styles.buttonFace}
+            >
+              <AppText style={[styles.buttonText, { color: theme.accentDark }]} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                {t("map.popup.start")}
+              </AppText>
+            </Chunky>
+          )}
         </Animated.View>
       </Animated.View>
     </View>

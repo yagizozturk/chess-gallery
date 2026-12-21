@@ -369,6 +369,18 @@ export const en = {
       skip: "Skip the celebration",
     },
   },
+  offline: {
+    banner: "You're offline · your progress is saved when you reconnect",
+    needed: "Internet needed",
+    neededMessage: "This works once you're back online.",
+    packEnd: "New steps download when you're online",
+    pending: "Syncing later",
+    pendingShort: "Pending",
+    playedElsewhere_one: "This step was played on another device",
+    playedElsewhere_other: "{{count}} steps were played on another device",
+    resultPending: "Your brushes and rating are worked out when you are back online.",
+    firstLaunch: "Connect to the internet to set up your gallery.",
+  },
 };
 
 export type Translation = typeof en;

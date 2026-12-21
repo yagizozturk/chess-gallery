@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
@@ -9,12 +10,28 @@ import { colors, spacing } from "@/theme";
 
 export default function LoadingScreen() {
   const { t } = useTranslation();
-  const { error, retry } = useAppRouteState();
+  const { error, offline, retry } = useAppRouteState();
+  // Back online after a failed start offline: try again by itself.
+  const wasOffline = useRef(offline);
+  useEffect(() => {
+    if (wasOffline.current && !offline && error) retry();
+    wasOffline.current = offline;
+  }, [offline, error, retry]);
 
   return (
     <Screen>
       <View style={styles.center}>
-        {error ? (
+        {offline ? (
+          // The first launch (and onboarding) needs the connection; it goes on by itself when it is back.
+          <>
+            <AppText variant="title" style={styles.text}>
+              {t("offline.needed")}
+            </AppText>
+            <AppText variant="caption" style={styles.text}>
+              {t("offline.firstLaunch")}
+            </AppText>
+          </>
+        ) : error ? (
           <>
             <AppText variant="title" style={styles.text}>
               {t("loading.errorTitle")}

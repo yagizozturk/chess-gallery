@@ -25,7 +25,8 @@ import { Chunky } from "@/components/chunky";
 import { TAB_BAR_HEIGHT } from "@/components/tab-bar";
 import { useToast } from "@/components/toast";
 import { SaveAccountReminder } from "@/features/auth/save-account-reminder";
-import { DECORATIONS_BUCKET, decorationsByBend } from "@/features/map/decorations";
+import { decorationUrl } from "@/features/map/decoration-url";
+import { decorationsByBend } from "@/features/map/decorations";
 import { figureBox, figureDecorations, figuresByBend, wallAroundFigure } from "@/features/map/figures";
 import { FinalPainting, finalPaintingSize } from "@/features/map/final-painting";
 import { GateArt } from "@/features/map/gate-art";
@@ -57,13 +58,15 @@ import { sectionTheme } from "@/features/map/section-theme";
 import { SideDecoration } from "@/features/map/side-decoration";
 import { takeStepFocus } from "@/features/map/step-focus";
 import { StepNode } from "@/features/map/step-node";
+import { OfflineBanner } from "@/features/offline/offline-banner";
+import { requireOnline } from "@/features/offline/require-online";
 import { StepPopup } from "@/features/map/step-popup";
 import { placePopup, type PopupAnchor } from "@/features/map/step-popup-place";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
 import { takePendingReveal, usePendingReveal } from "@/features/puzzle/pending-reveal";
 import { dropReviewRequest, requestReview, useReviewPrompt } from "@/features/review/review";
 import type { ShareMoment } from "@/features/share/use-share-painting";
-import { supabase } from "@/lib/supabase";
+import { useOnline } from "@/lib/network";
 import { darkMapColors, spacing } from "@/theme";
 
 /** Where on the screen the map puts the step it scrolls to, as a share of the visible height. */
@@ -73,8 +76,6 @@ const RETURN_SIZE = 58;
 /** Under the first section. The tab bar sits below the list, not over it. */
 const LIST_BOTTOM = spacing.xxl;
 
-/** Public URL of a decoration or gate file: no signing, so devices cache it by path. */
-const decorationUrl = (path: string) => supabase.storage.from(DECORATIONS_BUCKET).getPublicUrl(path).data.publicUrl;
 
 /** A panel opened for a section. The id stays while the panel fades out. */
 type SectionPanel = { sectionId: string | null; open: boolean };
@@ -95,14 +96,20 @@ type StepPopupState = {
   side: "below" | "above";
 };
 
-type JourneyMapProps = { journey: Journey; onUrlExpired: () => void };
+type JourneyMapProps = {
+  journey: Journey;
+  onUrlExpired: () => void;
+  /** Offline solves wait for the sync (specs/030-offline-play): the bar's numbers are not final. */
+  pendingSync?: boolean;
+};
 
 /**
  * The whole journey as one list on a dark wall, climbed from the bottom: each section from its gate up
  * to its painting, the next section above it. The band at the top follows the section in the middle.
  */
-export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
+export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: JourneyMapProps) {
   const { t } = useTranslation();
+  const online = useOnline();
   const toast = useToast();
   const focused = useIsFocused();
   const insets = useSafeAreaInsets();
@@ -422,19 +429,22 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
   const guessSection = sections[guessIndex];
   // The guest's "save your collection" waits until nothing is over the map (after the won painting's viewer).
   const calm = focused && !pending && !viewer.open && !guess.open && !nextViewer && !popup;
+  // Linking an account needs the connection (specs/030-offline-play).
+  const reminderReady = calm && online;
   const completedPaintings = sections.filter((section) => section.status === "completed").length;
   useReviewPrompt(calm, completedPaintings);
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {focused ? <StatusBar style="light" /> : null}
-      <TopBar coins={journey.player.coins} cleanStreak={journey.player.clean_streak} />
+      <TopBar coins={journey.player.coins} cleanStreak={journey.player.clean_streak} pending={pendingSync} />
       <SectionBand
         section={band}
         number={bandSection + 1}
         theme={sectionTheme(bandSection)}
         holdReveal={(guess.open && guess.sectionId === band.section_id) || nextViewer?.sectionId === band.section_id}
-        onGuess={() => setGuess({ sectionId: band.section_id, open: true })}
+        // The guess is checked on the server: offline, a gentle "Internet needed" (specs/030-offline-play).
+        onGuess={() => requireOnline(toast, t) && setGuess({ sectionId: band.section_id, open: true })}
         onOpenPainting={() => openPainting(band.section_id)}
         onUrlExpired={onUrlExpired}
       />
@@ -458,6 +468,9 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
           scrollEventThrottle={16}
           onScroll={scrollHandler}
         />
+        <View pointerEvents="none" style={styles.offlineBanner}>
+          <OfflineBanner />
+        </View>
         {popup ? (
           <StepPopup
             key={popup.chapterId}
@@ -517,11 +530,12 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
         theme={sectionTheme(Math.max(0, viewerIndex))}
         visible={viewer.open}
         unveiling={viewer.unveiling}
-        share={viewer.moment}
+        // Sharing needs the connection.
+        share={online ? viewer.moment : null}
         onClose={onViewerClosed}
         onUrlExpired={onUrlExpired}
       />
-      <SaveAccountReminder ready={calm} completedPaintings={completedPaintings} onShow={dropReviewRequest} />
+      <SaveAccountReminder ready={reminderReady} completedPaintings={completedPaintings} onShow={dropReviewRequest} />
     </View>
   );
 }
@@ -529,6 +543,7 @@ export function JourneyMap({ journey, onUrlExpired }: JourneyMapProps) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: darkMapColors.background },
   list: { flex: 1, overflow: "hidden" },
+  offlineBanner: { position: "absolute", top: spacing.sm, left: 0, right: 0, alignItems: "center" },
   place: { position: "absolute" },
   wipe: { position: "absolute", backgroundColor: darkMapColors.background },
   dot: { position: "absolute", width: PATH_DOT, height: PATH_DOT, borderRadius: PATH_DOT / 2 },

@@ -15,6 +15,7 @@ import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { SegmentedSwitch } from "@/components/segmented-switch";
 import { countdown } from "@/features/leaderboard/countdown";
+import { useOnline } from "@/lib/network";
 import { LeaderboardRow } from "@/features/leaderboard/leaderboard-row";
 import { Podium } from "@/features/leaderboard/podium";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
@@ -57,6 +58,7 @@ export default function LeaderboardScreen() {
       {t("leaderboard.title")}
     </AppText>
   );
+  const online = useOnline();
   const entries = board.data?.entries ?? [];
   const me = board.data?.me;
 
@@ -98,6 +100,16 @@ export default function LeaderboardScreen() {
               </View>
             ) : null}
           </>
+        ) : !online ? (
+          // The board is the server's, never kept on the device (specs/030-offline-play).
+          <View style={styles.center}>
+            <AppText variant="title" style={styles.centerText}>
+              {t("offline.needed")}
+            </AppText>
+            <AppText variant="caption" style={styles.centerText}>
+              {t("offline.neededMessage")}
+            </AppText>
+          </View>
         ) : board.isError ? (
           <View style={styles.center}>
             <AppText variant="title" style={styles.centerText}>

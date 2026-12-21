@@ -7,11 +7,12 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Alert, BackHandler, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useJourney } from "@/api/journey";
 import { queryKeys } from "@/api/keys";
 import { AppText } from "@/components/app-text";
 import { BackButton } from "@/components/back-button";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
+import { OfflineBanner } from "@/features/offline/offline-banner";
+import { usePlayJourney } from "@/features/offline/use-play-journey";
 import { DayStreakScreen } from "@/features/puzzle/day-streak";
 import { BoardOverEffects, BoardUnderEffects } from "@/features/puzzle/board/effects/board-layers";
 import { BoardStage } from "@/features/puzzle/board/effects/board-stage";
@@ -54,11 +55,12 @@ export default function PuzzleScreen() {
   const { chapterId, sectionId } = useLocalSearchParams<{ chapterId: string; sectionId?: string }>();
   const effectsOn = useBoardEffects();
   const boardTheme = useBoardTheme();
-  const player = usePuzzlePlayer(chapterId, { effects: effectsOn });
+  // The map as the player has it, with the offline solves on top (specs/030-offline-play).
+  const { data: journey, pendingSync } = usePlayJourney();
+  const player = usePuzzlePlayer(chapterId, { effects: effectsOn, journey });
   const events = effectsOn ? player.events : null;
   useEffectHaptics(events);
   const coordinates = useCoordinatesShown();
-  const { data: journey } = useJourney();
   const queryClient = useQueryClient();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -68,7 +70,7 @@ export default function PuzzleScreen() {
   });
 
   const confirmAbandon = () => {
-    if (player.status === "loading" || player.status === "error") {
+    if (player.status === "loading" || player.status === "error" || player.status === "unavailable") {
       router.back();
       return;
     }
@@ -217,10 +219,18 @@ export default function PuzzleScreen() {
   const back = (
     <BackButton onPress={onBack} accessibilityLabel={player.status === "celebrating" ? t("puzzle.effects.skip") : t("puzzle.abandon")} />
   );
-  const header = journey ? (
-    <TopBar coins={journey.player.coins} cleanStreak={journey.player.clean_streak} leading={back} />
-  ) : (
-    <View style={styles.headerFallback}>{back}</View>
+  const header = (
+    <>
+      {journey ? (
+        <TopBar coins={journey.player.coins} cleanStreak={journey.player.clean_streak} leading={back} pending={pendingSync} />
+      ) : (
+        <View style={styles.headerFallback}>{back}</View>
+      )}
+      {/* Absolute children skip the safe area's padding: under the bar, from the top inset. */}
+      <View pointerEvents="none" style={[styles.offlineBanner, { top: insets.top + TOP_BAR_HEIGHT }]}>
+        <OfflineBanner />
+      </View>
+    </>
   );
 
   return (
@@ -229,7 +239,14 @@ export default function PuzzleScreen() {
       <SafeAreaView style={styles.fill} edges={["top", "bottom"]}>
         {header}
 
-        {player.status === "error" ? (
+        {player.status === "unavailable" ? (
+          // Offline, and the downloaded steps do not hold this one.
+          <View style={styles.center}>
+            <AppText style={styles.errorTitle}>{t("offline.needed")}</AppText>
+            <AppText style={styles.unavailableDetail}>{t("offline.packEnd")}</AppText>
+            <PuzzleButton title={t("common.back")} onPress={() => router.back()} />
+          </View>
+        ) : player.status === "error" ? (
           <View style={styles.center}>
             <AppText style={styles.errorTitle}>{t("puzzle.loadError")}</AppText>
             {player.error ? <AppText style={styles.errorDetail}>{player.error.message}</AppText> : null}
@@ -358,6 +375,9 @@ export default function PuzzleScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: puzzleColors.wall },
   fill: { flex: 1 },
+  // Over the mentor's space, so the board does not move when the connection goes.
+  offlineBanner: { position: "absolute", left: 0, right: 0, alignItems: "center", zIndex: 3 },
+  unavailableDetail: { fontFamily: playFonts.body, fontSize: 16, lineHeight: 22, color: puzzleColors.meta, textAlign: "center" },
   headerFallback: { height: TOP_BAR_HEIGHT, justifyContent: "center", paddingHorizontal: spacing.lg },
   body: { flex: 1, alignItems: "center", gap: spacing.md },
   // The character's hands rest on the board's frame, over it.

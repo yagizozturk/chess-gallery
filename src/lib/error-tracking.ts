@@ -15,7 +15,25 @@ export function initErrorTracking(): void {
     sendDefaultPii: false,
     attachScreenshot: false,
     attachViewHierarchy: false,
+    // Offline, the native SDK keeps reports on disk and sends them once the connection is back
+    // (specs/030-offline-play); room for a long flight.
+    maxCacheItems: 100,
   });
+}
+
+/** Tags reports made while offline (offline play, specs/030). */
+export function setErrorOffline(offline: boolean): void {
+  Sentry.setTag("offline", offline ? "yes" : "no");
+}
+
+/** Sends what waits (after a sync): the native cache also goes out on its own. */
+export function flushErrors(): void {
+  void Sentry.flush().catch(() => undefined);
+}
+
+/** Something that should not happen but does not crash (the sync refused an attempt as invalid). */
+export function reportProblem(message: string, extra?: Record<string, unknown>): void {
+  Sentry.captureMessage(message, { level: "warning", extra });
 }
 
 /** The signed-in player's id on every report (null: nobody). */

@@ -366,4 +366,16 @@ export const tr: Translation = {
       skip: "Kutlamayı geç",
     },
   },
+  offline: {
+    banner: "Çevrimdışısın · ilerlemen bağlanınca kaydedilecek",
+    needed: "İnternet gerekiyor",
+    neededMessage: "Bu, internete bağlanınca çalışır.",
+    packEnd: "İnternete bağlanınca yeni adımlar inecek",
+    pending: "Senkron bekliyor",
+    pendingShort: "Bekliyor",
+    playedElsewhere_one: "Bu adım başka bir cihazda oynandı",
+    playedElsewhere_other: "{{count}} adım başka bir cihazda oynandı",
+    resultPending: "Fırçaların ve puanın internete bağlanınca hesaplanacak.",
+    firstLaunch: "Galerini kurmak için internete bağlan.",
+  },
 };

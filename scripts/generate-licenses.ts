@@ -35,6 +35,7 @@ const LICENSE_FROM: Record<string, string> = {
   "expo-router": "node_modules/expo/LICENSE",
   "lottie-react-native": "scripts/licenses/lottie-react-native.txt",
   "metro-runtime": "scripts/licenses/metro.txt",
+  "react-native-mmkv": "scripts/licenses/react-native-mmkv.txt",
   "standard-navigation": "scripts/licenses/standard-navigation.txt",
 };
 

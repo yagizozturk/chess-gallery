@@ -1,9 +1,15 @@
+import * as Crypto from "expo-crypto";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
 import { RpcError } from "@/api/errors";
 import { recordPuzzleMove, useSavePuzzleAttempt, useStartPuzzleAttempt } from "@/api/puzzles";
-import type { PuzzleAssignment, SaveAttemptResult } from "@/api/types";
+import type { Journey, PuzzleAssignment, SaveAttemptResult } from "@/api/types";
+import { offlineAssignment, offlineResult, queuedAttempt } from "@/features/offline/offline-attempt";
+import { packStep, playMode } from "@/features/offline/pack-rules";
+import { offlineStore } from "@/features/offline/store";
+import { syncNow } from "@/features/offline/sync";
+import type { OfflinePack, OfflinePackStep } from "@/features/offline/types";
 import { createBoardEvents } from "@/features/puzzle/board/effects/events";
 import { createPuzzleEffects, type PuzzleEffects } from "@/features/puzzle/board/effects/puzzle-effects";
 import { CELEBRATION_MS } from "@/features/puzzle/board/effects/timing";
@@ -23,6 +29,7 @@ import {
   requestHint,
 } from "@/features/puzzle/engine/puzzle-engine";
 import { track } from "@/lib/analytics";
+import { isOnline } from "@/lib/network";
 
 // Connects the puzzle engine to the board, the server and the feedback. Flow:
 //   start_puzzle_attempt (assigns the puzzle, the server clock starts) → a short pause and the setup
@@ -33,6 +40,12 @@ import { track } from "@/lib/analytics";
 // With the board effects on (specs/019-board-effects) every moment is also published on `events`, the
 // one stream the effects and their haptics listen to, and the solving move is celebrated: the save runs
 // as before, the result waits until the celebration is over or skipped. Nothing else changes.
+// Offline (specs/030-offline-play) the step is played from the downloaded pack: its reserved puzzle, an
+// attempt id of the app's own, no move reports and no idle restart; the end goes to the offline queue
+// and the result shows what is known until the sync (the tile, the next step). Online with solves still
+// waiting, the queue syncs first, and the step is played from the pack if some are left. A step the pack
+// does not hold cannot be played offline ("unavailable"). A save that fails because the connection went
+// mid-puzzle goes to the queue too, if the pack holds the step.
 
 /** Pause before the setup move, so the player sees the position first. */
 const SETUP_DELAY_MS = 300;
@@ -54,6 +67,8 @@ export type MoveFeedback = "correct" | "wrong" | "alternative" | null;
 export type PuzzlePlayerStatus =
   | "loading"
   | "error"
+  /** Offline, and the pack does not hold this step: it waits for the connection. */
+  | "unavailable"
   /** The board is shown; the setup move is about to be played. */
   | "intro"
   | "playing"
@@ -73,7 +88,12 @@ function hintMarks(state: PuzzleState | null): BoardMark[] {
       ];
 }
 
-export function usePuzzlePlayer(chapterId: string | undefined, { effects = false }: { effects?: boolean } = {}) {
+type OfflinePlay = { pack: OfflinePack; step: OfflinePackStep };
+
+export function usePuzzlePlayer(
+  chapterId: string | undefined,
+  { effects = false, journey }: { effects?: boolean; /** The map as the player sees it (with the offline queue). */ journey?: Journey } = {},
+) {
   const start = useStartPuzzleAttempt();
   const save = useSavePuzzleAttempt();
   // With the effects on, the move haptics come with them (use-effect-haptics.ts).
@@ -92,6 +112,16 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
     publish(effectsRef.current);
     return true;
   }, []);
+
+  const journeyRef = useRef(journey);
+  useEffect(() => {
+    journeyRef.current = journey;
+  }, [journey]);
+  /** Set when this visit plays from the pack. */
+  const offlineRef = useRef<OfflinePlay | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
+  /** Each player move (right or wrong), in ms from the start: the offline sync checks them. */
+  const moveOffsetsRef = useRef<number[]>([]);
 
   const boardRef = useRef<GalleryBoardHandle>(null);
   const [assignment, setAssignment] = useState<PuzzleAssignment | null>(null);
@@ -135,31 +165,60 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
     [later],
   );
 
+  /** A fresh engine on the assigned puzzle. */
+  const onStarted = useCallback(
+    (started: PuzzleAssignment, offline: boolean) => {
+      track("puzzle_started", { puzzle_rating: started.puzzle_rating, theme: started.theme_slug, restart: restartingRef.current, offline });
+      restartingRef.current = false;
+      try {
+        const state = createPuzzle({ startFen: started.start_fen, setupMove: started.setup_move, moves: started.moves });
+        startedAtRef.current = Date.now();
+        lastMoveAtRef.current = Date.now();
+        moveOffsetsRef.current = [];
+        attemptIdRef.current = started.attempt_id;
+        effectsRef.current = createPuzzleEffects(events, { theme: started.theme_slug });
+        setAssignment(started);
+        setEngine(state);
+      } catch (error) {
+        setSetupError(error instanceof Error ? error : new Error(String(error)));
+      }
+    },
+    [events, setEngine],
+  );
+
   /** start_puzzle_attempt, then a fresh engine. On an expired attempt the server returns a new one. */
-  const begin = useCallback(
+  const beginOnline = useCallback(
     (id: string) => {
+      offlineRef.current = null;
       start.mutate(id, {
-        onSuccess: (started) => {
-          track("puzzle_started", { puzzle_rating: started.puzzle_rating, theme: started.theme_slug, restart: restartingRef.current });
-          restartingRef.current = false;
-          try {
-            const state = createPuzzle({ startFen: started.start_fen, setupMove: started.setup_move, moves: started.moves });
-            startedAtRef.current = Date.now();
-            lastMoveAtRef.current = Date.now();
-            attemptIdRef.current = started.attempt_id;
-            effectsRef.current = createPuzzleEffects(events, { theme: started.theme_slug });
-            setAssignment(started);
-            setEngine(state);
-          } catch (error) {
-            setSetupError(error instanceof Error ? error : new Error(String(error)));
-          }
-        },
+        onSuccess: (started) => onStarted(started, false),
         onError: () => {
           restartingRef.current = false;
         },
       });
     },
-    [events, setEngine, start],
+    [onStarted, start],
+  );
+
+  /** The step from the pack, or online, or not at all (see the header). */
+  const begin = useCallback(
+    (id: string) => {
+      const choose = () => {
+        const { pack, queue } = offlineStore().get();
+        const step = packStep(pack, id);
+        const mode = playMode(isOnline(), queue.length, step);
+        if (mode === "online") beginOnline(id);
+        else if (mode === "unavailable" || !pack || !step) setUnavailable(true);
+        else {
+          offlineRef.current = { pack, step };
+          onStarted(offlineAssignment(step, Crypto.randomUUID(), new Date()), true);
+        }
+      };
+      // Online with solves waiting: they go first, so the server knows where the player is.
+      if (isOnline() && offlineStore().get().queue.length > 0) void syncNow().catch(() => undefined).then(choose);
+      else choose();
+    },
+    [beginOnline, onStarted],
   );
 
   // One attempt per visit.
@@ -183,15 +242,15 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
     setBusy(false);
     setLastFeedback(null);
     setRestarted(true);
-    begin(chapterId);
-  }, [begin, chapterId, fx, save, setEngine]);
+    beginOnline(chapterId);
+  }, [beginOnline, chapterId, fx, save, setEngine]);
 
   // Back from the background after 10 minutes without a move: start over.
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (next) => {
       const phase = engineRef.current?.phase;
       const lastMoveAt = lastMoveAtRef.current;
-      if (next !== "active" || !phase || phase === "solved" || lastMoveAt === null) return;
+      if (next !== "active" || !phase || phase === "solved" || lastMoveAt === null || offlineRef.current) return;
       if (Date.now() - lastMoveAt >= IDLE_LIMIT_MS) restart(attemptIdRef.current);
     });
     return () => subscription.remove();
@@ -200,8 +259,9 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
   /** Reports a move; a refused one means the attempt expired. Other failures are ignored (the save decides). */
   const reportMove = useCallback(() => {
     lastMoveAtRef.current = Date.now();
+    if (startedAtRef.current !== null) moveOffsetsRef.current.push(Date.now() - startedAtRef.current);
     setRestarted(false);
-    if (!assignment) return;
+    if (!assignment || offlineRef.current) return;
     const attemptId = assignment.attempt_id;
     recordPuzzleMove(attemptId).catch((error: unknown) => {
       if (isExpired(error)) restart(attemptId);
@@ -234,6 +294,42 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
         return;
       }
       const counters = attemptCounters(state);
+      const startedAt = startedAtRef.current;
+
+      /** To the offline queue; a solve shows what is known until the sync. */
+      const queue = (play: OfflinePlay, clientAttemptId: string) => {
+        const now = Date.now();
+        const attempt = queuedAttempt(play.pack, play.step, {
+          clientAttemptId,
+          status,
+          durationMs: now - startedAt,
+          finishedAt: new Date(now),
+          moveOffsetsMs: moveOffsetsRef.current,
+          ...counters,
+        });
+        // The map before this one, for the tiles it opens.
+        const before = journeyRef.current;
+        offlineStore().enqueue(attempt);
+        track("puzzle_finished", {
+          result: status === "completed" ? "solved" : "abandoned",
+          clean: counters.wrongMoveCount === 0 && counters.hintCount === 0,
+          duration_ms: attempt.durationMs,
+          hint_count: counters.hintCount,
+          wrong_move_count: counters.wrongMoveCount,
+          coins: 0,
+          first_solve: status === "completed",
+          offline: true,
+        });
+        const solved = status === "completed" ? offlineResult(before, play.pack, attempt) : null;
+        if (solved) setResult(solved);
+        onDone?.(solved);
+      };
+
+      if (offlineRef.current) {
+        queue(offlineRef.current, assignment.attempt_id);
+        return;
+      }
+
       save.mutate(
         {
           attemptId: assignment.attempt_id,
@@ -251,18 +347,31 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
               wrong_move_count: counters.wrongMoveCount,
               coins: saved.coins?.total ?? 0,
               first_solve: saved.chapter_completed ?? false,
+              offline: false,
             });
             if (status === "completed") setResult(saved);
             onDone?.(saved);
           },
           onError: (error) => {
-            if (isExpired(error) && status === "completed") restart(assignment.attempt_id);
+            if (isExpired(error) && status === "completed") {
+              restart(assignment.attempt_id);
+              onDone?.(null);
+              return;
+            }
+            // The connection went mid-puzzle: the solve waits in the queue, if the pack holds the step.
+            const { pack } = offlineStore().get();
+            const step = chapterId ? packStep(pack, chapterId) : null;
+            if (status === "completed" && !isOnline() && pack && step && step.puzzle.puzzle_id === assignment.puzzle_id) {
+              save.reset();
+              queue({ pack, step }, Crypto.randomUUID());
+              return;
+            }
             onDone?.(null);
           },
         },
       );
     },
-    [assignment, restart, save],
+    [assignment, chapterId, restart, save],
   );
 
   const onMove = useCallback(
@@ -373,13 +482,15 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
       ? "result"
       : save.isPending
         ? "saving"
-        : start.isError || setupError
-          ? "error"
-          : !engine
-            ? "loading"
-            : engine.phase === "setup"
-              ? "intro"
-              : "playing";
+        : unavailable
+          ? "unavailable"
+          : start.isError || setupError
+            ? "error"
+            : !engine
+              ? "loading"
+              : engine.phase === "setup"
+                ? "intro"
+                : "playing";
 
   return {
     status,
@@ -387,6 +498,8 @@ export function usePuzzlePlayer(chapterId: string | undefined, { effects = false
     events,
     error: start.error ?? setupError ?? save.error,
     assignment,
+    /** This visit plays from the offline pack. */
+    offline: offlineRef.current !== null,
     engine,
     boardRef,
     marks,

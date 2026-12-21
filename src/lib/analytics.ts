@@ -6,12 +6,14 @@ import { env } from "@/lib/env";
 // `identifyUser` from here, never PostHog itself. Nothing is sent without a key, from a dev build, or
 // while the player has "Share usage analytics" off (Profile → Privacy). The person is the Supabase user id:
 // a guest who links Apple/Google keeps it, so they stay one person. No email, name or username is sent.
+// Offline, PostHog keeps the events in its own stored queue (stamped when they happen) and sends them
+// when the connection is back (specs/030-offline-play).
 
 /** Every event and its properties. */
 export type AnalyticsEvents = {
   onboarding_completed: { level: StartLevel };
-  /** restart: the idle attempt expired and the same puzzle started over on a new one. */
-  puzzle_started: { puzzle_rating: number; theme: string | null; restart: boolean };
+  /** restart: the idle attempt expired and the same puzzle started over on a new one. offline: from the pack (specs/030). */
+  puzzle_started: { puzzle_rating: number; theme: string | null; restart: boolean; offline: boolean };
   /** first_solve: this solve completed the step (a replay does not). coins: every coin the save paid. */
   puzzle_finished: {
     result: "solved" | "abandoned";
@@ -21,6 +23,8 @@ export type AnalyticsEvents = {
     wrong_move_count: number;
     coins: number;
     first_solve: boolean;
+    /** Played from the offline pack: coins are not known until the sync (0 here). */
+    offline: boolean;
   };
   /** section_number: the section's place on the map, from 1. tiles_open: with this one. */
   tile_revealed: { section_number: number; tile_index: number; tiles_open: number; total_tiles: number };
