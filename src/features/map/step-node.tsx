@@ -1,6 +1,5 @@
 import Check from "lucide-react-native/icons/check";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
 
 import type { PuzzleType } from "@/api/types";
 import { STEP_SIZE, type StepState } from "@/features/map/map-rows";
@@ -29,22 +28,15 @@ export function StepNode({ number, type, state, theme, onPress, label }: StepNod
   const current = state === "current";
   const colors = stepTone(current ? "open" : state, theme);
 
-  const button = (
+  return (
     <PathButton
       icon={state === "completed" ? Check : stepIcon(type)}
       colors={colors}
       size={STEP_SIZE}
+      under={current ? <StepPulse size={STEP_SIZE} color={colors.top} /> : null}
       onPress={onPress}
       accessibilityLabel={label ?? t("section.step", { n: number, type: t(`section.stepTypes.${type}`) })}
       accessibilityState={current ? { selected: true } : { disabled: state === "locked" }}
     />
-  );
-  if (!current) return button;
-
-  return (
-    <View>
-      <StepPulse size={STEP_SIZE} color={colors.top} />
-      {button}
-    </View>
   );
 }

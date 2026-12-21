@@ -25,7 +25,7 @@ Ana harita yeni bir görünüme geçiyor: koyu lacivert, kesintisiz bir arka pla
   - Çözülen adım: sarı yüz, turuncu tik.
   - Oynanabilir adım: section'ın rengi, adım tipinin ikonu (010).
   - Kilitli adım: arka plana yakın, soluk bir renk ve ikon.
-- FR-007 Oyuncunun kaldığı adım, section renginde normal bir buton; etrafındaki halka Duolingo'daki gibi büyüyüp küçülür (2 sn, scale 0,84→1, opaklık 0,45–1, `src/features/map/step-pulse.tsx`). "Hareketi azalt" açıksa halka durur. (Önceki at ve pedestal görseli, `assets/map/active-step.png`, kaldırıldı.)
+- FR-007 Oyuncunun kaldığı adım, section renginde normal bir buton; etrafındaki halka Duolingo'daki gibi büyüyüp küçülür (2 sn, scale 0,875→1, opaklık 0,45–1, butonun dış hattı biçiminde, en küçükken de tamamı görünür, `src/features/map/step-pulse.tsx`). "Hareketi azalt" açıksa halka durur. (Önceki at ve pedestal görseli, `assets/map/active-step.png`, kaldırıldı.)
 - FR-008 Path butonlarının rengi section'a göre değişir. Renkler haritadaki sıraya göre `sectionPalettes`'ten gelir ve koyu arka plana göre yeniden seçilir.
 
 ### Final tablo

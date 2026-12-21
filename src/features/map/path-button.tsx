@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react-native";
+import type { ReactNode } from "react";
 import { Pressable, type PressableProps, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Circle, Ellipse, Rect } from "react-native-svg";
@@ -25,10 +26,12 @@ type PathButtonProps = Omit<PressableProps, "children" | "style"> & {
   icon: LucideIcon;
   colors: PathButtonColors;
   size: number;
+  /** Drawn over the shadow and under the coin, in the button's box: the ring round the step to play. */
+  under?: ReactNode;
 };
 
 /** A round coin of a button whose face sinks when pressed. */
-export function PathButton({ icon: Icon, colors, size, onPress, ...props }: PathButtonProps) {
+export function PathButton({ icon: Icon, colors, size, under, onPress, ...props }: PathButtonProps) {
   const pressed = useSharedValue(0);
   const { depth, sink, shadowX, shadowY } = measure(size);
   const r = size / 2;
@@ -50,6 +53,7 @@ export function PathButton({ icon: Icon, colors, size, onPress, ...props }: Path
           <Ellipse cx={r} cy={r + depth} rx={r} ry={r} fill={darkMapColors.shadow} fillOpacity={0.55} />
         </Svg>
       </View>
+      {under}
       <Svg width={size} height={height} style={styles.layer}>
         <Rect x={0} y={r} width={size} height={depth} fill={colors.base} />
         <Circle cx={r} cy={r + depth} r={r} fill={colors.base} />
