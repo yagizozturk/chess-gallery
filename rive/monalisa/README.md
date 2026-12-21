@@ -6,7 +6,8 @@ Mona Lisa leans out of her frame and plays the knight one square to the left. Th
 - Source: `scene.rml` in this folder (a Rive CLI project).
 - Output: `assets/rive/monalisa.riv`. Artboard `MonaLisa`, 1200x1299, transparent background.
 - State machine: `Main`, driven by the view model `MonaLisa`.
-- In the app: not used yet, and not published yet.
+- In the app: the welcome screen, `src/features/onboarding/welcome-lisa.tsx`. `play` fires once, 3 s after
+  the file is on screen.
 
 ![The move](preview/move.png)
 
@@ -67,6 +68,9 @@ rive/monalisa/preview/record.sh      # rewrites preview/move.mp4 and preview/mov
 
 The CLI window takes view model values only at the start (`--data`). Headless,
 `rive rive/monalisa --commands` takes `data play=1` between `advance` and `screenshot` lines.
+
+The free plan's file plays Rive's own splash screen for about 2.3 s when it loads in the app; a paid plan
+publishes without it. The welcome screen's 3 s wait before `play` is there for that splash.
 
 ## Change and publish
 

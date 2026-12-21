@@ -12,14 +12,15 @@ import { AccountSheet } from "@/features/auth/account-sheet";
 import { StillBackdrop } from "@/features/map/map-backdrop";
 import { PlayButton } from "@/features/onboarding/ui/play-button";
 import { PlayText } from "@/features/onboarding/ui/play-text";
+import { WelcomeLisa } from "@/features/onboarding/welcome-lisa";
 import { withButtonSound } from "@/features/sound/button-sound";
 import { playColors, playFonts } from "@/theme";
 
 const LOGO = require("../../assets/splash/logo.png");
-const LISA = require("../../assets/splash/lisa.png");
 
 /**
- * The first screen: the logo, Lisa playing a knight out of her frame, one line, Start. Nothing scrolls.
+ * The first screen: the logo, Lisa playing a knight out of her frame (she moves it, WelcomeLisa), one line,
+ * Start. Nothing scrolls.
  * Under Start, "I already have an account" brings back a saved player (specs/027).
  */
 export default function WelcomeScreen() {
@@ -48,7 +49,7 @@ export default function WelcomeScreen() {
           accessibilityRole="header"
           accessibilityLabel={t("onboarding.welcome.title")}
         />
-        <Image source={LISA} style={styles.lisa} contentFit="contain" accessible={false} />
+        <WelcomeLisa style={styles.lisa} />
         <PlayText style={styles.tagline}>{t("onboarding.welcome.tagline")}</PlayText>
       </View>
       <View style={styles.footer}>
