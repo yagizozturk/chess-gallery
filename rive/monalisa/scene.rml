@@ -1291,7 +1291,7 @@
 
         <!-- Grab, 0.4 s: the fingers tighten on the knight's head, she leans in, the accent strokes pull back.
              On the last frame the knight starts to copy the hand. -->
-        <LinearAnimation duration="24" name="Grab" id="0:203">
+        <LinearAnimation speed="1.3" duration="24" name="Grab" id="0:203">
             <KeyedObject objectId="0:21">
                 <KeyedProperty property="rotation">
                     <KeyFrameDouble value="0" frame="0" interpolationType="cubic">
@@ -1355,7 +1355,7 @@
         <!-- Carry, 1.5 s: the arm turns up from the shoulder (the lift), then reaches out to the left and comes down one
              square over. The turn and the reach peak at different frames, so the hand never stops in the air. The knight
              copies the hand and lags a little behind it, so its own x can jump to the new square here without showing. -->
-        <LinearAnimation duration="90" name="Carry" id="0:204">
+        <LinearAnimation speed="1.3" duration="90" name="Carry" id="0:204">
             <KeyedObject objectId="0:31">
                 <KeyedProperty property="strength">
                     <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
@@ -1453,7 +1453,7 @@
 
         <!-- Release, 0.9 s: the knight stops copying the hand and stays. The accent strokes pop out beside it, the
              fingers open, the hand lifts off and waits over the piece, she blinks and straightens a little. -->
-        <LinearAnimation duration="54" name="Release" id="0:205">
+        <LinearAnimation speed="1.3" duration="54" name="Release" id="0:205">
             <KeyedObject objectId="0:31">
                 <KeyedProperty property="strength">
                     <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
@@ -1540,7 +1540,7 @@
 
         <!-- Return, 0.57 s: before a second move the knight, its shadow and the strokes fade out on the new square,
              the arm goes back, and they fade in on the first square under her hand. -->
-        <LinearAnimation duration="34" name="Return" id="0:206">
+        <LinearAnimation speed="1.3" duration="34" name="Return" id="0:206">
             <KeyedObject objectId="0:30">
                 <KeyedProperty property="opacity">
                     <KeyFrameDouble value="1" frame="0" interpolationType="cubic">

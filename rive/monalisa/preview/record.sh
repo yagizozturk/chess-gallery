@@ -31,7 +31,7 @@ ffmpeg -y -loglevel error -framerate 60 -i "$out/%04d.png" \
 # idle, grab, lift, top of the lift, carry / coming down, landed, blink, hand off, back to the first square
 rm -rf preview/build/sheet && mkdir -p preview/build/sheet
 n=0
-for f in 20 50 74 94 116 134 150 168 210 280; do
+for f in 20 45 64 79 96 110 122 136 210 280; do
     cp "$out/$(printf %04d "$f").png" "preview/build/sheet/$(printf %02d "$n").png"
     n=$((n + 1))
 done

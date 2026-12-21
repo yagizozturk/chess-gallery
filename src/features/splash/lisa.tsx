@@ -20,8 +20,11 @@ const LISA_STILL = require("../../../assets/splash/lisa.png");
  */
 export const PLAY_AFTER_MS = 1000;
 
-/** Her move, from `play` to the knight on its new square: Grab 24 + Carry 90 + Release 54 frames at 60 fps. */
-export const MOVE_MS = 2800;
+/**
+ * Her move, from `play` to her hand off the knight on its new square: Grab 24 + Carry 90 + Release 54
+ * frames at 60 fps, played at the file's 1.3x speed.
+ */
+export const MOVE_MS = 2150;
 
 type LisaProps = {
   /** The box she is drawn in; she keeps her own ratio inside it. */

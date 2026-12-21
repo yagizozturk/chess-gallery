@@ -8,7 +8,7 @@ Mona Lisa leans out of her frame and plays the knight one square to the left. Th
 - State machine: `Main`, driven by the view model `MonaLisa`.
 - In the app: the splash after a cold start and the welcome screen, `src/features/splash/lisa.tsx`. On the
   splash `play` fires once, 1 s after the file is on screen, and the splash stays until the move is over
-  (2.8 s: `MOVE_MS` there must follow the scene lengths below).
+  (2.15 s: `MOVE_MS` there must follow the scene lengths below).
 
 ![The move](preview/move.png)
 
@@ -38,11 +38,14 @@ A `play` fired while she is moving is ignored and not queued.
 | Scene | What happens | Length |
 | --- | --- | --- |
 | Idle | Her hand rests on the knight, as drawn. Waits for `play`. | holds |
-| Grab | The fingers tighten, she leans in, the accent strokes pull back. The knight starts to copy the hand. | 0.4 s |
-| Carry | The arm lifts the knight about 95 px, reaches out to the left and sets it down 153 px over. | 1.5 s |
-| Release | The knight stays. The strokes pop out beside it, the fingers open, the hand lifts off, she blinks. | 0.9 s |
+| Grab | The fingers tighten, she leans in, the accent strokes pull back. The knight starts to copy the hand. | 0.31 s |
+| Carry | The arm lifts the knight about 95 px, reaches out to the left and sets it down 153 px over. | 1.15 s |
+| Release | The knight stays. The strokes pop out beside it, the fingers open, the hand lifts off, she blinks. | 0.69 s |
 | Idle Moved | The knight on its new square, her open hand over it. Waits for `play`. | holds |
-| Return | Knight, shadow and strokes fade out, the arm goes back, they fade in on the first square. Then Grab. | 0.57 s |
+| Return | Knight, shadow and strokes fade out, the arm goes back, they fade in on the first square. Then Grab. | 0.44 s |
+
+The four scenes of the move are keyed at 24, 90, 54 and 34 frames (60 fps) and play at `speed="1.3"`: to
+make the move faster or slower change that one number on each of them (and `MOVE_MS` in the app).
 
 Two more layers run all the time: `Breath` (the body swells 0.8 % from the bottom of the picture, 3.7 s there
 and back) and `Blink` (closed eyes for 100 ms every 4.2 s).
