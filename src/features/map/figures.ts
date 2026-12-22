@@ -19,6 +19,7 @@ export function figureDecorations(figures: readonly MapFigure[] | undefined, pub
     figure: true,
     side: figure.side ?? "any",
     aspect: Number(figure.aspect) > 0 ? Number(figure.aspect) : 1,
+    notIn: figure.not_in_sections ?? [],
   }));
 }
 
@@ -61,7 +62,7 @@ export function wallAroundFigure(box: FigureBox, rowOffset: number, width: numbe
   return wallPiecesIn(width, around).map((piece) => ({ left: piece.left, top: piece.top - rowOffset, width: piece.width, height: piece.height }));
 }
 
-/** A section's figures by bend, in the hollows `decorations` leaves empty, each on its own side. */
+/** A section's figures by bend, in the hollows `decorations` leaves empty, each on its own side, none that looks like its painting. */
 export function figuresByBend(
   sectionId: string,
   steps: number,
@@ -69,15 +70,16 @@ export function figuresByBend(
   decorations: readonly (MapDecoration | null)[],
   figures: readonly MapDecoration[],
 ): (MapDecoration | null)[] {
+  const pool = figures.filter((figure) => !figure.notIn?.includes(sectionId));
   const free = places.map((place, bend) => (!decorations[bend] && place.size >= MIN_FIGURE_SIZE ? place.side : null));
   const placed = placeFigures(
     steps,
     free,
-    figures.map((figure) => figure.side),
+    pool.map((figure) => figure.side),
     seededRandom(`${sectionId}:${LAUNCH}`),
   );
   return places.map((_, bend) => {
     const figure = placed.get(bend);
-    return figure === undefined ? null : figures[figure]!;
+    return figure === undefined ? null : pool[figure]!;
   });
 }

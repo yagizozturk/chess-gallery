@@ -8,10 +8,11 @@ export const DECORATIONS_BUCKET = "decorations";
  *   lottie  a Lottie JSON file from its public URL. Loops while the map is open.
  *   image   a still PNG, or an animated GIF or WebP, from its public URL.
  * figure: one of the figures put at random (map_figures): in a box of its own shape (aspect, height /
- * width) near the screen's edge, only in a hollow on its side, and no bricks of the wall around it (figures.ts).
+ * width) near the screen's edge, only in a hollow on its side, never in the sections of `notIn` (it looks
+ * like their painting), and no bricks of the wall around it (figures.ts).
  * SVG files are not offered: the CSS and SMIL animations inside them do not play in React Native.
  */
-export type MapDecoration = { type: "lottie" | "image"; uri: string; figure?: boolean; side?: FigureSide; aspect?: number };
+export type MapDecoration = { type: "lottie" | "image"; uri: string; figure?: boolean; side?: FigureSide; aspect?: number; notIn?: readonly string[] };
 
 /**
  * A section's decorations by bend, from the top down (the first on the right, the next on the left…),

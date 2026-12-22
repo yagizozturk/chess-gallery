@@ -11,7 +11,13 @@
  *   …_left   only on the left
  *   …_mix    on either side
  * The map puts them at random in the hollows that have no decoration of their own (decorations.json):
- * one per section, two from 15 steps. Nothing on a figure may give a painting away.
+ * one per section, two from 15 steps. Nothing on a figure may give a painting away: a figure that looks
+ * like a painting is kept out of its sections with assets/map/figure-exclusions.json, edited by hand
+ * (file name → painting titles, case ignored):
+ *
+ *   { "Van-Gogh-ve-At_left.png": ["The Starry Night"] }
+ *
+ * A title on no painting of this database (local has fewer) is skipped.
  *
  * The files go to the public decorations bucket at figures/{name}-{hash}.{ext}: a changed file gets a
  * new path, so devices never show a cached old one. A file already uploaded is not uploaded again, so
@@ -27,6 +33,8 @@ import sharp from "sharp";
 import { connect, parseTarget } from "./lib/supabase-target.ts";
 
 const DIR = "assets/map/right-left";
+const EXCLUSIONS = "assets/map/figure-exclusions.json";
+const CATALOG = "assets/map/paintings.json";
 const BUCKET = "decorations";
 const MAX_BYTES = 2 * 1024 * 1024;
 const TYPES: Record<string, { kind: "lottie" | "image"; mime: string }> = {
@@ -76,9 +84,43 @@ async function readFigures(): Promise<Figure[]> {
   return figures;
 }
 
+/** figure-exclusions.json: file name → painting titles, checked against the folder. */
+function readExclusions(figures: Figure[]): Map<string, string[]> {
+  const config = JSON.parse(readFileSync(EXCLUSIONS, "utf8")) as unknown;
+  if (!config || typeof config !== "object" || Array.isArray(config)) throw new Error(`${EXCLUSIONS} must be an object: { "file.png": ["painting title"] }`);
+  const files = new Set(figures.map((figure) => figure.file));
+  const out = new Map<string, string[]>();
+  for (const [file, titles] of Object.entries(config)) {
+    if (!files.has(file)) throw new Error(`${EXCLUSIONS}: there is no ${DIR}/${file}`);
+    if (!Array.isArray(titles) || !titles.every((title) => typeof title === "string")) throw new Error(`${EXCLUSIONS}: "${file}" must list painting titles`);
+    out.set(file, titles);
+  }
+  return out;
+}
+
+const key = (title: string) => title.trim().toLowerCase();
+
 async function main(): Promise<void> {
   const figures = await readFigures();
+  const exclusions = readExclusions(figures);
   const { client } = connect(parseTarget(args.target));
+
+  // The paintings each figure keeps away from, by id. A title must be a painting of this database or of the catalog.
+  const { data: paintings, error: paintingsError } = await client.from("paintings").select("id, title").returns<{ id: string; title: string }[]>();
+  if (paintingsError) throw paintingsError;
+  const paintingIds = new Map((paintings ?? []).map((p) => [key(p.title), p.id]));
+  const catalog = new Set((JSON.parse(readFileSync(CATALOG, "utf8")) as { title: string }[]).map((p) => key(p.title)));
+  const notWith = new Map<string, string[]>();
+  for (const [file, titles] of exclusions) {
+    const ids: string[] = [];
+    for (const title of titles) {
+      const id = paintingIds.get(key(title));
+      if (id) ids.push(id);
+      else if (catalog.has(key(title))) console.error(`${file}: "${title}" is not in this database, skipped`);
+      else throw new Error(`${EXCLUSIONS}: there is no painting "${title}" (for ${file})`);
+    }
+    notWith.set(file, ids.sort());
+  }
 
   const { data, error } = await client.from("map_figures").select("storage_path");
   if (error) throw error;
@@ -86,17 +128,20 @@ async function main(): Promise<void> {
   const wanted = new Set(figures.map((figure) => figure.path));
 
   for (const figure of figures) {
+    const keepAway = notWith.get(figure.file) ?? [];
     if (existing.has(figure.path)) {
-      console.error(`${figure.file}: already there`);
+      const { error: updateError } = await client.from("map_figures").update({ not_with_paintings: keepAway }).eq("storage_path", figure.path);
+      if (updateError) throw updateError;
+      console.error(`${figure.file}: already there${keepAway.length > 0 ? `, kept out of ${keepAway.length} painting(s)` : ""}`);
       continue;
     }
     const { error: uploadError } = await client.storage
       .from(BUCKET)
       .upload(figure.path, figure.bytes, { contentType: figure.mime, cacheControl: "31536000", upsert: true });
     if (uploadError) throw uploadError;
-    const { error: insertError } = await client.from("map_figures").insert({ storage_path: figure.path, kind: figure.kind, side: figure.side, aspect: figure.aspect });
+    const { error: insertError } = await client.from("map_figures").insert({ storage_path: figure.path, kind: figure.kind, side: figure.side, aspect: figure.aspect, not_with_paintings: keepAway });
     if (insertError) throw insertError;
-    console.error(`${figure.file}: → ${BUCKET}/${figure.path} (${figure.side}, height/width ${figure.aspect})`);
+    console.error(`${figure.file}: → ${BUCKET}/${figure.path} (${figure.side}, height/width ${figure.aspect}${keepAway.length > 0 ? `, kept out of ${keepAway.length} painting(s)` : ""})`);
   }
 
   const gone = [...existing].filter((path) => !wanted.has(path));

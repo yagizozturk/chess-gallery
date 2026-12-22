@@ -125,6 +125,8 @@ export type MapFigure = {
   side?: FigureSide;
   /** Height / width of the picture. Missing before 2026-12-22: 1 (square). */
   aspect?: number;
+  /** Sections it never stands in: it looks like their painting (figure-exclusions.json). */
+  not_in_sections?: string[];
 };
 
 /** Where a figure may stand: in a hollow on the left of the route, on the right, or on either. */

@@ -1,4 +1,4 @@
--- Map figures (20261216140000, sides 20261222140000). Run with: npx supabase test db
+-- Map figures (20261216140000, sides 20261222140000, exclusions 20261222150000). Run with: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
@@ -35,10 +35,21 @@ select public.complete_onboarding('easy');
 
 select is(
   public.get_journey('en') -> 'figures',
-  '[{"kind": "image", "path": "figures/alarm-abcdefabcd.png", "side": "any", "aspect": 1}, {"kind": "image", "path": "figures/walk-0123456789.png", "side": "left", "aspect": 0.5}]'::jsonb,
+  '[{"kind": "image", "path": "figures/alarm-abcdefabcd.png", "side": "any", "aspect": 1, "not_in_sections": []}, {"kind": "image", "path": "figures/walk-0123456789.png", "side": "left", "aspect": 0.5, "not_in_sections": []}]'::jsonb,
   'get_journey lists the figures by path, with side and aspect (any and square when not given)'
 );
 select ok(jsonb_array_length(public.get_journey('en') -> 'sections') > 0, 'the sections are still there');
+
+reset role;
+update public.map_figures
+set not_with_paintings = array[(select painting_id from public.sections order by order_index limit 1)]
+where storage_path = 'figures/walk-0123456789.png';
+set local role authenticated;
+select is(
+  (select f -> 'not_in_sections' from jsonb_array_elements(public.get_journey('en') -> 'figures') f where f ->> 'path' = 'figures/walk-0123456789.png'),
+  jsonb_build_array((public.get_journey('en') -> 'sections' -> 0 ->> 'section_id')),
+  'a figure kept away from a painting names the sections showing it'
+);
 select throws_ok($$ select storage_path from public.map_figures $$, '42501', null, 'the client cannot read the table');
 
 reset role;
