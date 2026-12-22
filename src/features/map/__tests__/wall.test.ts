@@ -1,7 +1,18 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { figureBox, FIGURE_EDGE, FIGURE_SCALE, wallAroundFigure } from "@/features/map/figures";
-import { sidePlaces } from "@/features/map/map-rows";
+import { figureBox, wallAroundFigure } from "@/features/map/figures";
+import {
+  FIGURE_EDGE,
+  FIGURE_GAP,
+  FINAL_HEIGHT,
+  MAX_FIGURE,
+  PATH_DOT,
+  pathDots,
+  sidePlaces,
+  STEP_HEIGHT,
+  STEP_SIZE,
+  stepCenterX,
+} from "@/features/map/map-rows";
 import { WALL_TILE, wallPieces, wallPiecesIn } from "@/features/map/wall";
 
 describe("wallPiecesIn", () => {
@@ -21,28 +32,59 @@ describe("wallPiecesIn", () => {
 });
 
 describe("figureBox", () => {
-  it("is as large as its place for a square figure, near the screen's edge, level with the place's middle", () => {
-    for (const place of sidePlaces(9, 390)) {
-      const box = figureBox(place, 390);
-      expect(box.width).toBe(Math.round(place.size * FIGURE_SCALE));
-      expect(box.height).toBe(box.width);
-      expect(place.side === "left" ? box.left : 390 - box.left - box.width).toBe(FIGURE_EDGE);
-      expect(box.top + box.height / 2).toBeCloseTo(place.top + place.size / 2);
+  const slotTop = (slot: number) => (slot === 0 ? 0 : FINAL_HEIGHT + (slot - 1) * STEP_HEIGHT);
+  const rowHeight = (slot: number) => (slot === 0 ? FINAL_HEIGHT : STEP_HEIGHT);
+
+  it("keeps clear of the screen's edges, the steps and the dots, in the figure's own shape", () => {
+    for (const width of [375, 390, 430]) {
+      for (const steps of [9, 12, 16]) {
+        for (const aspect of [0.5, 1, 1.3, 2]) {
+          for (let bend = 0; bend < sidePlaces(steps, width).length; bend++) {
+            const box = figureBox(steps, width, bend, aspect)!;
+            expect(box).not.toBeNull();
+            expect(Math.max(box.width, box.height)).toBeLessThanOrEqual(MAX_FIGURE);
+            expect(box.height / box.width).toBeCloseTo(aspect, 1);
+            expect(box.left).toBeGreaterThanOrEqual(FIGURE_EDGE);
+            expect(box.left + box.width).toBeLessThanOrEqual(width - FIGURE_EDGE);
+            // Drawn by the lowest row it reaches.
+            expect(box.top + box.height).toBeGreaterThan(0);
+            expect(box.top + box.height).toBeLessThanOrEqual(rowHeight(box.slot));
+            const top = slotTop(box.slot) + box.top;
+            for (let slot = 1; slot < steps; slot++) {
+              const x = stepCenterX(slot, steps, width);
+              const y = slotTop(slot) + STEP_HEIGHT / 2;
+              const apart =
+                box.left + box.width + FIGURE_GAP <= x - STEP_SIZE / 2 ||
+                box.left >= x + STEP_SIZE / 2 + FIGURE_GAP ||
+                top + box.height + FIGURE_GAP <= y - STEP_SIZE / 2 ||
+                top >= y + STEP_SIZE / 2 + FIGURE_GAP;
+              expect(apart).toBe(true);
+            }
+            for (let slot = 0; slot < steps; slot++) {
+              for (const dot of pathDots(slot, steps, width)) {
+                const y = slotTop(slot) + dot.y;
+                const apart =
+                  box.left + box.width + FIGURE_GAP <= dot.x - PATH_DOT / 2 ||
+                  box.left >= dot.x + PATH_DOT / 2 + FIGURE_GAP ||
+                  top + box.height + FIGURE_GAP <= y - PATH_DOT / 2 ||
+                  top >= y + PATH_DOT / 2 + FIGURE_GAP;
+                expect(apart).toBe(true);
+              }
+            }
+          }
+        }
+      }
     }
   });
 
-  it("takes the figure's shape: its longer side as long as the place, still at the screen's edge", () => {
-    for (const place of sidePlaces(12, 390)) {
-      const size = Math.round(place.size * FIGURE_SCALE);
-      const wide = figureBox(place, 390, 0.5);
-      expect([wide.width, wide.height]).toEqual([size, Math.round(size * 0.5)]);
-      const tall = figureBox(place, 390, 2);
-      expect([tall.width, tall.height]).toEqual([Math.round(size / 2), size]);
-      for (const box of [wide, tall]) {
-        expect(place.side === "left" ? box.left : 390 - box.left - box.width).toBe(FIGURE_EDGE);
-        expect(box.top + box.height / 2).toBeCloseTo(place.top + place.size / 2);
-      }
-    }
+  it("stands on the bend's own side, a wide figure at full size", () => {
+    sidePlaces(12, 390).forEach((place, bend) => {
+      const box = figureBox(12, 390, bend, 0.5)!;
+      expect(box.side).toBe(place.side);
+      expect(box.width).toBe(MAX_FIGURE);
+      const middle = box.left + box.width / 2;
+      expect(place.side === "left" ? middle < 195 : middle > 195).toBe(true);
+    });
   });
 });
 

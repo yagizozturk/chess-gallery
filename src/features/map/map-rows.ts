@@ -272,3 +272,60 @@ export function sidePlaces(steps: number, width: number): SidePlace[] {
     };
   });
 }
+
+// A figure beside the route (figures.ts) takes its own shape, not a square place: in the hollow of its
+// bend, as large as it fits between the screen's edges and the route (its steps and dots), up to
+// MAX_FIGURE, in the middle of the free room and halfway down the bend.
+
+/** A figure's longer side at the most. */
+export const MAX_FIGURE = 176;
+/** Room a figure keeps from the screen's edge… */
+export const FIGURE_EDGE = 20;
+/** …and from the route. */
+export const FIGURE_GAP = 12;
+
+/** A figure's box; slot and top as in SidePlace. */
+export type FigureSpot = { side: "left" | "right"; width: number; height: number; left: number; slot: number; top: number };
+
+/** A step's box for a figure to keep clear of: a button's face sits higher, its side shows under it. */
+function figureStepBox(slot: number, steps: number, width: number) {
+  const box = stepBox(slot, steps, width);
+  return slot === 0 ? box : { ...box, top: slotCenterY(slot) - STEP_SIZE / 2 - FACE_RISE };
+}
+
+/** Every step and dot of a section, from the top of the section. */
+function routeBoxes(steps: number, width: number) {
+  const boxes = Array.from({ length: steps }, (_, slot) => figureStepBox(slot, steps, width));
+  for (let slot = 0; slot < steps; slot++) {
+    for (const dot of pathDots(slot, steps, width)) {
+      const y = slotTop(slot) + dot.y;
+      boxes.push({ left: dot.x - PATH_DOT / 2, right: dot.x + PATH_DOT / 2, top: y - PATH_DOT / 2, bottom: y + PATH_DOT / 2 });
+    }
+  }
+  return boxes;
+}
+
+/** Where the figure of this bend stands (aspect: its height / width); null if it does not fit at all. */
+export function figureSpot(steps: number, width: number, bend: number, aspect = 1): FigureSpot | null {
+  const lengths = bendLengths(steps);
+  if (bend >= lengths.length) return null;
+  const side = bend % 2 === 0 ? "right" : "left";
+  const start = lengths.slice(0, bend).reduce((sum, length) => sum + length, 0);
+  // Halfway between the steps that end the bend.
+  const centerY = (figureStepBox(start, steps, width).bottom + figureStepBox(start + lengths[bend]!, steps, width).top) / 2;
+  const boxes = routeBoxes(steps, width);
+  for (let size = MAX_FIGURE; size > 0; size--) {
+    const boxWidth = Math.round(aspect > 1 ? size / aspect : size);
+    const boxHeight = Math.round(aspect > 1 ? size : size * aspect);
+    const top = centerY - boxHeight / 2;
+    const bottom = centerY + boxHeight / 2;
+    const beside = boxes.filter((box) => box.top < bottom + FIGURE_GAP && box.bottom > top - FIGURE_GAP);
+    const from = side === "right" ? Math.max(0, ...beside.map((box) => box.right)) + FIGURE_GAP : FIGURE_EDGE;
+    const to = side === "right" ? width - FIGURE_EDGE : Math.min(width, ...beside.map((box) => box.left)) - FIGURE_GAP;
+    if (to - from < boxWidth) continue;
+    let slot = steps - 1;
+    while (slot > 0 && slotTop(slot) >= bottom) slot--;
+    return { side, width: boxWidth, height: boxHeight, left: Math.round((from + to - boxWidth) / 2), slot, top: top - slotTop(slot) };
+  }
+  return null;
+}

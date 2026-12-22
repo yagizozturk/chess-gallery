@@ -383,10 +383,11 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
       <View style={{ height: row.height }}>
         {/* Under the path: the wall wiped around a figure must not hide a dot. */}
         {places.map((place, bend) => {
-          const decoration = place.slot === row.slot ? (decorations[bend] ?? figures[bend]) : null;
+          const decoration = decorations[bend] ?? figures[bend];
           if (!decoration) return null;
-          if (!decoration.figure) return <SideDecoration key={bend} decoration={decoration} place={place} />;
-          const box = figureBox(place, width, decoration.aspect);
+          if (!decoration.figure) return place.slot === row.slot ? <SideDecoration key={bend} decoration={decoration} place={place} /> : null;
+          const box = figureBox(steps, width, bend, decoration.aspect);
+          if (box?.slot !== row.slot) return null;
           return (
             <Fragment key={bend}>
               {wallAroundFigure(box, row.offset, width).map((piece, i) => (
