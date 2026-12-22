@@ -112,13 +112,13 @@ export type VoiceRules = {
 
 export const VOICE_RULES: VoiceRules = {
   chance: {
-    turn: 0.3,
+    turn: 0.75,
     firstTurn: 1,
-    correct: 0.2,
+    correct: 0.75,
     firstWrong: 1,
-    hint: 0.5,
+    hint: 0.75,
     idle: 1,
-    solved: 0.5,
+    solved: 0.75,
     mate: 1,
     streak: 1,
   },

@@ -56,8 +56,8 @@ src/i18n/en.ts, tr.ts                     voice.lines.*, settings.voiceLabel/Hin
 
 ### voiceConfig.ts
 `VOICE_GROUPS: Record<VoiceGroup, VoiceLine[]>`, `VoiceLine = { id, source }`. Balon metni
-`voice.lines.<id>` (i18n). Sayılar tek nesnede: `VOICE_RULES` — ihtimaller (turn 0.3, firstTurn 1,
-correct 0.2, wrong 1 (sadece ilk), hint 0.5, solved 0.5, mate 1, streak 1), `minGapMs` 8000,
+`voice.lines.<id>` (i18n). Sayılar tek nesnede: `VOICE_RULES` — ihtimaller (turn 0.75, firstTurn 1,
+correct 0.75, wrong 1 (sadece ilk), hint 0.75, solved 0.75, mate 1, streak 1), `minGapMs` 8000,
 `maxLinesPerPuzzle` 3, `reservedForFinish` 1, `idleMs` 30000, `maxIdlePerPuzzle` 1,
 `streakThresholds` [3, 5, 10], `lineFallbackMs` (bitiş olayı gelmezse replik bu kadar sonra bitmiş sayılır),
 `startDelayMs` (anına göre: tahta sesinin üstüne binmesin diye).

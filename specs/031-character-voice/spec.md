@@ -13,6 +13,7 @@ bir açılış sesi çalar (journey_open.wav).
 ## Clarifications
 
 ### Session 2026-12-22
+- Q: (sonradan) Replikler daha sık çıksın mı? → A: Evet: ihtimali %100 olmayan anlar (sıra başı, doğru hamle, ipucu, solved) %75. 8 sn sessizlik ve 3 replik sınırı aynı.
 - Q: journey_open.wav ne zaman çalsın? → A: Sadece uygulama açılışından sonra harita ilk göründüğünde, bir kere. Sekme geçişinde ve puzzle'dan dönüşte çalmaz.
 - Q: "Oyun sesleri" kapalı, "Karakter sesi" açıkken Master konuşsun mu? → A: Hayır. Oyun sesleri ana anahtardır: kapalıysa hiçbir ses yok; Karakter sesi sadece Master'ı ayrıca kapatır.
 
@@ -68,14 +69,14 @@ ya da başka sekmeden gelince çalmaz.
 
 ### Ne zaman konuşur
 - FR-004 white/black: kurulum hamlesinden sonra sıra oyuncuya geçince, oyuncunun rengine göre. İhtimal
-  %30; uygulama açılışından sonraki ilk puzzle'da %100.
-- FR-005 correct: puzzle'ı bitirmeyen doğru hamlede %20.
+  %75; uygulama açılışından sonraki ilk puzzle'da %100.
+- FR-005 correct: puzzle'ı bitirmeyen doğru hamlede %75.
 - FR-006 wrong: puzzle'daki ilk yanlış hamlede %100; sonraki yanlışlarda yok.
-- FR-007 hint: ipucu kullanılınca %50.
+- FR-007 hint: ipucu kullanılınca %75.
 - FR-008 idle: oyuncunun sırasında 30 sn hamle gelmezse; puzzle başına en fazla 1. Sayaç her yeni oyuncu
   sırasında baştan başlar, uygulama arka plandayken durur.
 - FR-009 Bitiş: puzzle çözülünce en fazla bir replik. Öncelik: mate (son pozisyon gerçekten mat, %100) >
-  streak (hatasız seri bu çözümle 3, 5 ya da 10 olduysa, %100) > solved (%50).
+  streak (hatasız seri bu çözümle 3, 5 ya da 10 olduysa, %100) > solved (%75).
 
 ### Sınırlar
 - FR-010 İki replik arasında en az 8 sn sessizlik (birinin bitişinden diğerinin başına). Erken gelen
@@ -104,7 +105,7 @@ ya da başka sekmeden gelince çalmaz.
 - FR-020 Veritabanı değişikliği yok. Metinler tr + en.
 
 ## Başarı ölçütleri
-- SC-001 Ortalama bir puzzle'da (2-3 oyuncu hamlesi, bir yanlış) 1-2 replik duyulur; hiçbir puzzle'da 3'ten fazla duyulmaz.
+- SC-001 Ortalama bir puzzle'da (2-3 oyuncu hamlesi, bir yanlış) 2-3 replik duyulur; hiçbir puzzle'da 3'ten fazla duyulmaz.
 - SC-002 Bitiş dışında iki replik arasında 8 sn'den az sessizlik hiç olmaz; iki replik hiç üst üste binmez.
 - SC-003 Sessiz moddaki iPhone'da hiç ses çıkmaz; arka planda çalan müzik hiç durmaz.
 - SC-004 Ekrandan çıkıştan ya da arka plana geçişten sonra ses en geç yarım saniyede susar.

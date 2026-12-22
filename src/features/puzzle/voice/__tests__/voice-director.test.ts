@@ -23,6 +23,7 @@ function director(random: () => number = () => 0, memory: VoiceMemory = { ...cre
 }
 
 const GAP = VOICE_RULES.minGapMs;
+const CHANCE = VOICE_RULES.chance;
 
 describe("voice director: the moments", () => {
   it("speaks the player's colour when the turn starts", () => {
@@ -30,19 +31,19 @@ describe("voice director: the moments", () => {
     expect(director().turnStarted("b", 0)?.group).toBe("black");
   });
 
-  it("speaks the turn at 30%, but always in the first puzzle since the app opened", () => {
-    expect(director(() => 0.29).turnStarted("w", 0)).not.toBeNull();
-    expect(director(() => 0.3).turnStarted("w", 0)).toBeNull();
+  it("speaks the turn by its chance, but always in the first puzzle since the app opened", () => {
+    expect(director(() => CHANCE.turn - 0.01).turnStarted("w", 0)).not.toBeNull();
+    expect(director(() => CHANCE.turn).turnStarted("w", 0)).toBeNull();
 
     const memory = createVoiceMemory();
     expect(createVoiceDirector({ random: () => 0.99, memory }).turnStarted("w", 0)).not.toBeNull();
-    // The next puzzle is back to 30%.
+    // The next puzzle is back to the turn's chance.
     expect(createVoiceDirector({ random: () => 0.99, memory }).turnStarted("w", 0)).toBeNull();
   });
 
-  it("speaks a right move at 20%", () => {
-    expect(director(() => 0.19).correctMove(0)?.group).toBe("correct");
-    expect(director(() => 0.2).correctMove(0)).toBeNull();
+  it("speaks a right move by its chance", () => {
+    expect(director(() => CHANCE.correct - 0.01).correctMove(0)?.group).toBe("correct");
+    expect(director(() => CHANCE.correct).correctMove(0)).toBeNull();
   });
 
   it("speaks the first wrong move always and never the later ones", () => {
@@ -60,9 +61,9 @@ describe("voice director: the moments", () => {
     expect(voice.wrongMove(1000 + GAP)).toBeNull();
   });
 
-  it("speaks a hint at 50%", () => {
-    expect(director(() => 0.49).hintUsed(0)?.group).toBe("hint");
-    expect(director(() => 0.5).hintUsed(0)).toBeNull();
+  it("speaks a hint by its chance", () => {
+    expect(director(() => CHANCE.hint - 0.01).hintUsed(0)?.group).toBe("hint");
+    expect(director(() => CHANCE.hint).hintUsed(0)).toBeNull();
   });
 
   it("speaks idle once a puzzle", () => {
@@ -91,9 +92,9 @@ describe("voice director: the end", () => {
     for (const streak of [1, 2, 4, 6, 11]) expect(director(() => 0.99).finished({ mate: false, streak }, 0)).toBeNull();
   });
 
-  it("says solved at 50% otherwise", () => {
-    expect(director(() => 0.49).finished({ mate: false, streak: null }, 0)?.group).toBe("solved");
-    expect(director(() => 0.5).finished({ mate: false, streak: null }, 0)).toBeNull();
+  it("says solved by its chance otherwise", () => {
+    expect(director(() => CHANCE.solved - 0.01).finished({ mate: false, streak: null }, 0)?.group).toBe("solved");
+    expect(director(() => CHANCE.solved).finished({ mate: false, streak: null }, 0)).toBeNull();
   });
 
   it("speaks once, cuts a playing line and needs no silence", () => {
