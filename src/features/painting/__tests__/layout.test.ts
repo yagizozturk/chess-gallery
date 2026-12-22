@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { FRAME_INSET, MAX_LONG_SIDE, MIN_LONG_SIDE, paintingBox } from "@/features/painting/layout";
+import { estimateLines, FRAME_INSET, MAX_LONG_SIDE, MIN_LONG_SIDE, paintingBox } from "@/features/painting/layout";
 
 const portrait = { width: 1200, height: 1421 }; // Girl with a Pearl Earring
 const landscape = { width: 1600, height: 1267 }; // The Starry Night
@@ -37,5 +37,17 @@ describe("paintingBox", () => {
   it("stops growing on a tablet", () => {
     const box = paintingBox(landscape, { width: 1000, height: 1000 });
     expect(Math.max(box.width, box.height)).toBeLessThanOrEqual(MAX_LONG_SIDE);
+  });
+});
+
+describe("estimateLines", () => {
+  it("is 0 for no text and 1 for a short one", () => {
+    expect(estimateLines("", 26, 300)).toBe(0);
+    expect(estimateLines("Mona Lisa", 26, 300)).toBe(1);
+  });
+
+  it("wraps a long title, and more so at a larger text size", () => {
+    expect(estimateLines("Dance at Le Moulin de la Galette", 26, 300)).toBe(2);
+    expect(estimateLines("Dance at Le Moulin de la Galette", 26 * 1.4, 300)).toBe(3);
   });
 });

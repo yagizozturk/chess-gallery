@@ -68,7 +68,7 @@ plaket yazısı. Eksik asset yok.
   konfeti bugünkü gibi), plaket, müze, kadife ip; sabit altta "Tabloyu keşfet" + "Devam et".
   Açılmamış tablo (clarify): plakette "Tablo ?" + "k/N kare açık", Keşfet yok, Devam et ana buton.
   Arkaya dokunmak artık kapatmaz (sadece kapat ve Devam et); tabloya dokunmak Keşfet'le aynı.
-- Ekran 3: aynı Modal içinde Ekran 2'nin üstünde bir katman (`PaintingDetail`, "Tablonun hikâyesi",
+- Ekran 3 (revizyonda kalktı, aşağıya bak): aynı Modal içinde Ekran 2'nin üstünde bir katman (`PaintingDetail`, "Tablonun hikâyesi",
   "Tabloya dön"). Ekran 2 altta takılı kaldığı için örtü/konfeti tekrar oynamaz. Android geri tuşu önce
   hikâyeyi kapatır.
 - i18n: `painting.*` (unlocked, explore, continue, storyTitle, backToPainting, circa, facts).
@@ -98,3 +98,20 @@ plaket yazısı. Eksik asset yok.
   İngilizce + en büyük yazı boyutu, Türkçe + varsayılan boyut. Kesilen metin yok, alt buton sabit, içerik kayıyor.
 - Cihazda bakılacaklar: gerçek akışta (doğru tahmin, son kare) örtü + konfeti + ses zamanlaması; Keşfet → hikâye → Tabloya dön;
   Android geri tuşu; Hareketi azalt açıkken yıldızların durması; çok yatay tablo (Son Akşam Yemeği) ve dikey tablo.
+
+## Revizyon 2026-12-22 (cihazda bakıldıktan sonra)
+- Veri: yeni migration `20261222130000_painting_fact_kinds.sql`, sadece ekleme: `painting_facts.kind`
+  (look, story, technique, matters; boş olabilir, eski satırlar için), `private.painting_facts` her maddeye
+  `kind` ekler. Eski istemci tanımadığı alanı görmez.
+- Kurallar: her dilde en az bir `look` ve bir `matters` (sanat tarihindeki yeri). İçerik sırası look,
+  story|technique, matters. Sync `kind` yazar.
+- Kart: `FactCard` her maddeyi bir satır yapar: türün ikonu (lucide Eye, ScrollText, Paintbrush, Award) renkli
+  bir dairede, üstte küçük tür etiketi (`painting.kinds.*`), renkli başlık, metin. Bilinmeyen tür nokta ikonu.
+  Maddesi olmayan tabloda açıklama satır satır madde (`descriptionLines`: baştaki •/-/– atılır).
+- Ekran 2: "Tabloyu keşfet", hikâye katmanı ve "Tabloya dön" kalkar (`painting.explore`, `storyTitle`,
+  `backToPainting` anahtarları silinir). Kart ipin altında, kaydırınca. "SEVİYE N" üst bara yaklaşır.
+  Tablonun boyu sabit pay yerine `restHeight` ile: üst bar, seviye, başlık, ışık, plaket ve müze (yazı boyutuna
+  göre tahminî satır sayısıyla, `estimateLines`), ip, alt buton. İp ilk ekranda tam görünür; tablo boyu örtüler
+  kalkarken değişmesin diye açılmış hâlin metinleriyle hesaplanır. SE'de en az boy (180) yetmezse kayar.
+- Açıklamalar: `painting-descriptions.json` aynı doğrulanmış maddelerden "• Başlık: metin" satırları. Yayındaki
+  eski sürüm "Tablo hakkında"da bunları görür.

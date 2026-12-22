@@ -8,17 +8,29 @@ const t = (_key: "painting.circa", { year }: { year: string }) => `y. ${year}`;
 
 describe("cardContent", () => {
   const facts = [
-    { heading: "Who was she?", body: "A study of a face." },
-    { heading: "A trick of light", body: "Two dabs of white." },
+    { heading: "Who was she?", body: "A study of a face.", kind: "story" as const },
+    { heading: "A trick of light", body: "Two dabs of white.", kind: "look" as const },
   ];
 
   it("shows the facts first", () => {
     expect(cardContent({ facts, description: "Long text." })).toEqual({ kind: "facts", facts });
   });
 
-  it("falls back to the description, then to nothing", () => {
-    expect(cardContent({ facts: null, description: "Long text." })).toEqual({ kind: "description", text: "Long text." });
-    expect(cardContent({ facts: [], description: "  Long text. " })).toEqual({ kind: "description", text: "Long text." });
+  it("keeps a known kind, drops an unknown or missing one (the app in the stores sends none)", () => {
+    const mixed = [{ heading: "A", body: "B.", kind: "trivia" }, { heading: "C", body: "D." }] as never;
+    expect(cardContent({ facts: mixed })).toEqual({
+      kind: "facts",
+      facts: [
+        { heading: "A", body: "B.", kind: null },
+        { heading: "C", body: "D.", kind: null },
+      ],
+    });
+  });
+
+  it("falls back to the description as bullets, then to nothing", () => {
+    expect(cardContent({ facts: null, description: "Long text." })).toEqual({ kind: "description", lines: ["Long text."] });
+    expect(cardContent({ facts: [], description: "  Long text. " })).toEqual({ kind: "description", lines: ["Long text."] });
+    expect(cardContent({ description: "• One.\n• Two.\n\n- Three." })).toEqual({ kind: "description", lines: ["One.", "Two.", "Three."] });
     expect(cardContent({ description: null })).toBeNull();
     expect(cardContent({ facts: [], description: "   " })).toBeNull();
   });
@@ -26,11 +38,11 @@ describe("cardContent", () => {
   it("keeps a malformed reply off the screen", () => {
     const broken = [{ heading: "Only a heading" }, null, { heading: " ", body: " " }, facts[0]] as never;
     expect(cardContent({ facts: broken, description: null })).toEqual({ kind: "facts", facts: [facts[0]] });
-    expect(cardContent({ facts: "nope" as never, description: "Text." })).toEqual({ kind: "description", text: "Text." });
+    expect(cardContent({ facts: "nope" as never, description: "Text." })).toEqual({ kind: "description", lines: ["Text."] });
   });
 
   it("shows at most three facts", () => {
-    const many = Array.from({ length: 5 }, (_, index) => ({ heading: `H${index}`, body: "B." }));
+    const many = Array.from({ length: 5 }, (_, index) => ({ heading: `H${index}`, body: "B.", kind: "look" as const }));
     expect(cardContent({ facts: many })).toMatchObject({ kind: "facts", facts: many.slice(0, 3) });
   });
 });

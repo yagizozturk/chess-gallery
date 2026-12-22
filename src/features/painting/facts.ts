@@ -1,24 +1,41 @@
-import type { PaintingFact, PaintingInfo } from "@/api/types";
+import type { PaintingFact, PaintingFactKind, PaintingInfo } from "@/api/types";
 import { paintingScreenColors } from "@/theme";
 
-/** What the fact card shows (specs/032): the facts, else the old description, else nothing. */
-export type CardContent = { kind: "facts"; facts: PaintingFact[] } | { kind: "description"; text: string } | null;
+/**
+ * What the fact card shows (specs/032): the facts, else the description as bullets (one per line; a
+ * leading "•" or "-" is dropped), else nothing.
+ */
+export type CardContent = { kind: "facts"; facts: PaintingFact[] } | { kind: "description"; lines: string[] } | null;
 
 const MAX_FACTS = 3;
+const KINDS: readonly PaintingFactKind[] = ["look", "story", "technique", "matters"];
+const BULLET = /^\s*(?:[•\-–—*]\s*)?/;
 
 export function cardContent(painting: Pick<PaintingInfo, "facts" | "description">): CardContent {
   // The server checks the facts; this only keeps a malformed reply off the screen.
   const facts = (Array.isArray(painting.facts) ? painting.facts : [])
     .filter((fact): fact is PaintingFact => typeof fact?.heading === "string" && typeof fact.body === "string")
-    .map((fact) => ({ heading: fact.heading.trim(), body: fact.body.trim() }))
+    .map((fact) => ({
+      heading: fact.heading.trim(),
+      body: fact.body.trim(),
+      kind: KINDS.includes(fact.kind as PaintingFactKind) ? (fact.kind as PaintingFactKind) : null,
+    }))
     .filter((fact) => fact.heading !== "" && fact.body !== "")
     .slice(0, MAX_FACTS);
   if (facts.length > 0) return { kind: "facts", facts };
-  const text = painting.description?.trim();
-  return text ? { kind: "description", text } : null;
+  const lines = descriptionLines(painting.description);
+  return lines.length > 0 ? { kind: "description", lines } : null;
 }
 
-/** A fact's heading colour: green, yellow, lilac, in turn. */
+/** The description's bullets: its lines, without their bullet marks; an old paragraph is one bullet. */
+export function descriptionLines(description: string | null | undefined): string[] {
+  return (description ?? "")
+    .split(/\n+/)
+    .map((line) => line.replace(BULLET, "").trim())
+    .filter(Boolean);
+}
+
+/** A fact's colour: green, yellow, lilac, in turn. */
 export function factColor(index: number): string {
   const colors = paintingScreenColors.factHeadings;
   return colors[index % colors.length]!;

@@ -1,12 +1,9 @@
-import ArrowRight from "lucide-react-native/icons/arrow-right";
-import BookOpen from "lucide-react-native/icons/book-open";
 import ShareIcon from "lucide-react-native/icons/share";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Modal, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   FadeIn,
-  FadeOut,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -26,14 +23,12 @@ import type { SectionTheme } from "@/features/map/section-theme";
 import { TileMosaic } from "@/features/map/tile-mosaic";
 import { Laurel, PlaqueFace, Sparkle, Spotlight, SPOTLIGHT_ASPECT, TopGlow, VELVET_ROPE_ASPECT, VelvetRope } from "@/features/painting/art";
 import { artistLine, cardContent } from "@/features/painting/facts";
-import { FRAME_INSET, paintingBox } from "@/features/painting/layout";
-import { PaintingDetail } from "@/features/painting/painting-detail";
-import { CloseButton, GoldFrame, MAX_FONT_SCALE, MuseumLine, TOP_BUTTON } from "@/features/painting/parts";
+import { estimateLines, FRAME_INSET, paintingBox } from "@/features/painting/layout";
+import { CloseButton, FactCard, GoldFrame, MAX_FONT_SCALE, MuseumLine, TOP_BUTTON } from "@/features/painting/parts";
 import { type ShareMoment, useSharePainting } from "@/features/share/use-share-painting";
-import { withButtonSound } from "@/features/sound/button-sound";
 import { colors, darkMapColors, paintingScreenColors, playFonts, spacing } from "@/theme";
 
-const TOP_HEIGHT = TOP_BUTTON + spacing.xl;
+const TOP_HEIGHT = TOP_BUTTON + spacing.md;
 const MAX_CONTENT_WIDTH = 520;
 const LAUREL = 34;
 const SPARKLE = 26;
@@ -41,16 +36,18 @@ const SPARKLE = 26;
 const SPOTLIGHT_MAX = 340;
 const SPOTLIGHT_OVER = 50;
 const ROPE_MAX = 300;
-/**
- * Everything on the screen but the painting, for its size: the top bar, the level and heading, the light
- * over the frame, the plaque, the museum, the rope, the buttons, the gaps. A smaller screen scrolls.
- */
-const RESERVED = { base: 440, heading: 44 };
+const GAP = spacing.md;
+/** The light's part over the frame, at its widest: the room is set before the frame's width is known. */
+const SPOTLIGHT_OVER_MAX = (SPOTLIGHT_OVER / 164) * SPOTLIGHT_MAX * SPOTLIGHT_ASPECT;
+/** The plaque around its text: its margin, padding and the gap between the two lines. */
+const PLAQUE_CHROME = spacing.sm + 2 * spacing.md + 2;
+/** The footer over the safe area: its padding and the button with its edge. */
+const FOOTER = spacing.md + 56 + 6;
 /** The covered painting is seen for a moment before its covers lift. */
 const UNVEIL_DELAY_MS = 600;
 /** The confetti bursts once the viewer has faded in, just before the covers lift. */
 const CONFETTI_DELAY_MS = 250;
-/** What comes after the covers (the name, Explore, Share) fades in this long after the viewer opens. */
+/** What comes after the covers (the name, the facts, Share) fades in this long after the viewer opens. */
 const AFTER_COVERS_MS = 900;
 
 type PaintingViewerProps = {
@@ -72,40 +69,24 @@ type PaintingViewerProps = {
 /**
  * The painting on the map, full screen (specs/032-painting-screens): "LEVEL n" between laurels, at the
  * moment it is won "Painting unlocked!", the painting in gold under a light from above, a cream plaque with
- * its name, the museum and a velvet rope. "Explore the painting" opens "Behind the painting" over it;
- * "Continue" closes. A painting not yet revealed shows as far as it is open, under "Painting ?".
+ * its name, the museum and a velvet rope; its facts below, a scroll away. "Continue" closes. A painting not
+ * yet revealed shows as far as it is open, under "Painting ?".
  */
-export function PaintingViewer({ section, visible, onClose, ...props }: PaintingViewerProps) {
-  const [story, setStory] = useState(false);
-  // Every opening starts on the painting.
-  useEffect(() => {
-    if (!visible) setStory(false);
-  }, [visible]);
+export function PaintingViewer({ section, visible, ...props }: PaintingViewerProps) {
   if (!section) return null;
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      // Android's back: from the story to the painting, then away.
-      onRequestClose={story ? () => setStory(false) : onClose}
-    >
-      <ViewerContent section={section} story={story} onStory={setStory} onClose={onClose} {...props} />
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={props.onClose}>
+      <ViewerContent section={section} {...props} />
     </Modal>
   );
 }
 
-type ViewerContentProps = Omit<PaintingViewerProps, "section" | "visible"> & {
-  section: JourneySection;
-  story: boolean;
-  onStory: (open: boolean) => void;
-};
+type ViewerContentProps = Omit<PaintingViewerProps, "section" | "visible"> & { section: JourneySection };
 
 /** Mounted each time the modal opens, so every unveiling starts covered. */
-function ViewerContent({ section, number, theme, unveiling, moment, canShare, story, onStory, onClose, onUrlExpired }: ViewerContentProps) {
+function ViewerContent({ section, number, theme, unveiling, moment, canShare, onClose, onUrlExpired }: ViewerContentProps) {
   const { t } = useTranslation();
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [covered, setCovered] = useState(unveiling);
   const sharing = useSharePainting();
@@ -118,23 +99,30 @@ function ViewerContent({ section, number, theme, unveiling, moment, canShare, st
 
   const { painting } = section;
   const revealed = section.revealed && !covered;
-  const content = section.revealed ? cardContent(painting) : null;
-  const canExplore = revealed && content !== null;
-  // Kept from the start while the covers lift, so nothing jumps when it appears.
-  const exploreSpace = section.revealed && content !== null;
+  const content = revealed ? cardContent(painting) : null;
   const after = unveiling ? FadeIn.delay(AFTER_COVERS_MS).duration(400) : undefined;
 
   const contentWidth = Math.min(width, MAX_CONTENT_WIDTH) - 2 * spacing.xl;
-  const reserved = RESERVED.base + (moment ? RESERVED.heading : 0);
+  const ropeWidth = Math.min(ROPE_MAX, contentWidth);
+  // Sized for the texts it ends with, so the painting keeps its size as the covers lift.
+  const rest = restHeight({
+    scale: Math.min(fontScale, MAX_FONT_SCALE),
+    contentWidth,
+    ropeHeight: ropeWidth * VELVET_ROPE_ASPECT,
+    heading: moment ? t("painting.unlocked") : null,
+    name: section.revealed ? (painting.title ?? t("map.unknownPainting")) : t("map.unknownPainting"),
+    byline: section.revealed ? artistLine(painting.artist, painting.year, t) : t("map.tilesOpen", { open: section.tiles_open, total: section.total_tiles }),
+    museum: section.revealed ? painting.museum : null,
+  });
+  const footerBottom = Math.max(insets.bottom, spacing.lg);
   const box = paintingBox(painting, {
     width: contentWidth - 2 * (SPARKLE + spacing.xs),
-    height: height - insets.top - insets.bottom - reserved,
+    height: height - insets.top - footerBottom - rest,
   });
   const framed = { width: box.width + FRAME_INSET, height: box.height + FRAME_INSET };
   const spotWidth = Math.min(SPOTLIGHT_MAX, framed.width * 1.1);
   const spotHeight = spotWidth * SPOTLIGHT_ASPECT;
   const spotOver = (SPOTLIGHT_OVER / 164) * spotHeight;
-  const ropeWidth = Math.min(ROPE_MAX, contentWidth);
 
   const name = revealed ? (painting.title ?? t("map.unknownPainting")) : t("map.unknownPainting");
   const byline = revealed
@@ -195,12 +183,7 @@ function ViewerContent({ section, number, theme, unveiling, moment, canShare, st
           </View>
           <View style={styles.paintingRow}>
             <Twinkle style={styles.sparkleLeft} delay={0} />
-            <Pressable
-              disabled={!canExplore}
-              onPress={withButtonSound(() => onStory(true))}
-              accessibilityRole={canExplore ? "button" : "image"}
-              accessibilityLabel={canExplore ? t("painting.explore") : name}
-            >
+            <View accessible accessibilityRole="image" accessibilityLabel={name}>
               <GoldFrame>
                 <TileMosaic
                   rows={section.grid_rows}
@@ -213,7 +196,7 @@ function ViewerContent({ section, number, theme, unveiling, moment, canShare, st
                   onUrlExpired={onUrlExpired}
                 />
               </GoldFrame>
-            </Pressable>
+            </View>
             <Twinkle style={styles.sparkleRight} delay={700} />
           </View>
         </View>
@@ -239,55 +222,54 @@ function ViewerContent({ section, number, theme, unveiling, moment, canShare, st
         <View style={{ height: ropeWidth * VELVET_ROPE_ASPECT }}>
           <VelvetRope width={ropeWidth} />
         </View>
+        {content ? (
+          <Animated.View entering={after} style={styles.facts}>
+            <FactCard content={content} />
+          </Animated.View>
+        ) : null}
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
-        {exploreSpace ? (
-          <>
-            <View style={styles.exploreSpace}>
-              {canExplore ? (
-                <Animated.View entering={after}>
-                  <Button
-                    title={t("painting.explore")}
-                    variant="secondary"
-                    icon={<BookOpen size={22} strokeWidth={2.6} color={colors.text} />}
-                    onPress={() => onStory(true)}
-                  />
-                </Animated.View>
-              ) : null}
-            </View>
-            <ContinueLink onPress={onClose} />
-          </>
-        ) : (
-          <Button title={t("painting.continue")} variant="secondary" onPress={onClose} />
-        )}
+      <View style={[styles.footer, { paddingBottom: footerBottom }]}>
+        <Button title={t("painting.continue")} variant="secondary" onPress={onClose} />
       </View>
 
       {unveiling ? <Confetti x={width / 2} y={insets.top + TOP_HEIGHT + (moment ? 140 : 96) + spotOver + framed.height / 2} delay={CONFETTI_DELAY_MS} /> : null}
 
-      {story && canExplore ? (
-        <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} style={StyleSheet.absoluteFill}>
-          <PaintingDetail
-            title={t("painting.storyTitle")}
-            painting={painting}
-            renderPainting={(size) => (
-              <TileMosaic
-                rows={section.grid_rows}
-                cols={section.grid_cols}
-                width={size.width}
-                height={size.height}
-                tiles={section.tiles}
-                fullImageUrl={painting.full_image_url}
-                revealed
-                onUrlExpired={onUrlExpired}
-              />
-            )}
-            buttonTitle={t("painting.backToPainting")}
-            onClose={() => onStory(false)}
-          />
-        </Animated.View>
-      ) : null}
     </View>
+  );
+}
+
+type RestInput = {
+  /** The text size setting, capped as the texts cap it. */
+  scale: number;
+  contentWidth: number;
+  ropeHeight: number;
+  heading: string | null;
+  name: string;
+  byline: string | null;
+  museum: string | null | undefined;
+};
+
+/**
+ * The first screenful's height besides the painting, so the whole rope shows above the button: the top bar,
+ * the level and heading, the light over the frame, the plaque and the museum (as many lines as they will
+ * take), the rope, the footer, the gaps. The facts are a scroll away. A small screen scrolls sooner.
+ */
+export function restHeight({ scale, contentWidth, ropeHeight, heading, name, byline, museum }: RestInput): number {
+  const plaqueWidth = contentWidth - 2 * spacing.xl;
+  const museumWidth = contentWidth - 2 * spacing.lg - 24 - spacing.sm;
+  const lines = (text: string, size: number, lineHeight: number, textWidth: number) =>
+    estimateLines(text, size * scale, textWidth) * lineHeight * scale;
+  return (
+    TOP_HEIGHT +
+    34 * Math.min(scale, 1.2) - spacing.md +
+    (heading ? GAP + lines(heading, 32, 38, contentWidth) : 0) +
+    GAP + SPOTLIGHT_OVER_MAX +
+    GAP + PLAQUE_CHROME + lines(name, 26, 31, plaqueWidth) + (byline ? lines(byline, 17, 22, plaqueWidth) : 0) +
+    (museum ? GAP + Math.max(24, lines(museum, 17, 23, museumWidth)) : 0) +
+    GAP + ropeHeight +
+    FOOTER +
+    spacing.sm
   );
 }
 
@@ -322,24 +304,6 @@ function Twinkle({ style, delay }: { style: object; delay: number }) {
   );
 }
 
-/** "Continue →" under the main button: closes, as the close button does. */
-function ContinueLink({ onPress }: { onPress: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <Pressable
-      onPress={withButtonSound(onPress)}
-      accessibilityRole="button"
-      hitSlop={8}
-      style={({ pressed }) => [styles.continue, pressed && styles.pressed]}
-    >
-      <AppText style={styles.continueText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-        {t("painting.continue")}
-      </AppText>
-      <ArrowRight size={22} strokeWidth={3} color={colors.text} />
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   glow: { position: "absolute", top: 0, left: 0, right: 0 },
@@ -348,7 +312,7 @@ const styles = StyleSheet.create({
   shareLabel: { fontFamily: playFonts.heading, fontSize: 18, lineHeight: 24, color: darkMapColors.buttonText },
   scroll: { flex: 1 },
   content: { alignSelf: "center", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.xl, paddingBottom: spacing.lg },
-  levelRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.md },
+  levelRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.md, marginTop: -spacing.md },
   level: { flexShrink: 1, fontFamily: playFonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: 1, color: colors.yellow, textAlign: "center" },
   unlocked: { fontFamily: playFonts.heading, fontSize: 32, lineHeight: 38, color: colors.text, textAlign: "center" },
   stage: { alignSelf: "stretch", alignItems: "center" },
@@ -362,8 +326,5 @@ const styles = StyleSheet.create({
   plaqueTitle: { fontFamily: playFonts.heading, fontSize: 26, lineHeight: 31, color: paintingScreenColors.plaqueText, textAlign: "center" },
   plaqueByline: { fontFamily: playFonts.bodyBold, fontSize: 17, lineHeight: 22, color: paintingScreenColors.plaqueSubtext, textAlign: "center" },
   footer: { gap: spacing.xs, paddingHorizontal: spacing.xl, paddingTop: spacing.md, backgroundColor: colors.background },
-  exploreSpace: { minHeight: 62 },
-  continue: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, minHeight: 44 },
-  continueText: { fontFamily: playFonts.heading, fontSize: 20, lineHeight: 26, color: colors.text },
-  pressed: { opacity: 0.7 },
+  facts: { alignSelf: "stretch", marginTop: spacing.sm },
 });

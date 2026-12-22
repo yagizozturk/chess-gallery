@@ -47,8 +47,11 @@ export type PaintingInfo = {
   full_image_url?: string | null;
 };
 
+/** What a fact is about; picks its icon. matters: the painting's place in art history. */
+export type PaintingFactKind = "look" | "story" | "technique" | "matters";
+
 /** A short fact about a painting: a heading (≤ 28 characters) and a line or two (≤ 110). */
-export type PaintingFact = { heading: string; body: string };
+export type PaintingFact = { heading: string; body: string; kind?: PaintingFactKind | null };
 
 /** A step of a section: one chapter, one puzzle, one tile. */
 export type SectionChapter = {

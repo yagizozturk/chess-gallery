@@ -15,7 +15,7 @@ export const FACT_LIMITS = {
   max: 3,
 } as const;
 
-/** look: something to find in the painting; the others tell its story, its technique, why it matters. */
+/** look: something to find in the painting; story and technique: how it was made; matters: its place in art history. */
 export const FACT_KINDS = ["look", "story", "technique", "matters"] as const;
 export type FactKind = (typeof FACT_KINDS)[number];
 
@@ -82,6 +82,9 @@ export function entryProblems(entry: unknown): string[] {
     });
     if (facts.every((fact) => (fact as Partial<FactEntry> | null)?.kind !== "look")) {
       problems.push(`${locale}: no "look" fact (something to look for in the painting)`);
+    }
+    if (facts.every((fact) => (fact as Partial<FactEntry> | null)?.kind !== "matters")) {
+      problems.push(`${locale}: no "matters" fact (its place in art history)`);
     }
   }
   return problems;

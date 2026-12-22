@@ -4,9 +4,9 @@
  *   npm run painting-fact:sync -- --target local|remote
  *
  * painting-facts.json, edited by hand: painting title (as in the paintings table, case ignored) → two or
- * three facts in each language, or null for none. A fact is { kind, heading, body }: kind (look, story,
- * technique, matters) is only checked here (every painting needs a "look"), the database keeps heading
- * and body in the listed order. The rules: src/features/painting/fact-rules.ts.
+ * three facts in each language, or null for none. A fact is { kind, heading, body }: kind is look, story,
+ * technique or matters (its place in art history; every painting needs a "look" and a "matters"). The
+ * database keeps them in the listed order; the kind picks the icon on the card. The rules: src/features/painting/fact-rules.ts.
  *
  *   { "The Starry Night": { "en": [{ "kind": "look", "heading": "…", "body": "…" }, …], "tr": [ … ] }, "Mona Lisa": null }
  *
@@ -70,7 +70,7 @@ async function main(): Promise<void> {
       continue;
     }
     const rows = Object.entries(entry.facts).flatMap(([locale, facts]: [string, FactEntry[]]) =>
-      facts.map((fact, index) => ({ painting_id: painting.id, locale, position: index + 1, heading: fact.heading.trim(), body: fact.body.trim() })),
+      facts.map((fact, index) => ({ painting_id: painting.id, locale, position: index + 1, kind: fact.kind, heading: fact.heading.trim(), body: fact.body.trim() })),
     );
     const inserted = await client.from("painting_facts").insert(rows);
     if (inserted.error) throw inserted.error;

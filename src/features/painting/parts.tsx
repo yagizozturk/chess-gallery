@@ -1,9 +1,14 @@
+import Award from "lucide-react-native/icons/award";
+import Dot from "lucide-react-native/icons/dot";
+import Eye from "lucide-react-native/icons/eye";
+import Paintbrush from "lucide-react-native/icons/paintbrush";
+import ScrollText from "lucide-react-native/icons/scroll-text";
 import X from "lucide-react-native/icons/x";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View, type ViewStyle } from "react-native";
 
-import type { PaintingFact } from "@/api/types";
+import type { PaintingFact, PaintingFactKind } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { Chunky } from "@/components/chunky";
 import { MuseumIcon } from "@/features/painting/art";
@@ -11,11 +16,12 @@ import { type CardContent, factColor } from "@/features/painting/facts";
 import { FRAME_GOLD, FRAME_MAT } from "@/features/painting/layout";
 import { colors, darkMapColors, paintingScreenColors, playFonts, radius, spacing } from "@/theme";
 
-// The parts the three painting screens share (specs/032-painting-screens).
+// The parts the painting screens share (specs/032-painting-screens): the gallery's painting and the map's viewer.
 
 /** Text on these screens grows with the system's text size, up to this. Nothing is cut: lines wrap. */
 export const MAX_FONT_SCALE = 1.4;
 export const TOP_BUTTON = 48;
+const BADGE = 40;
 
 /** The round white close button at the top left (the map's viewer had it first). */
 export function CloseButton({ onPress }: { onPress: () => void }) {
@@ -57,40 +63,75 @@ export function MuseumLine({ museum, color = colors.text }: { museum: string; co
   );
 }
 
+const KIND_ICONS: Record<PaintingFactKind, typeof Eye> = { look: Eye, story: ScrollText, technique: Paintbrush, matters: Award };
+
 /**
- * The card under the painting (the gallery, "Behind the painting"): two or three facts, each a coloured
- * heading (green, yellow, lilac) over a line or two, thin rules between them. A painting without facts
- * shows its description; without either, no card (content null).
+ * The card under the painting (the gallery, the map's viewer): two or three facts as a list, each with an
+ * icon for its kind (look, story, technique, its place in art history), a small label, a coloured heading
+ * (green, yellow, lilac in turn) and a line or two. Thin rules between them. A painting without facts shows
+ * its description as bullets; without either, no card (content null).
  */
 export function FactCard({ content }: { content: CardContent }) {
   if (!content) return null;
   return (
     <View style={styles.card}>
-      {content.kind === "facts" ? (
-        content.facts.map((fact, index) => <Fact key={index} fact={fact} index={index} first={index === 0} />)
-      ) : (
-        <AppText style={styles.body} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-          {content.text}
-        </AppText>
-      )}
+      {content.kind === "facts"
+        ? content.facts.map((fact, index) => <Fact key={index} fact={fact} index={index} />)
+        : content.lines.map((line, index) => <Bullet key={index} text={line} index={index} />)}
     </View>
   );
 }
 
-function Fact({ fact, index, first }: { fact: PaintingFact; index: number; first: boolean }) {
+function Fact({ fact, index }: { fact: PaintingFact; index: number }) {
+  const { t } = useTranslation();
+  const color = factColor(index);
+  const Icon = fact.kind ? KIND_ICONS[fact.kind] : Dot;
   return (
     <>
-      {first ? null : <View style={styles.rule} />}
-      <View style={styles.fact}>
-        <AppText style={[styles.heading, { color: factColor(index) }]} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>
-          {fact.heading}
-        </AppText>
-        <AppText style={styles.body} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-          {fact.body}
+      {index === 0 ? null : <View style={styles.rule} />}
+      <View style={styles.item}>
+        <Badge color={color}>
+          <Icon size={22} strokeWidth={2.6} color={color} />
+        </Badge>
+        <View style={styles.itemText}>
+          {fact.kind ? (
+            <AppText style={styles.label} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+              {t(`painting.kinds.${fact.kind}`)}
+            </AppText>
+          ) : null}
+          <AppText style={[styles.heading, { color }]} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>
+            {fact.heading}
+          </AppText>
+          <AppText style={styles.body} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+            {fact.body}
+          </AppText>
+        </View>
+      </View>
+    </>
+  );
+}
+
+/** A line of the old description, as a bullet. */
+function Bullet({ text, index }: { text: string; index: number }) {
+  const color = factColor(index);
+  return (
+    <>
+      {index === 0 ? null : <View style={styles.rule} />}
+      <View style={styles.item}>
+        <Badge color={color}>
+          <Dot size={22} strokeWidth={6} color={color} />
+        </Badge>
+        <AppText style={[styles.body, styles.itemText]} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+          {text}
         </AppText>
       </View>
     </>
   );
+}
+
+/** The round tinted badge an icon sits in. */
+function Badge({ color, children }: { color: string; children: ReactNode }) {
+  return <View style={[styles.badge, { backgroundColor: `${color}26`, borderColor: `${color}66` }]}>{children}</View>;
 }
 
 const styles = StyleSheet.create({
@@ -113,7 +154,7 @@ const styles = StyleSheet.create({
   museumText: { flexShrink: 1, fontFamily: playFonts.bodyBold, fontSize: 17, lineHeight: 23, textAlign: "center" },
   card: {
     alignSelf: "stretch",
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.lg,
     borderRadius: radius.xl,
     borderWidth: 1.5,
@@ -122,8 +163,11 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.cardEdge,
     backgroundColor: colors.surface,
   },
-  fact: { gap: 2, paddingVertical: spacing.sm },
-  rule: { height: StyleSheet.hairlineWidth * 2, backgroundColor: colors.border, marginVertical: spacing.xs },
-  heading: { fontFamily: playFonts.heading, fontSize: 21, lineHeight: 26 },
+  item: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md, paddingVertical: spacing.sm },
+  itemText: { flex: 1, gap: 1 },
+  badge: { width: BADGE, height: BADGE, borderRadius: BADGE / 2, borderWidth: 1.5, alignItems: "center", justifyContent: "center", marginTop: 2 },
+  rule: { height: StyleSheet.hairlineWidth * 2, backgroundColor: colors.border, marginVertical: spacing.xs, marginLeft: BADGE + spacing.md },
+  label: { fontFamily: playFonts.bodyBold, fontSize: 12, lineHeight: 16, letterSpacing: 0.8, textTransform: "uppercase", color: colors.textMuted },
+  heading: { fontFamily: playFonts.heading, fontSize: 20, lineHeight: 25 },
   body: { fontFamily: playFonts.body, fontSize: 16, lineHeight: 22, color: colors.text },
 });

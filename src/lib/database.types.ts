@@ -239,14 +239,14 @@ isOneToOne: false
                   ]
                 },"painting_facts": {
                   Row: {
-                    "body": string,"heading": string,"locale": string,"painting_id": string,"position": number
+                    "body": string,"heading": string,"kind": string | null,"locale": string,"painting_id": string,"position": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "body": string,"heading": string,"locale": string,"painting_id": string,"position": number
+                    "body": string,"heading": string,"kind"?: string | null,"locale": string,"painting_id": string,"position": number
                   }
                   Update: {
-                    "body"?: string,"heading"?: string,"locale"?: string,"painting_id"?: string,"position"?: number
+                    "body"?: string,"heading"?: string,"kind"?: string | null,"locale"?: string,"painting_id"?: string,"position"?: number
                   }
                   Relationships: [
                     {

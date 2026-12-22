@@ -27,3 +27,12 @@ export function paintingBox(painting: Size, room: Size): Size {
   // Too little height: as tall as the minimum allows, as wide as the room allows.
   return fitPainting(painting, width, Math.max(height, MIN_LONG_SIDE));
 }
+
+/**
+ * About how many lines a text takes at this font size in this width: a glyph averages a little over half the
+ * font size, and wrapping at words wastes some. Enough to keep room for a title that wraps.
+ */
+export function estimateLines(text: string, fontSize: number, width: number): number {
+  if (!text) return 0;
+  return Math.max(1, Math.ceil((text.length * fontSize * 0.55) / Math.max(1, width)));
+}

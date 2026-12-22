@@ -26,4 +26,14 @@
 - [x] T015 jest: facts, fact-rules (+ JSON), layout
 - [x] T016 typecheck, jest, pgTAP
 - [x] T017 CLAUDE.md, spec 025'e not, spec durumu
-- [ ] T018 Commit + push
+- [x] T018 Commit + push
+
+## Revizyon 2026-12-22
+- [x] T019 Migration `20261222130000_painting_fact_kinds.sql`: `painting_facts.kind` (look, story, technique, matters), `private.painting_facts` kind döner; pgTAP
+- [x] T020 fact-rules: her dilde bir `matters`; sync kind yazar; tipler (`PaintingFactKind`)
+- [x] T021 FactCard: tür ikonu, tür etiketi, renkli başlık, metin; açıklama satır satır madde (`descriptionLines`)
+- [x] T022 Ekran 2: "Tabloyu keşfet" ve hikâye ekranı kalkar, kart ipin altında; "SEVİYE N" yukarı; tablo boyu metinlerin tahminî satırlarına göre (`restHeight`, `estimateLines`), ip ilk ekranda tam
+- [x] T023 32 tablonun maddeleri sanat tarihi açısından yeniden: look, story|technique, matters (kaynaklı); `painting-descriptions.json` aynı maddelerden madde madde
+- [x] T024 facts-review.md yeniden; zayıf maddeler işaretli
+- [x] T025 Testler, typecheck, pgTAP, lokal sync, simülatörde bakış
+- [x] T026 Commit + push

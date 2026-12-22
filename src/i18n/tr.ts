@@ -177,10 +177,13 @@ export const tr: Translation = {
   },
   painting: {
     unlocked: "Tablo açıldı!",
-    explore: "Tabloyu keşfet",
     continue: "Devam et",
-    storyTitle: "Tablonun hikâyesi",
-    backToPainting: "Tabloya dön",
+    kinds: {
+      look: "Yakından bak",
+      story: "Hikâyesi",
+      technique: "Nasıl yapıldı",
+      matters: "Sanat tarihindeki yeri",
+    },
     // paintings.year "c. 1665": yaklaşık, "y. 1665".
     circa: "y. {{year}}",
   },

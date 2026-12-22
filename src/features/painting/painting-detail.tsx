@@ -21,21 +21,21 @@ const HALO_SPREAD = 70;
 type Size = { width: number; height: number };
 
 type PaintingDetailProps = {
-  /** In the middle of the top bar ("My Gallery", "Behind the painting"). */
+  /** In the middle of the top bar ("My Gallery"). */
   title: string;
   painting: Pick<PaintingInfo, "width" | "height" | "title" | "artist" | "year" | "museum" | "description" | "facts">;
   /** The painting itself, at the size given (inside the gold frame). */
   renderPainting: (size: Size) => ReactNode;
-  /** Under the name: the museum and its city (the gallery shows it; "Behind the painting" leaves it to the screen under it). */
+  /** Under the name: the museum and its city. */
   showMuseum?: boolean;
-  /** The button pinned to the bottom ("Back to Gallery", "Back to painting"). */
+  /** The button pinned to the bottom ("Back to Gallery"). */
   buttonTitle: string;
   /** The close button and the bottom button both go back. */
   onClose: () => void;
 };
 
 /**
- * A revealed painting up close, full screen (specs/032): the gallery's painting and "Behind the painting".
+ * A revealed painting up close, full screen (specs/032): the gallery's painting.
  * The painting at its own shape in a gold frame on a violet glow, its name, "Artist · year", the museum,
  * then the fact card. The page scrolls on a small screen; the button stays at the bottom.
  */

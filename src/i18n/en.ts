@@ -176,10 +176,13 @@ export const en = {
   },
   painting: {
     unlocked: "Painting unlocked!",
-    explore: "Explore the painting",
     continue: "Continue",
-    storyTitle: "Behind the painting",
-    backToPainting: "Back to painting",
+    kinds: {
+      look: "Look closer",
+      story: "The story",
+      technique: "How it's made",
+      matters: "Why it matters",
+    },
     // paintings.year "c. 1665": circa, about.
     circa: "c. {{year}}",
   },

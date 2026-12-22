@@ -40,17 +40,20 @@ describe("factProblems", () => {
 });
 
 describe("entryProblems", () => {
-  const two = [fact("A", "One."), fact("B", "Two.", "story")];
+  const two = [fact("A", "One."), fact("B", "Two.", "matters")];
 
   it("takes two or three facts in English and Turkish, or null", () => {
     expect(entryProblems({ en: two, tr: two })).toEqual([]);
-    expect(entryProblems({ en: [...two, fact("C", "Three.", "matters")], tr: two })).toEqual([]);
+    expect(entryProblems({ en: [fact("A", "One."), fact("C", "Three.", "story"), fact("B", "Two.", "matters")], tr: two })).toEqual([]);
     expect(entryProblems(null)).toEqual([]);
   });
 
-  it("needs both languages, two or three facts, and something to look at", () => {
+  it("needs both languages, two or three facts, something to look at and its place in art history", () => {
     expect(entryProblems({ en: two })).toEqual(['no "tr" facts']);
-    expect(entryProblems({ en: [fact("A", "One.")], tr: two })).toEqual(["en: 1 facts (2 to 3)"]);
+    expect(entryProblems({ en: [fact("A", "One."), fact("B", "Two.", "story")], tr: two })).toEqual([
+      'en: no "matters" fact (its place in art history)',
+    ]);
+    expect(entryProblems({ en: [fact("A", "One.", "matters")], tr: two })).toEqual(["en: 1 facts (2 to 3)", 'en: no "look" fact (something to look for in the painting)']);
     expect(entryProblems({ en: [...two, ...two], tr: two })).toEqual(["en: 4 facts (2 to 3)"]);
     expect(entryProblems({ en: [fact("A", "One.", "story"), fact("B", "Two.", "matters")], tr: two })).toEqual([
       'en: no "look" fact (something to look for in the painting)',

@@ -61,6 +61,18 @@ select throws_ok(
 );
 delete from public.painting_facts where painting_id = '00000000-0000-4000-8000-000000000002' and locale = 'en';
 
+-- The kind (20261222130000): one of four, or none.
+update public.painting_facts set kind = 'look'
+where painting_id = '00000000-0000-4000-8000-000000000001' and locale = 'en' and position = 2;
+select throws_ok(
+  $$update public.painting_facts set kind = 'trivia' where locale = 'tr' and position = 1$$,
+  '23514', null, 'a kind is look, story, technique or matters'
+);
+select lives_ok(
+  $$update public.painting_facts set kind = 'matters' where painting_id = '00000000-0000-4000-8000-000000000001' and locale = 'tr' and position = 3$$,
+  'matters is a kind'
+);
+
 -- The language: the locale, its language, else English; never mixed; in order.
 select is(
   private.painting_facts('00000000-0000-4000-8000-000000000001', 'tr-TR') -> 0 ->> 'heading', 'Kimdi bu kız?',
@@ -69,8 +81,8 @@ select is(
 select is(jsonb_array_length(private.painting_facts('00000000-0000-4000-8000-000000000001', 'tr')), 3, 'every fact of the language');
 select is(
   private.painting_facts('00000000-0000-4000-8000-000000000001', 'fr'),
-  '[{"heading": "Who was she?", "body": "Nobody knows: it is a study of a face."}, {"heading": "A trick of light", "body": "A few touches of light make the pearl."}]'::jsonb,
-  'another language falls back to English, in position order, heading and body only'
+  '[{"heading": "Who was she?", "body": "Nobody knows: it is a study of a face.", "kind": null}, {"heading": "A trick of light", "body": "A few touches of light make the pearl.", "kind": "look"}]'::jsonb,
+  'another language falls back to English, in position order: heading, body and kind'
 );
 select is(private.painting_facts('00000000-0000-4000-8000-000000000002', 'en'), null, 'no fact in the language or English: null');
 
@@ -123,6 +135,7 @@ select is(
 );
 
 select is(pg_temp.painting('00000000-0000-4000-8000-000000000101', 'tr') -> 'facts' -> 2 ->> 'heading', 'Mavi sarık', 'revealed: Turkish facts in order');
+select is(pg_temp.painting('00000000-0000-4000-8000-000000000101', 'tr') -> 'facts' -> 2 ->> 'kind', 'matters', 'revealed: with their kind');
 select is(pg_temp.painting('00000000-0000-4000-8000-000000000101', 'en') -> 'facts' -> 1 ->> 'body', 'A few touches of light make the pearl.', 'revealed: English facts');
 select is(jsonb_array_length(pg_temp.painting('00000000-0000-4000-8000-000000000101', 'de') -> 'facts'), 2, 'revealed: another language gets English');
 

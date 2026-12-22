@@ -148,8 +148,8 @@ export const tabBarColors = {
 } as const;
 
 /**
- * The painting screens (specs/032-painting-screens): the gallery's painting, "Painting unlocked!" and
- * "Behind the painting". Gold frame, light and velvet rope after assets/painting/*.svg; the rest of the
+ * The painting screens (specs/032-painting-screens): the gallery's painting and "Painting unlocked!" on
+ * the map. Gold frame, light and velvet rope after assets/painting/*.svg; the rest of the
  * screen (cards, buttons, text) takes `colors`.
  */
 export const paintingScreenColors = {
