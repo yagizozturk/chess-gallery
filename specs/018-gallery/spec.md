@@ -7,7 +7,7 @@ Galeri sekmesi yer tutucudan gerçek ekrana geçer (kullanıcının tasarımı, 
 
 ## Gereksinimler
 - FR-001 Başlıkta "Galerim" ve haritadaki seri/fırça hapları (TopBar).
-- FR-002 "24 tablodan 4 tanesi açık" ve sarı ilerleme çubuğu.
+- FR-002 "24 tablodan 4 tanesi açık" (ilerleme çubuğu yok).
 - FR-003 Tümü | Açık | Kilitli anahtarı (components/segmented-switch, sıralama ekranıyla ortak).
 - FR-004 Tablo, haritadaki "Tablo ?" kuralıyla açılır: doğru tahmin ya da section bitince (`revealed`). Sıra harita sırasıdır.
 - FR-005 Açık kart: krem çerçevede tablonun tam görseli (kırpılmış), altında adı. Kilitli kart: `assets/map/locked-frame.png` (perde, kilit ve çerçeve tek görselde), altında "Kilitli". İki kart aynı dış boyutta, satırlar hizalı.

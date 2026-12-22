@@ -8,7 +8,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { queryKeys } from "@/api/keys";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
-import { ProgressBar } from "@/components/progress-bar";
 import { SegmentedSwitch } from "@/components/segmented-switch";
 import { type GalleryFilter, type GalleryItem, galleryItems, unlockedCount } from "@/features/gallery/gallery-items";
 import { PaintingCard } from "@/features/gallery/painting-card";
@@ -75,7 +74,6 @@ export default function GalleryScreen() {
               <AppText style={styles.countText} maxFontSizeMultiplier={1.3}>
                 {t("gallery.unlockedCount", { count: unlocked, total })}
               </AppText>
-              <ProgressBar value={total > 0 ? unlocked / total : 0} />
             </View>
             <SegmentedSwitch
               options={[
