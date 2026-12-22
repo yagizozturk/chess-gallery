@@ -65,7 +65,7 @@ export function packDownloads(pack: OfflinePack, journey: Journey | undefined) {
     if (section.gate) addPublic(section.gate.kind, section.gate.path);
     for (const decoration of section.decorations) addPublic(decoration.kind, decoration.path);
   }
-  for (const figure of journey?.figures ?? []) addPublic(figure.kind, figure.path);
+  for (const figure of [...(journey?.figures ?? []), ...(journey?.skies ?? [])]) addPublic(figure.kind, figure.path);
 
   return { signed: [...signed], images: [...images], lotties: [...lotties] };
 }

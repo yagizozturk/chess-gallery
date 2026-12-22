@@ -138,6 +138,8 @@ export type Journey = {
   sections: JourneySection[];
   /** Every figure, the same for all sections (npm run figure:sync). */
   figures: MapFigure[];
+  /** Sky motifs for the hollows no decoration or figure fills (assets/map/fix-sky). Missing before 2026-12-22: none. */
+  skies?: MapFigure[];
   focus_section_id: string | null;
   urls_expire_at: string;
   /**

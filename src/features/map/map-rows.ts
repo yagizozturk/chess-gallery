@@ -280,8 +280,10 @@ export function sidePlaces(steps: number, width: number): SidePlace[] {
 // steps. It stands level with the middle of the bend, or up to FIGURE_DRIFT higher or lower when that
 // lets it grow, in the middle of the free room across.
 
-/** A figure's longer side at the most. */
+/** A figure's longer side at the most… */
 export const MAX_FIGURE = 220;
+/** …and a sky motif's: quieter, it fills a hollow without taking it over. */
+export const MAX_SKY = 132;
 /** Room a figure's drawn part keeps from the screen's edge… */
 export const FIGURE_EDGE = 8;
 /** …and from the route. */
@@ -314,9 +316,16 @@ function routeBoxes(steps: number, width: number): Rect[] {
 
 /**
  * Where the figure of this bend stands (aspect: its height / width; shape: its rows, FULL_SHAPE for the
- * whole box); null if it does not fit at all.
+ * whole box; max: its longer side at the most); null if it does not fit at all.
  */
-export function figureSpot(steps: number, width: number, bend: number, aspect = 1, shape: readonly ShapeRow[] = FULL_SHAPE): FigureSpot | null {
+export function figureSpot(
+  steps: number,
+  width: number,
+  bend: number,
+  aspect = 1,
+  shape: readonly ShapeRow[] = FULL_SHAPE,
+  max = MAX_FIGURE,
+): FigureSpot | null {
   const lengths = bendLengths(steps);
   if (bend >= lengths.length) return null;
   const side = bend % 2 === 0 ? "right" : "left";
@@ -331,7 +340,7 @@ export function figureSpot(steps: number, width: number, bend: number, aspect = 
   // drawn over it.
   const ceiling = bend > 0 ? middle(bend - 1) : 0;
   const floor = bend < lengths.length - 1 ? middle(bend + 1) : slotTop(steps - 1) + STEP_HEIGHT;
-  const reach = MAX_FIGURE / 2 + FIGURE_DRIFT + FIGURE_GAP;
+  const reach = max / 2 + FIGURE_DRIFT + FIGURE_GAP;
   const boxes = routeBoxes(steps, width).filter((box) => box.bottom > centerY - reach && box.top < centerY + reach);
   const drifts = [0];
   for (let d = 2; d <= FIGURE_DRIFT; d += 2) drifts.push(d, -d);
@@ -375,7 +384,7 @@ export function figureSpot(steps: number, width: number, bend: number, aspect = 
   let best = place(1);
   if (!best) return null;
   let fits = 1;
-  let fails = MAX_FIGURE + 1;
+  let fails = max + 1;
   while (fails - fits > 1) {
     const size = Math.floor((fits + fails) / 2);
     const spot = place(size);

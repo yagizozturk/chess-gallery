@@ -27,7 +27,7 @@ import { useToast } from "@/components/toast";
 import { SaveAccountReminder } from "@/features/auth/save-account-reminder";
 import { decorationUrl } from "@/features/map/decoration-url";
 import { decorationsByBend } from "@/features/map/decorations";
-import { figureBox, figureDecorations, figuresByBend, wallAroundFigure } from "@/features/map/figures";
+import { figureBox, figureDecorations, figuresByBend, skiesByBend, wallAroundFigure } from "@/features/map/figures";
 import { FinalPainting, finalPaintingSize } from "@/features/map/final-painting";
 import { GateArt } from "@/features/map/gate-art";
 import { glideDuration } from "@/features/map/glide";
@@ -121,6 +121,7 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
   const rows = useMemo(() => buildMapRows(sections, width), [sections, width]);
   const currentId = currentChapterId(journey);
   const figurePool = useMemo(() => figureDecorations(journey.figures, decorationUrl), [journey.figures]);
+  const skyPool = useMemo(() => figureDecorations(journey.skies, decorationUrl, true), [journey.skies]);
   const currentRow = rows.find((row) => row.key === currentId);
 
   const [viewportHeight, setViewportHeight] = useState(0);
@@ -330,6 +331,8 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
     const decorations = decorationsByBend(section.decorations, places.length, decorationUrl);
     // The figures fill the hollows the decorations leave empty, up to FIGURE_SHARE of them.
     const figures = figuresByBend(section.section_id, places, decorations, figurePool);
+    // Every hollow left gets a sky motif: no bare wall.
+    const skies = skiesByBend(section.section_id, places, decorations, figures, skyPool);
     // The path below this step is walked once the step under it is solved.
     const walked = section.chapters[row.stepIndex - 1]?.completed ?? false;
     const buttonHeight = pathButtonHeight(STEP_SIZE);
@@ -383,10 +386,10 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
       <View style={{ height: row.height }}>
         {/* Under the path: the wall wiped around a figure must not hide a dot. */}
         {places.map((place, bend) => {
-          const decoration = decorations[bend] ?? figures[bend];
+          const decoration = decorations[bend] ?? figures[bend] ?? skies[bend];
           if (!decoration) return null;
           if (!decoration.figure) return place.slot === row.slot ? <SideDecoration key={bend} decoration={decoration} place={place} /> : null;
-          const box = figureBox(steps, width, bend, decoration.aspect, decoration.shape);
+          const box = figureBox(steps, width, bend, decoration.aspect, decoration.shape, decoration.sky);
           if (box?.slot !== row.slot) return null;
           return (
             <Fragment key={bend}>
