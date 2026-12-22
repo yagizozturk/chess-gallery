@@ -125,6 +125,8 @@ export type MapFigure = {
   side?: FigureSide;
   /** Height / width of the picture. Missing before 2026-12-22: 1 (square). */
   aspect?: number;
+  /** Its silhouette (figure-shape.ts): rows joined by '/', 0 empty and 1 drawn. null or missing (a Lottie, before 2026-12-22): the whole box. */
+  shape?: string | null;
   /** Sections it never stands in: it looks like their painting (figure-exclusions.json). */
   not_in_sections?: string[];
 };

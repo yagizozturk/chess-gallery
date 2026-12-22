@@ -1,6 +1,7 @@
 import type { MapFigure } from "@/api/types";
 import type { MapDecoration } from "@/features/map/decorations";
 import { MIN_FIGURE_SIZE, placeFigures, seededRandom } from "@/features/map/figure-places";
+import { shapeRows } from "@/features/map/figure-shape";
 import { type FigureSpot, figureSpot, type SidePlace } from "@/features/map/map-rows";
 import { type Box, wallPiecesIn } from "@/features/map/wall";
 
@@ -19,11 +20,12 @@ export function figureDecorations(figures: readonly MapFigure[] | undefined, pub
     figure: true,
     side: figure.side ?? "any",
     aspect: Number(figure.aspect) > 0 ? Number(figure.aspect) : 1,
+    shape: figure.shape ?? null,
     notIn: figure.not_in_sections ?? [],
   }));
 }
 
-/** No star of the wall this close to a figure: it is wiped out whole. */
+/** No star of the wall this close to a figure's drawn part: it is wiped out whole. */
 const WALL_CLEARANCE = 10;
 
 export type FigureBox = { width: number; height: number; left: number; top: number };
@@ -31,28 +33,38 @@ export type FigureBox = { width: number; height: number; left: number; top: numb
 const spots = new Map<string, FigureSpot | null>();
 
 /**
- * Where the figure of a bend stands (aspect: its height / width): in the middle of the bend's hollow,
- * as large as it fits (figureSpot in map-rows.ts). The same for every section of this many steps, so
- * worked out once.
+ * Where the figure of a bend stands (aspect: its height / width; shape: its silhouette, figure-shape.ts):
+ * in the bend's hollow, as large as its drawn part fits (figureSpot in map-rows.ts). The same for every
+ * section of this many steps, so worked out once.
  */
-export function figureBox(steps: number, width: number, bend: number, aspect = 1): FigureSpot | null {
-  const key = `${steps}:${width}:${bend}:${aspect}`;
-  if (!spots.has(key)) spots.set(key, figureSpot(steps, width, bend, aspect));
+export function figureBox(steps: number, width: number, bend: number, aspect = 1, shape?: string | null): FigureSpot | null {
+  const key = `${steps}:${width}:${bend}:${aspect}:${shape ?? ""}`;
+  if (!spots.has(key)) spots.set(key, figureSpot(steps, width, bend, aspect, shapeRows(shape)));
   return spots.get(key)!;
 }
 
 /**
- * The wall's stars around a figure, to be covered in the wall's colour, from the top of the
- * figure's row. rowOffset: the row's top from the top of the list (the wall is fixed to the list).
+ * The wall's stars around a figure's drawn part (shape, figure-shape.ts), to be covered in the wall's
+ * colour, from the top of the figure's row. rowOffset: the row's top from the top of the list (the wall
+ * is fixed to the list). Its empty corners keep their stars: they may reach in beside the route.
  */
-export function wallAroundFigure(box: FigureBox, rowOffset: number, width: number): Box[] {
-  const around = {
-    left: box.left - WALL_CLEARANCE,
-    top: rowOffset + box.top - WALL_CLEARANCE,
-    width: box.width + 2 * WALL_CLEARANCE,
-    height: box.height + 2 * WALL_CLEARANCE,
-  };
-  return wallPiecesIn(width, around).map((piece) => ({ left: piece.left, top: piece.top - rowOffset, width: piece.width, height: piece.height }));
+export function wallAroundFigure(box: FigureBox, rowOffset: number, width: number, shape?: string | null): Box[] {
+  const rows = shapeRows(shape);
+  const rowHeight = box.height / rows.length;
+  const found = new Map<string, Box>();
+  rows.forEach((row, r) => {
+    if (!row) return;
+    const around = {
+      left: box.left + row.from * box.width - WALL_CLEARANCE,
+      top: rowOffset + box.top + r * rowHeight - WALL_CLEARANCE,
+      width: (row.to - row.from) * box.width + 2 * WALL_CLEARANCE,
+      height: rowHeight + 2 * WALL_CLEARANCE,
+    };
+    for (const piece of wallPiecesIn(width, around)) {
+      found.set(`${piece.left}:${piece.top}`, { left: piece.left, top: piece.top - rowOffset, width: piece.width, height: piece.height });
+    }
+  });
+  return [...found.values()];
 }
 
 /** A section's figures by bend, in the hollows `decorations` leaves empty, each on its own side, none that looks like its painting. */

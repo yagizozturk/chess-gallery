@@ -5,8 +5,9 @@
  *   npm run figure:sync -- --target local|remote
  *
  * A figure is a picture on a transparent ground, of any proportions: .png, .webp or .gif (an image, WebP
- * and GIF may move) or .json (a Lottie animation). At most 2 MB; keep the longest side at 480 px (the
- * largest hollow, 160 pt, at @3x). Its name says the side of the screen it is drawn for:
+ * and GIF may move) or .json (a Lottie animation). At most 2 MB; keep the longest side at 660 px (the
+ * largest figure, 220 pt, at @3x). Its transparency gives its silhouette (shape, SHAPE_GRID cells a
+ * side): the map fits the drawn part beside the route, not the whole box, so leave empty corners empty. Its name says the side of the screen it is drawn for:
  *   …_right  only in a hollow on the right of the route
  *   …_left   only on the left
  *   …_mix    on either side
@@ -47,7 +48,29 @@ const TYPES: Record<string, { kind: "lottie" | "image"; mime: string }> = {
 const { values: args } = parseArgs({ options: { target: { type: "string", default: "local" } }, strict: true });
 
 type Side = "left" | "right" | "any";
-type Figure = { file: string; path: string; kind: "lottie" | "image"; mime: string; side: Side; aspect: number; bytes: Buffer };
+type Figure = { file: string; path: string; kind: "lottie" | "image"; mime: string; side: Side; aspect: number; shape: string | null; bytes: Buffer };
+
+/** The silhouette's grid: this many cells across and down, whatever the picture's proportions. */
+const SHAPE_GRID = 16;
+/** A pixel this opaque is drawn… */
+const SHAPE_ALPHA = 40;
+/** …and a cell with this many drawn pixels is, so a stray speck leaves it empty. */
+const SHAPE_PIXELS = 3;
+
+/** The picture's silhouette: rows from the top joined by '/', 0 empty and 1 drawn (map_figures.shape). */
+async function readShape(bytes: Buffer): Promise<string> {
+  const { data, info } = await sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const counts = Array.from({ length: SHAPE_GRID }, () => new Array<number>(SHAPE_GRID).fill(0));
+  for (let y = 0; y < info.height; y++) {
+    const row = counts[Math.floor((y * SHAPE_GRID) / info.height)]!;
+    for (let x = 0; x < info.width; x++) {
+      if (data[(y * info.width + x) * info.channels + info.channels - 1]! >= SHAPE_ALPHA) row[Math.floor((x * SHAPE_GRID) / info.width)]!++;
+    }
+  }
+  const shape = counts.map((row) => row.map((count) => (count >= SHAPE_PIXELS ? "1" : "0")).join("")).join("/");
+  if (!shape.includes("1")) throw new Error("the picture is empty");
+  return shape;
+}
 
 const SIDES: Record<string, Side> = { right: "right", left: "left", mix: "any" };
 
@@ -62,6 +85,7 @@ async function readFigures(): Promise<Figure[]> {
     if (bytes.byteLength > MAX_BYTES) throw new Error(`${DIR}/${file} is over 2 MB`);
     let width: number | undefined;
     let height: number | undefined;
+    let shape: string | null = null;
     if (type.kind === "lottie") {
       const json = JSON.parse(bytes.toString("utf8")) as Record<string, unknown>;
       if (!("v" in json) || !Array.isArray(json.layers)) throw new Error(`${DIR}/${file} is not a Lottie animation`);
@@ -69,6 +93,9 @@ async function readFigures(): Promise<Figure[]> {
       height = Number(json.h);
     } else {
       ({ width, height } = await sharp(bytes).metadata());
+      shape = await readShape(bytes).catch((error: Error) => {
+        throw new Error(`${DIR}/${file}: ${error.message}`);
+      });
     }
     if (!width || !height) throw new Error(`could not read the size of ${DIR}/${file}`);
     const aspect = Math.round((height / width) * 10000) / 10000;
@@ -79,7 +106,7 @@ async function readFigures(): Promise<Figure[]> {
     if (!side) throw new Error(`${DIR}/${file}: the name must end in _right, _left or _mix`);
     const name = stem.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
     const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 10);
-    figures.push({ file, path: `figures/${name}-${hash}${ext}`, ...type, side, aspect, bytes });
+    figures.push({ file, path: `figures/${name}-${hash}${ext}`, ...type, side, aspect, shape, bytes });
   }
   return figures;
 }
@@ -130,7 +157,7 @@ async function main(): Promise<void> {
   for (const figure of figures) {
     const keepAway = notWith.get(figure.file) ?? [];
     if (existing.has(figure.path)) {
-      const { error: updateError } = await client.from("map_figures").update({ not_with_paintings: keepAway }).eq("storage_path", figure.path);
+      const { error: updateError } = await client.from("map_figures").update({ not_with_paintings: keepAway, shape: figure.shape }).eq("storage_path", figure.path);
       if (updateError) throw updateError;
       console.error(`${figure.file}: already there${keepAway.length > 0 ? `, kept out of ${keepAway.length} painting(s)` : ""}`);
       continue;
@@ -139,7 +166,7 @@ async function main(): Promise<void> {
       .from(BUCKET)
       .upload(figure.path, figure.bytes, { contentType: figure.mime, cacheControl: "31536000", upsert: true });
     if (uploadError) throw uploadError;
-    const { error: insertError } = await client.from("map_figures").insert({ storage_path: figure.path, kind: figure.kind, side: figure.side, aspect: figure.aspect, not_with_paintings: keepAway });
+    const { error: insertError } = await client.from("map_figures").insert({ storage_path: figure.path, kind: figure.kind, side: figure.side, aspect: figure.aspect, shape: figure.shape, not_with_paintings: keepAway });
     if (insertError) throw insertError;
     console.error(`${figure.file}: → ${BUCKET}/${figure.path} (${figure.side}, height/width ${figure.aspect}${keepAway.length > 0 ? `, kept out of ${keepAway.length} painting(s)` : ""})`);
   }

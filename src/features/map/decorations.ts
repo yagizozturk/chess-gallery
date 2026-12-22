@@ -12,7 +12,7 @@ export const DECORATIONS_BUCKET = "decorations";
  * like their painting), and no stars of the wall around it (figures.ts).
  * SVG files are not offered: the CSS and SMIL animations inside them do not play in React Native.
  */
-export type MapDecoration = { type: "lottie" | "image"; uri: string; figure?: boolean; side?: FigureSide; aspect?: number; notIn?: readonly string[] };
+export type MapDecoration = { type: "lottie" | "image"; uri: string; figure?: boolean; side?: FigureSide; aspect?: number; shape?: string | null; notIn?: readonly string[] };
 
 /**
  * A section's decorations by bend, from the top down (the first on the right, the next on the left…),

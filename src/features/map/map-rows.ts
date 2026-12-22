@@ -1,4 +1,5 @@
 import type { Journey, JourneySection, SectionChapter } from "@/api/types";
+import { FULL_SHAPE, type ShapeRow } from "@/features/map/figure-shape";
 
 // The map as one flat list, in the order it is seen from the top: the last section first. A section is
 // climbed from the bottom: its first step is its lowest row, its final step (the painting) its highest,
@@ -274,15 +275,19 @@ export function sidePlaces(steps: number, width: number): SidePlace[] {
 }
 
 // A figure beside the route (figures.ts) takes its own shape, not a square place: in the hollow of its
-// bend, as large as it fits between the screen's edges and the route (its steps and dots), up to
-// MAX_FIGURE, in the middle of the free room and halfway down the bend.
+// bend, as large as its drawn part (its silhouette, figure-shape.ts) fits between the screen's edges
+// and the route (its steps and dots), up to MAX_FIGURE. Its empty corners may reach in beside the
+// steps. It stands level with the middle of the bend, or up to FIGURE_DRIFT higher or lower when that
+// lets it grow, in the middle of the free room across.
 
 /** A figure's longer side at the most. */
-export const MAX_FIGURE = 176;
-/** Room a figure keeps from the screen's edge… */
-export const FIGURE_EDGE = 20;
+export const MAX_FIGURE = 220;
+/** Room a figure's drawn part keeps from the screen's edge… */
+export const FIGURE_EDGE = 8;
 /** …and from the route. */
 export const FIGURE_GAP = 12;
+/** How far a figure may stand above or below the middle of its bend. */
+export const FIGURE_DRIFT = 32;
 
 /** A figure's box; slot and top as in SidePlace. */
 export type FigureSpot = { side: "left" | "right"; width: number; height: number; left: number; slot: number; top: number };
@@ -293,8 +298,10 @@ function figureStepBox(slot: number, steps: number, width: number) {
   return slot === 0 ? box : { ...box, top: slotCenterY(slot) - STEP_SIZE / 2 - FACE_RISE };
 }
 
+type Rect = { left: number; right: number; top: number; bottom: number };
+
 /** Every step and dot of a section, from the top of the section. */
-function routeBoxes(steps: number, width: number) {
+function routeBoxes(steps: number, width: number): Rect[] {
   const boxes = Array.from({ length: steps }, (_, slot) => figureStepBox(slot, steps, width));
   for (let slot = 0; slot < steps; slot++) {
     for (const dot of pathDots(slot, steps, width)) {
@@ -305,27 +312,77 @@ function routeBoxes(steps: number, width: number) {
   return boxes;
 }
 
-/** Where the figure of this bend stands (aspect: its height / width); null if it does not fit at all. */
-export function figureSpot(steps: number, width: number, bend: number, aspect = 1): FigureSpot | null {
+/**
+ * Where the figure of this bend stands (aspect: its height / width; shape: its rows, FULL_SHAPE for the
+ * whole box); null if it does not fit at all.
+ */
+export function figureSpot(steps: number, width: number, bend: number, aspect = 1, shape: readonly ShapeRow[] = FULL_SHAPE): FigureSpot | null {
   const lengths = bendLengths(steps);
   if (bend >= lengths.length) return null;
   const side = bend % 2 === 0 ? "right" : "left";
-  const start = lengths.slice(0, bend).reduce((sum, length) => sum + length, 0);
-  // Halfway between the steps that end the bend.
-  const centerY = (figureStepBox(start, steps, width).bottom + figureStepBox(start + lengths[bend]!, steps, width).top) / 2;
-  const boxes = routeBoxes(steps, width);
-  for (let size = MAX_FIGURE; size > 0; size--) {
+  /** Halfway between the steps that end a bend. */
+  const middle = (b: number) => {
+    const start = lengths.slice(0, b).reduce((sum, length) => sum + length, 0);
+    return (figureStepBox(start, steps, width).bottom + figureStepBox(start + lengths[b]!, steps, width).top) / 2;
+  };
+  const centerY = middle(bend);
+  // Between the middles of the bends above and below, so it never meets the figure two bends away, on
+  // the same side; and inside the section's steps: the rows around it (a gate, a section's line) are
+  // drawn over it.
+  const ceiling = bend > 0 ? middle(bend - 1) : 0;
+  const floor = bend < lengths.length - 1 ? middle(bend + 1) : slotTop(steps - 1) + STEP_HEIGHT;
+  const reach = MAX_FIGURE / 2 + FIGURE_DRIFT + FIGURE_GAP;
+  const boxes = routeBoxes(steps, width).filter((box) => box.bottom > centerY - reach && box.top < centerY + reach);
+  const drifts = [0];
+  for (let d = 2; d <= FIGURE_DRIFT; d += 2) drifts.push(d, -d);
+
+  /** The figure with this longer side, where it fits nearest the middle of the bend; null if nowhere. */
+  const place = (size: number): FigureSpot | null => {
     const boxWidth = Math.round(aspect > 1 ? size / aspect : size);
     const boxHeight = Math.round(aspect > 1 ? size : size * aspect);
-    const top = centerY - boxHeight / 2;
-    const bottom = centerY + boxHeight / 2;
-    const beside = boxes.filter((box) => box.top < bottom + FIGURE_GAP && box.bottom > top - FIGURE_GAP);
-    const from = side === "right" ? Math.max(0, ...beside.map((box) => box.right)) + FIGURE_GAP : FIGURE_EDGE;
-    const to = side === "right" ? width - FIGURE_EDGE : Math.min(width, ...beside.map((box) => box.left)) - FIGURE_GAP;
-    if (to - from < boxWidth) continue;
-    let slot = steps - 1;
-    while (slot > 0 && slotTop(slot) >= bottom) slot--;
-    return { side, width: boxWidth, height: boxHeight, left: Math.round((from + to - boxWidth) / 2), slot, top: top - slotTop(slot) };
+    const rowHeight = boxHeight / shape.length;
+    for (const drift of drifts) {
+      const top = Math.round(centerY + drift - boxHeight / 2);
+      if (top < ceiling || top + boxHeight > floor) continue;
+      // The box's left edge: from lo to hi, every drawn row clear of the edge and the route beside it.
+      let lo = 0;
+      let hi = width - boxWidth;
+      shape.forEach((row, r) => {
+        if (!row) return;
+        const rowTop = top + r * rowHeight - FIGURE_GAP;
+        const rowBottom = top + (r + 1) * rowHeight + FIGURE_GAP;
+        const beside = boxes.filter((box) => box.top < rowBottom && box.bottom > rowTop);
+        if (side === "right") {
+          lo = Math.max(lo, Math.max(0, ...beside.map((box) => box.right)) + FIGURE_GAP - row.from * boxWidth);
+          hi = Math.min(hi, width - FIGURE_EDGE - row.to * boxWidth);
+        } else {
+          lo = Math.max(lo, FIGURE_EDGE - row.from * boxWidth);
+          hi = Math.min(hi, Math.min(width, ...beside.map((box) => box.left)) - FIGURE_GAP - row.to * boxWidth);
+        }
+      });
+      const from = Math.ceil(lo);
+      const to = Math.floor(hi);
+      if (from > to) continue;
+      const bottom = top + boxHeight;
+      let slot = steps - 1;
+      while (slot > 0 && slotTop(slot) >= bottom) slot--;
+      return { side, width: boxWidth, height: boxHeight, left: Math.min(to, Math.max(from, Math.round((lo + hi) / 2))), slot, top: top - slotTop(slot) };
+    }
+    return null;
+  };
+
+  // The largest size that fits: a smaller figure fits wherever a larger one does.
+  let best = place(1);
+  if (!best) return null;
+  let fits = 1;
+  let fails = MAX_FIGURE + 1;
+  while (fails - fits > 1) {
+    const size = Math.floor((fits + fails) / 2);
+    const spot = place(size);
+    if (spot) {
+      fits = size;
+      best = spot;
+    } else fails = size;
   }
-  return null;
+  return best;
 }

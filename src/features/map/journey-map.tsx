@@ -386,11 +386,11 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
           const decoration = decorations[bend] ?? figures[bend];
           if (!decoration) return null;
           if (!decoration.figure) return place.slot === row.slot ? <SideDecoration key={bend} decoration={decoration} place={place} /> : null;
-          const box = figureBox(steps, width, bend, decoration.aspect);
+          const box = figureBox(steps, width, bend, decoration.aspect, decoration.shape);
           if (box?.slot !== row.slot) return null;
           return (
             <Fragment key={bend}>
-              {wallAroundFigure(box, row.offset, width).map((piece, i) => (
+              {wallAroundFigure(box, row.offset, width, decoration.shape).map((piece, i) => (
                 <View
                   key={i}
                   pointerEvents="none"
