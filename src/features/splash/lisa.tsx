@@ -12,12 +12,12 @@ import { getSoundEnabled } from "@/features/settings/sound-setting";
 // she breathes and blinks on her own and, where she is asked to, plays her knight once. The still
 // picture (assets/splash/lisa.png, the same drawing) shows first, under her file, until she moves;
 // it stays instead of her if the file fails to play, and with Reduce Motion on. When the knight lands
-// on its new square, the board's move sound (assets/audio/hamle.wav) plays, if game sounds are on.
+// on its new square, the board's right-move sound (assets/audio/dogru_hamle.wav) plays, if game sounds are on.
 // =================================================================================================
 
 const LISA_FILE = require("../../../assets/rive/monalisa.riv") as number;
 const LISA_STILL = require("../../../assets/splash/lisa.png");
-const MOVE_SOUND = require("../../../assets/audio/hamle.wav");
+const MOVE_SOUND = require("../../../assets/audio/dogru_hamle.wav");
 
 /**
  * From her file being on screen to her move. The Rive view draws nothing for its first moment (about
