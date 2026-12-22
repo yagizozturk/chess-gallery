@@ -15,6 +15,7 @@
     "slice:painting": "tsx scripts/slice-painting.ts",
     "seed:images": "tsx scripts/seed-images.ts",
     "decoration:set": "tsx scripts/set-decoration.ts",
+    "decoration:sync": "tsx scripts/sync-decorations.ts",
     "gate:set": "tsx scripts/set-gate.ts",
     "gate:sync": "tsx scripts/sync-gates.ts",
     "section-name:sync": "tsx scripts/sync-section-names.ts",

@@ -11,6 +11,7 @@ Haritadaki her section'ın her dönemecinin boş tarafına bir süs konabilir: L
 - FR-003 `get_journey` her section'a `decorations: [{ bend, kind, path }]` ekler (bend sırasıyla). Kilitli section'lar da süslerini gösterir.
 - FR-004 İstemci (`decorations.ts` → `decorationsByBend`) public URL'yi `supabase.storage.getPublicUrl` ile kurar; section'ın dönemeç sayısını aşan satırları yok sayar. Lottie döngüde oynar, harita arkadayken durur, Reduce Motion açıkken oynamaz. Resimler `expo-image` ile diske cache'lenir.
 - FR-005 Yükleme: `npm run decoration:set -- --section <uuid> --bend <n> --file <path> --target local|remote`, kaldırma: `--remove`. Script dönemeç sayısını, uzantıyı, boyutu ve Lottie JSON'unu kontrol eder, eski dosyayı siler.
+- FR-005b Toplu düzen: assets/map/decorations.json (tablo adı → { "dönemeç": "assets/map içindeki dosya" } ya da null), `npm run decoration:sync -- --target local|remote`. Listedeki tablonun section'ları tam yazılan süsleri alır; yazılmayan dönemeç ve null elle süsü kaldırır (rastgele figür yine gelebilir). Listede olmayan tablo değişmez, haritada olmayan tablo atlanır. Ad, dönemeç ya da dosya hatalıysa hiçbir şey değişmez; aynı dosya tekrar yüklenmez.
 
 ## Kararlar
 - Her dönemece ayrı süs (section başına tek değil).
