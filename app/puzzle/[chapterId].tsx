@@ -27,6 +27,8 @@ import { PuzzleResult } from "@/features/puzzle/puzzle-result";
 import { solveAccuracy } from "@/features/puzzle/result-notes";
 import { PuzzleButton, Sparkle } from "@/features/puzzle/puzzle-ui";
 import { usePuzzlePlayer } from "@/features/puzzle/use-puzzle-player";
+import { streakAfterSolve } from "@/features/puzzle/voice/voice-director";
+import { useMasterVoice } from "@/features/puzzle/voice/use-master-voice";
 import { noteSetback } from "@/features/review/review";
 import { useBoardEffects } from "@/features/settings/board-effects-setting";
 import { useBoardTheme } from "@/features/settings/board-theme-setting";
@@ -216,6 +218,27 @@ export default function PuzzleScreen() {
     [engine?.correctMoveCount, engine?.wrongMoveCount, engine?.hintCount, puzzleSolved, mate, player.interactive],
   );
 
+  // The Master's voice (specs/031-character-voice). The streak a solve reaches is known before the
+  // server says it: from the map as it was when the step opened (a step played again does not count).
+  const [streakBefore, setStreakBefore] = useState<{ streak: number; replay: boolean } | null>(null);
+  useEffect(() => {
+    if (streakBefore || !journey || !chapterId) return;
+    const replay = journey.sections.some((s) => s.chapters.some((c) => c.chapter_id === chapterId && c.completed));
+    setStreakBefore({ streak: journey.player.clean_streak, replay });
+  }, [chapterId, journey, streakBefore]);
+  const clean = (engine?.wrongMoveCount ?? 0) === 0 && (engine?.hintCount ?? 0) === 0;
+  const voiceLine = useMasterVoice({
+    phase: engine?.phase ?? null,
+    side,
+    correct: engine?.correctMoveCount ?? 0,
+    wrong: engine?.wrongMoveCount ?? 0,
+    hints: engine?.hintCount ?? 0,
+    waiting: player.interactive,
+    mate,
+    streak: streakBefore ? streakAfterSolve({ before: streakBefore.streak, clean, replay: streakBefore.replay }) : null,
+  });
+  const voiceText = voiceLine ? t(`voice.lines.${voiceLine}` as "voice.lines.excellent") : null;
+
   const back = (
     <BackButton onPress={onBack} accessibilityLabel={player.status === "celebrating" ? t("puzzle.effects.skip") : t("puzzle.abandon")} />
   );
@@ -255,7 +278,7 @@ export default function PuzzleScreen() {
         ) : (
           <View style={styles.body}>
             <View style={styles.mentor}>
-              <Mentor events={events} status={status} watch={watch} width={boardWidth} />
+              <Mentor events={events} status={status} watch={watch} width={boardWidth} voiceText={voiceText} />
             </View>
 
             <BoardStage

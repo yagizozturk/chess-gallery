@@ -15,7 +15,8 @@ import { playFonts, puzzleColors } from "@/theme";
 // The mentor over the board (specs/020-mentor-bubble): the Master (master.tsx) leans on the board's
 // frame, reacts to the puzzle's moments and talks in a bubble drawn here. The bubble always says the
 // status ("White to play", "Correct!"); with the board effects on, the game's texts (FORK!, CHECKMATE!,
-// COMBO x3) take their turns in it first. Screen readers hear the status only.
+// COMBO x3) take their turns in it first. While the Master's voice says a line (specs/031-character-voice)
+// the bubble says that line, in the player's language, over both. Screen readers hear the status only.
 // =================================================================================================
 
 /** The Master's canvas on screen: his artboard is 480 x 480. */
@@ -41,6 +42,8 @@ type MentorProps = {
   /** The puzzle's moments the Master reacts to. */
   watch: MasterWatch;
   width: number;
+  /** The line the Master's voice says now, translated; null when he is not speaking. */
+  voiceText?: string | null;
 };
 
 // A wrong move is said in the plain colour, not in red.
@@ -55,7 +58,7 @@ const LINE_COLORS: Record<BubbleLine["kind"], string> = {
   combo: puzzleColors.bubbleCombo,
 };
 
-export function Mentor({ events, status, watch, width }: MentorProps) {
+export function Mentor({ events, status, watch, width, voiceText = null }: MentorProps) {
   const { t } = useTranslation();
   const said = useBubbleLine(events);
   const pop = useSharedValue(1);
@@ -68,9 +71,9 @@ export function Mentor({ events, status, watch, width }: MentorProps) {
         return t("puzzle.effects.combo", { count: line.count });
     }
   };
-  const text = said ? lineText(said.line) : status.text;
-  const color = said ? LINE_COLORS[said.line.kind] : TONE_COLORS[status.tone];
-  const big = said !== null;
+  const text = voiceText ?? (said ? lineText(said.line) : status.text);
+  const color = voiceText ? puzzleColors.bubbleText : said ? LINE_COLORS[said.line.kind] : TONE_COLORS[status.tone];
+  const big = voiceText === null && said !== null;
 
   // Each game text makes the bubble swell a little.
   useEffect(() => {
@@ -92,8 +95,8 @@ export function Mentor({ events, status, watch, width }: MentorProps) {
           <Path d="M22 1 C 16 9, 9 15, 0 19 C 9 19.5, 17 17.5, 22 14 Z" fill={puzzleColors.bubble} />
         </Svg>
         <Animated.View
-          key={said ? `line${said.id}` : `status${text}`}
-          entering={said ? ZoomIn.springify().damping(14) : FadeIn.duration(180)}
+          key={voiceText ? `voice${voiceText}` : said ? `line${said.id}` : `status${text}`}
+          entering={big ? ZoomIn.springify().damping(14) : FadeIn.duration(180)}
           style={styles.textBox}
         >
           <Text

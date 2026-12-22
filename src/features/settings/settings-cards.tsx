@@ -12,6 +12,7 @@ import { setBoardTheme, useBoardTheme } from "@/features/settings/board-theme-se
 import { setCoordinatesShown, useCoordinatesShown } from "@/features/settings/coordinates-setting";
 import { usePieceSet } from "@/features/settings/piece-set-setting";
 import { setSoundEnabled, useSoundEnabled } from "@/features/settings/sound-setting";
+import { setVoiceEnabled, useVoiceEnabled } from "@/features/settings/voice-setting";
 import { withButtonSound } from "@/features/sound/button-sound";
 import { setAnalyticsEnabled, useAnalyticsEnabled } from "@/lib/analytics";
 import { boardThemes, type BoardTheme, colors, playColors, playFonts, radius, spacing } from "@/theme";
@@ -20,12 +21,14 @@ import { boardThemes, type BoardTheme, colors, playColors, playFonts, radius, sp
 const ICON_SIZE = 46;
 
 /**
- * The settings, on the Profile tab (there is no Settings screen): sounds (every sound in the game), the
+ * The settings, on the Profile tab (there is no Settings screen): sounds (every sound in the game, and
+ * under it the Master's voice, specs/031-character-voice), the
  * board, the pieces, the effects, privacy (usage data, specs/029) and the licences.
  */
 export function SettingsCards() {
   const { t } = useTranslation();
   const soundOn = useSoundEnabled();
+  const voiceOn = useVoiceEnabled();
   const coordinatesShown = useCoordinatesShown();
   const boardEffects = useBoardEffects();
   const analyticsOn = useAnalyticsEnabled();
@@ -40,6 +43,15 @@ export function SettingsCards() {
           hint={t("settings.soundHint")}
           value={soundOn}
           onChange={setSoundEnabled}
+        />
+        {/* Under the game sounds: with them off he is quiet whatever this says. */}
+        <SwitchRow
+          icon={<SymbolView name={{ ios: "person.wave.2.fill", android: "record_voice_over" }} size={32} tintColor={colors.accent} />}
+          label={t("settings.voiceLabel")}
+          hint={t("settings.voiceHint")}
+          value={voiceOn}
+          onChange={setVoiceEnabled}
+          disabled={!soundOn}
         />
       </Card>
 
@@ -100,19 +112,22 @@ export function SettingsCards() {
 
 type SwitchRowProps = {
   icon: ReactNode;
-  section: string;
+  /** The card's heading; a second row in a card has none. */
+  section?: string;
   label: string;
   hint: string;
   value: boolean;
   onChange: (next: boolean) => void;
+  /** Greyed out: another switch turns it off for now. */
+  disabled?: boolean;
 };
 
-function SwitchRow({ icon, section, label, hint, value, onChange }: SwitchRowProps) {
+function SwitchRow({ icon, section, label, hint, value, onChange, disabled = false }: SwitchRowProps) {
   return (
-    <View style={styles.switchRow}>
+    <View style={[styles.switchRow, disabled && styles.disabled]}>
       <View style={styles.icon}>{icon}</View>
       <View style={styles.switchText}>
-        <AppText variant="label">{section}</AppText>
+        {section ? <AppText variant="label">{section}</AppText> : null}
         <AppText style={styles.rowTitle}>{label}</AppText>
         <AppText style={styles.hint}>{hint}</AppText>
       </View>
@@ -120,6 +135,7 @@ function SwitchRow({ icon, section, label, hint, value, onChange }: SwitchRowPro
         <Switch
           value={value}
           onValueChange={onChange}
+          disabled={disabled}
           trackColor={{ true: colors.violet, false: colors.surfaceSunken }}
           ios_backgroundColor={colors.surfaceSunken}
           thumbColor={playColors.cream}
@@ -224,6 +240,7 @@ const styles = StyleSheet.create({
   hint: { fontFamily: playFonts.body, fontSize: 15, lineHeight: 20, color: colors.accent },
   rowTitle: { fontFamily: playFonts.heading, fontSize: 22, lineHeight: 28, color: colors.text },
   switchRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  disabled: { opacity: 0.5 },
   switchText: { flex: 1, gap: 2 },
   // The switch sits in its own box, centred against the text: on its own it rides at the top of the row.
   switchBox: { alignSelf: "stretch", justifyContent: "center" },

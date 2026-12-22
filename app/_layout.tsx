@@ -14,6 +14,7 @@ import { AuthProvider } from "@/features/auth/auth-provider";
 import { useAppRouteState } from "@/features/auth/use-app-route-state";
 import { OfflineSync } from "@/features/offline/offline-sync";
 import { useActiveDays } from "@/features/review/review";
+import { setUpAudioSession } from "@/features/sound/audio-session";
 import { AppSplash } from "@/features/splash/app-splash";
 import { initErrorTracking, withErrorTracking } from "@/lib/error-tracking";
 import { watchNetwork } from "@/lib/network";
@@ -26,6 +27,8 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 initErrorTracking();
 // The connection drives React Query from the start (specs/030-offline-play).
 watchNetwork();
+// Quiet in silent mode, and the player's music goes on (specs/031-character-voice).
+setUpAudioSession();
 
 export default withErrorTracking(RootLayout);
 

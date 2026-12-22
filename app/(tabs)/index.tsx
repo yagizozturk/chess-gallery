@@ -7,6 +7,7 @@ import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { JourneyMap } from "@/features/map/journey-map";
 import { usePlayJourney } from "@/features/offline/use-play-journey";
+import { useJourneyOpenSound } from "@/features/sound/journey-open-sound";
 import { useOnline } from "@/lib/network";
 import { colors, spacing } from "@/theme";
 
@@ -16,6 +17,9 @@ export default function MapScreen() {
   // The server's journey with the offline solves on top (specs/030-offline-play).
   const { query: journey, data, pendingSync } = usePlayJourney();
   const online = useOnline();
+  const mapShown = !!data && data.sections.length > 0;
+  // Once a launch, when the map is first seen (specs/031-character-voice).
+  useJourneyOpenSound(mapShown);
 
   if (data && data.sections.length > 0) {
     return (

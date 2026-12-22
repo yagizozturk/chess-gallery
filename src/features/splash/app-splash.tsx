@@ -18,6 +18,7 @@ export const SPLASH_MS = 2000;
 const AFTER_MOVE_MS = 400;
 
 let up = true;
+const goneListeners = new Set<() => void>();
 
 /**
  * The splash still covers the first screen (true from a cold start until it leaves). What is under it
@@ -25,6 +26,19 @@ let up = true;
  */
 export function splashIsUp(): boolean {
   return up;
+}
+
+/**
+ * Calls `listener` once the splash has left (now, if it already has): what should be seen or heard on
+ * the first screen waits for it (the map's opening sound). Returns the unsubscribe.
+ */
+export function whenSplashGone(listener: () => void): () => void {
+  if (!up) {
+    listener();
+    return () => undefined;
+  }
+  goneListeners.add(listener);
+  return () => goneListeners.delete(listener);
 }
 
 type AppSplashProps = {
@@ -62,7 +76,11 @@ export function AppSplash({ ready }: AppSplashProps) {
 
   const gone = ready && timeUp;
   useEffect(() => {
-    if (gone) up = false;
+    if (!gone) return;
+    up = false;
+    const listeners = [...goneListeners];
+    goneListeners.clear();
+    listeners.forEach((listener) => listener());
   }, [gone]);
 
   if (gone) return null;
