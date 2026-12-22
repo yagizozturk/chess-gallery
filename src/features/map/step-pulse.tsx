@@ -1,58 +1,53 @@
 import { StyleSheet } from "react-native";
 import Animated, { css, useReducedMotion } from "react-native-reanimated";
+import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 
 import { pathButtonHeight } from "@/features/map/path-button";
 
-/**
- * Measured on Duolingo's map (sample-animaton/animasyon_1_selected_chapter.mov, 60 fps): the ring around
- * the step to play is the button's face colour and its line is a quarter of the button's radius. At its
- * largest it stands 0.41 of the radius off the button, a gap between them; at its smallest its inner edge
- * meets the button, so the whole line still shows all round. One beat takes 2 s: it grows fast and settles
- * (~0.9 s), then shrinks slowly and quicker towards the end (~1.1 s); it is most opaque halfway through
- * growing and faintest when smallest.
- *
- * Duolingo's button is flatter than it is wide, so a round ring clears it evenly. Ours is taller (its side
- * shows below the face): the ring takes the coin's own outline, a circle stretched by the side's depth, or
- * its top and bottom would slip under the button when it shrinks.
- */
-const RING = { reach: 0.205, line: 0.125 };
-/** Smallest over largest: the ring's outer edge one line off the button. */
-const SMALL = 0.875;
+/** The glow's width over the button's: it reaches half a button out all round. */
+const REACH = 2;
 
-const pulse = css.keyframes({
-  "0%": { transform: [{ scale: SMALL }], opacity: 0.45, animationTimingFunction: "ease-out" },
-  "23%": { transform: [{ scale: 0.975 }], opacity: 1, animationTimingFunction: "ease-out" },
-  "46%": { transform: [{ scale: 1 }], opacity: 0.85, animationTimingFunction: "ease-in" },
-  "100%": { transform: [{ scale: SMALL }], opacity: 0.45 },
+/** It breathes: swells and brightens, then settles back, once every 2.4 s. */
+const breathe = css.keyframes({
+  "0%": { transform: [{ scale: 0.9 }], opacity: 0.7, animationTimingFunction: "ease-in-out" },
+  "50%": { transform: [{ scale: 1.06 }], opacity: 1, animationTimingFunction: "ease-in-out" },
+  "100%": { transform: [{ scale: 0.9 }], opacity: 0.7 },
 });
 
 /**
- * The ring that beats around the step to play: PathButton's `under`, over the button's shadow and behind
- * its coin. With Reduce Motion it stands still at its largest.
+ * The soft golden halo round the step to play: PathButton's `under`, over the button's shadow and behind
+ * its coin, centred on the coin with its side. With Reduce Motion it stands still.
  */
 export function StepPulse({ size, color }: { size: number; color: string }) {
   const still = useReducedMotion();
-  const reach = Math.round(size * RING.reach);
-  const width = size + 2 * reach;
+  const width = size * REACH;
+  const r = width / 2;
   const place = {
-    left: -reach,
-    top: -reach,
+    left: size / 2 - r,
+    top: pathButtonHeight(size) / 2 - r,
     width,
-    height: pathButtonHeight(size) + 2 * reach,
-    borderRadius: width / 2,
-    borderWidth: Math.round(size * RING.line),
-    borderColor: color,
+    height: width,
   };
 
   return (
     <Animated.View
       pointerEvents="none"
-      style={[styles.ring, place, still ? styles.still : { animationName: pulse, animationDuration: "2s", animationIterationCount: "infinite" }]}
-    />
+      style={[styles.glow, place, still ? null : { animationName: breathe, animationDuration: "2.4s", animationIterationCount: "infinite" }]}
+    >
+      <Svg width={width} height={width}>
+        <Defs>
+          <RadialGradient id="stepGlow" cx="50%" cy="50%" r="50%">
+            <Stop offset="0.4" stopColor={color} stopOpacity={0.55} />
+            <Stop offset="0.65" stopColor={color} stopOpacity={0.22} />
+            <Stop offset="1" stopColor={color} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Circle cx={r} cy={r} r={r} fill="url(#stepGlow)" />
+      </Svg>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  ring: { position: "absolute" },
-  still: { opacity: 0.85 },
+  glow: { position: "absolute" },
 });

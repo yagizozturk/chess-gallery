@@ -88,6 +88,20 @@ export const darkMapColors = {
 } as const;
 
 /**
+ * The step to play, in every section: a gold coin with a white play triangle and a soft golden glow
+ * around it (features/map/step-node.tsx). light: the face's bright middle; rim: its darker edge; base:
+ * the coin's side; glow: the halo on the wall.
+ */
+export const currentStepColors = {
+  top: "#FFC22E",
+  light: "#FFE27A",
+  rim: "#F5A91B",
+  base: "#D4870A",
+  icon: "#FFFFFF",
+  glow: "#FFC23A",
+} as const;
+
+/**
  * One colour per section of the map, given out in map order (features/map/section-theme.ts) and repeated
  * when the sections run out. accent: playable steps and the ring around the step to play; accentDark: their sides and
  * the band at the top (white text on it); bandEdge: the band's darker bottom edge and the text on its

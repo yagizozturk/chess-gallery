@@ -1,8 +1,8 @@
 import type { LucideIcon } from "lucide-react-native";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { Pressable, type PressableProps, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import Svg, { Circle, Ellipse, Rect } from "react-native-svg";
+import Svg, { Circle, Defs, Ellipse, RadialGradient, Rect, Stop } from "react-native-svg";
 
 import { withButtonSound } from "@/features/sound/button-sound";
 import { darkMapColors } from "@/theme";
@@ -20,7 +20,11 @@ export function pathButtonHeight(size: number): number {
   return size + measure(size).depth;
 }
 
-export type PathButtonColors = { top: string; base: string; icon: string };
+/**
+ * top: the face; base: the side; icon: the icon. With light, the face glows from a bright middle out to
+ * top, inside a rim of its own colour (the gold step to play).
+ */
+export type PathButtonColors = { top: string; base: string; icon: string; light?: string; rim?: string };
 
 type PathButtonProps = Omit<PressableProps, "children" | "style"> & {
   icon: LucideIcon;
@@ -28,11 +32,14 @@ type PathButtonProps = Omit<PressableProps, "children" | "style"> & {
   size: number;
   /** Drawn over the shadow and under the coin, in the button's box: the ring round the step to play. */
   under?: ReactNode;
+  /** A solid icon (the play triangle) in place of a line drawing. */
+  iconFilled?: boolean;
 };
 
 /** A round coin of a button whose face sinks when pressed. */
-export function PathButton({ icon: Icon, colors, size, under, onPress, ...props }: PathButtonProps) {
+export function PathButton({ icon: Icon, colors, size, under, iconFilled, onPress, ...props }: PathButtonProps) {
   const pressed = useSharedValue(0);
+  const gradientId = `face${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const { depth, sink, shadowX, shadowY } = measure(size);
   const r = size / 2;
   const height = size + depth;
@@ -60,9 +67,27 @@ export function PathButton({ icon: Icon, colors, size, under, onPress, ...props 
       </Svg>
       <Animated.View style={[styles.face, { width: size, height: size }, face]}>
         <Svg width={size} height={size} style={styles.layer}>
-          <Circle cx={r} cy={r} r={r} fill={colors.top} />
+          {colors.light ? (
+            <>
+              <Defs>
+                <RadialGradient id={gradientId} cx="50%" cy="38%" r="60%">
+                  <Stop offset="0" stopColor={colors.light} />
+                  <Stop offset="1" stopColor={colors.top} />
+                </RadialGradient>
+              </Defs>
+              <Circle cx={r} cy={r} r={r} fill={colors.rim ?? colors.top} />
+              <Circle cx={r} cy={r} r={r * 0.86} fill={`url(#${gradientId})`} />
+            </>
+          ) : (
+            <Circle cx={r} cy={r} r={r} fill={colors.top} />
+          )}
         </Svg>
-        <Icon size={size * 0.5} strokeWidth={3.2} color={colors.icon} />
+        {iconFilled ? (
+          // A triangle's weight sits left of its box: nudged right to look centred.
+          <Icon size={size * 0.47} strokeWidth={2.5} strokeLinejoin="round" color={colors.icon} fill={colors.icon} style={{ marginLeft: size * 0.06 }} />
+        ) : (
+          <Icon size={size * 0.5} strokeWidth={3.2} color={colors.icon} />
+        )}
       </Animated.View>
     </Pressable>
   );
