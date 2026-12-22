@@ -40,10 +40,15 @@ export type PaintingInfo = {
   museum?: string | null;
   /** A few sentences about the painting in the player's language; null without one. */
   description?: string | null;
+  /** Two or three short facts in the player's language (specs/032); null or missing without any. */
+  facts?: PaintingFact[] | null;
   license?: string;
   source_url?: string | null;
   full_image_url?: string | null;
 };
+
+/** A short fact about a painting: a heading (≤ 28 characters) and a line or two (≤ 110). */
+export type PaintingFact = { heading: string; body: string };
 
 /** A step of a section: one chapter, one puzzle, one tile. */
 export type SectionChapter = {
@@ -98,7 +103,7 @@ export type JourneySection = {
   next_chapter_id: string | null;
   /** Guesses are not limited: from the first open tile until the painting is guessed or every tile is open. */
   can_guess: boolean;
-  painting: Pick<PaintingInfo, "id" | "width" | "height" | "title" | "artist" | "year" | "museum" | "description" | "full_image_url">;
+  painting: Pick<PaintingInfo, "id" | "width" | "height" | "title" | "artist" | "year" | "museum" | "description" | "facts" | "full_image_url">;
   /** By bend; a bend without a row stays empty. */
   decorations: SectionDecoration[];
   /** Most sections have none. */

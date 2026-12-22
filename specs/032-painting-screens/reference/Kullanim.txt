@@ -1,0 +1,11 @@
+Chess Gallery
+
+SVG dosyaları saydam zeminlidir. İkonların buton zeminleri ve plaka metni uygulamada eklenir.
+Spotlight katmanını tablonun arkasına, üst kenarından yaklaşık 50 birim yukarıya ortalayın.
+violet-halo.svg dosyasını çerçevenin arkasında ortalayın. Bariyeri isimliğin altına yerleştirin.
+frame.svg sabit örnektir. Farklı oranlar için PaintingFrame.tsx kullanın. Bu bileşen düz altın rengi kullanır ve harici paket gerektirmez.
+Örnek kullanım
+
+<PaintingFrame source={{uri: url}} imageWidth={1200} imageHeight={900} maxWidth={340} maxHeight={310} />
+
+imageWidth ve imageHeight için gerçek görsel boyutlarını kullanın. maxWidth ve maxHeight çerçeve dahil kullanılabilir alandır.

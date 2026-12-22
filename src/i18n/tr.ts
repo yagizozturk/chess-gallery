@@ -175,6 +175,15 @@ export const tr: Translation = {
     art: "Görseller ve yazı tipleri",
     libraries: "Açık kaynak yazılımlar",
   },
+  painting: {
+    unlocked: "Tablo açıldı!",
+    explore: "Tabloyu keşfet",
+    continue: "Devam et",
+    storyTitle: "Tablonun hikâyesi",
+    backToPainting: "Tabloya dön",
+    // paintings.year "c. 1665": yaklaşık, "y. 1665".
+    circa: "y. {{year}}",
+  },
   map: {
     statCoins_one: "{{count}} fırça",
     statCoins_other: "{{count}} fırça",
@@ -182,7 +191,6 @@ export const tr: Translation = {
     statStreak_other: "Temiz seri: {{count}} çözüm",
     sectionN: "Bölüm {{n}}",
     unknownPainting: "Tablo ?",
-    aboutPainting: "Tablo hakkında",
     progress: "{{open}}/{{total}}",
     enlarge: "Tabloyu tam ekran gör",
     tilesOpen: "{{open}}/{{total}} kare açık",

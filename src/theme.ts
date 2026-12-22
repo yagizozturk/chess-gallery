@@ -148,6 +148,36 @@ export const tabBarColors = {
 } as const;
 
 /**
+ * The painting screens (specs/032-painting-screens): the gallery's painting, "Painting unlocked!" and
+ * "Behind the painting". Gold frame, light and velvet rope after assets/painting/*.svg; the rest of the
+ * screen (cards, buttons, text) takes `colors`.
+ */
+export const paintingScreenColors = {
+  /** The gold metal: laurels, posts, museum icon, sparkles (top to bottom). */
+  gold: ["#FFEB87", "#FFCC30", "#FFB512", "#FFD539"],
+  goldShine: "#FFF2A8",
+  laurel: "#FFCD27",
+  laurelStem: "#FFCA2B",
+  frame: "#FFBA18",
+  /** The thin cream mat between the gold and the painting. */
+  frameMat: "#FFF1CC",
+  frameShadow: "#080623",
+  /** The light from above (spotlight.svg), from its bright middle out. */
+  spotlight: ["#FFF5B4", "#FFCF75", "#FFAC62", "#FF9D63", "#FF9460"],
+  /** The violet glow behind the frame (violet-halo.svg). */
+  halo: ["#D080FF", "#AA54FF", "#9242FF"],
+  /** The faint violet glow at the top of every painting screen. */
+  topGlow: "#5B3BC4",
+  velvet: ["#AD0647", "#E41259", "#B40445"],
+  plaque: ["#FFF1BD", "#FFDA90"],
+  plaqueEdge: "#FFF3D0",
+  plaqueText: "#2B2547",
+  plaqueSubtext: "#5A4A2E",
+  /** Fact headings on the card, in turn: green, yellow, lilac. */
+  factHeadings: ["#6EE7A0", "#FFD43B", "#C9B2FF"],
+} as const;
+
+/**
  * The board's squares (specs/021-board-themes): the player picks one on the Profile → Board colour, sage
  * (the first) until they do. Each square name takes the opposite square's colour; the frame and its deeper bottom edge
  * are darker shades of the dark square.

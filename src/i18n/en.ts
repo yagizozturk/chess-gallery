@@ -174,6 +174,15 @@ export const en = {
     art: "Artwork and fonts",
     libraries: "Open-source software",
   },
+  painting: {
+    unlocked: "Painting unlocked!",
+    explore: "Explore the painting",
+    continue: "Continue",
+    storyTitle: "Behind the painting",
+    backToPainting: "Back to painting",
+    // paintings.year "c. 1665": circa, about.
+    circa: "c. {{year}}",
+  },
   map: {
     statCoins_one: "{{count}} brush",
     statCoins_other: "{{count}} brushes",
@@ -181,7 +190,6 @@ export const en = {
     statStreak_other: "Clean streak: {{count}} solves",
     sectionN: "Section {{n}}",
     unknownPainting: "Painting ?",
-    aboutPainting: "About the painting",
     progress: "{{open}}/{{total}}",
     enlarge: "View the painting full screen",
     tilesOpen: "{{open}} of {{total}} tiles open",

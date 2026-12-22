@@ -530,8 +530,9 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
         theme={sectionTheme(Math.max(0, viewerIndex))}
         visible={viewer.open}
         unveiling={viewer.unveiling}
+        moment={viewer.moment}
         // Sharing needs the connection.
-        share={online ? viewer.moment : null}
+        canShare={online}
         onClose={onViewerClosed}
         onUrlExpired={onUrlExpired}
       />

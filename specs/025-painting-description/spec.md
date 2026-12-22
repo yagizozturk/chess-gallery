@@ -1,6 +1,6 @@
 # Feature Specification: Tablo açıklaması
 
-**Feature Branch**: `025-painting-description` | **Created**: 2026-12-17 | **Status**: Done
+**Feature Branch**: `025-painting-description` | **Created**: 2026-12-17 | **Status**: Done (ekranları specs/032-painting-screens değiştirdi: açıklama artık maddesi olmayan tablonun bilgi kartında)
 
 ## Özet
 Açılmış bir tablonun birkaç cümlelik açıklaması var. Haritadaki tam ekran görüntüleyicide tabloya basınca alttan bir panelde, Galeri popup'ında müzenin altında görünür. Şimdilik metinler lorem ipsum.

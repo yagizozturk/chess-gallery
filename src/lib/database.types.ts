@@ -237,6 +237,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"painting_facts": {
+                  Row: {
+                    "body": string,"heading": string,"locale": string,"painting_id": string,"position": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"heading": string,"locale": string,"painting_id": string,"position": number
+                  }
+                  Update: {
+                    "body"?: string,"heading"?: string,"locale"?: string,"painting_id"?: string,"position"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "painting_facts_painting_id_fkey"
+      columns: ["painting_id"]
+isOneToOne: false
+      referencedRelation: "paintings"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"painting_titles": {
                   Row: {
                     "artist_display": string,"locale": string,"painting_id": string,"title": string
