@@ -27,7 +27,7 @@ export function figureDecorations(figures: readonly MapFigure[] | undefined, pub
 export const FIGURE_SCALE = 1;
 /** …and it stands this far from the screen's edge, level with the middle of its place. */
 export const FIGURE_EDGE = 8;
-/** No brick or star of the wall this close to a figure: they are wiped out whole. */
+/** No star of the wall this close to a figure: it is wiped out whole. */
 const WALL_CLEARANCE = 10;
 
 export type FigureBox = { width: number; height: number; left: number; top: number };
@@ -49,7 +49,7 @@ export function figureBox(place: SidePlace, width: number, aspect = 1): FigureBo
 }
 
 /**
- * The wall's bricks and stars around a figure, to be covered in the wall's colour, from the top of the
+ * The wall's stars around a figure, to be covered in the wall's colour, from the top of the
  * figure's row. rowOffset: the row's top from the top of the list (the wall is fixed to the list).
  */
 export function wallAroundFigure(box: FigureBox, rowOffset: number, width: number): Box[] {
@@ -65,16 +65,16 @@ export function wallAroundFigure(box: FigureBox, rowOffset: number, width: numbe
 /** A section's figures by bend, in the hollows `decorations` leaves empty, each on its own side, none that looks like its painting. */
 export function figuresByBend(
   sectionId: string,
-  steps: number,
   places: readonly SidePlace[],
   decorations: readonly (MapDecoration | null)[],
   figures: readonly MapDecoration[],
 ): (MapDecoration | null)[] {
   const pool = figures.filter((figure) => !figure.notIn?.includes(sectionId));
   const free = places.map((place, bend) => (!decorations[bend] && place.size >= MIN_FIGURE_SIZE ? place.side : null));
+  const decorated = places.filter((_, bend) => decorations[bend]).length;
   const placed = placeFigures(
-    steps,
     free,
+    decorated,
     pool.map((figure) => figure.side),
     seededRandom(`${sectionId}:${LAUNCH}`),
   );

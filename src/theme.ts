@@ -61,12 +61,11 @@ export const mapColors = {
 } as const;
 
 /**
- * The map (specs/013-dark-map): one dark wall behind every section, faint bricks and stars on it, a gold
+ * The map (specs/013-dark-map): one dark wall behind every section, faint stars on it (no bricks), a gold
  * dotted path. Taken from the mockup (specs/013-dark-map/mockups/01-map.png).
  */
 export const darkMapColors = {
   background: "#14162E",
-  brick: "#25283F",
   star: "#454678",
   dot: "#FCC233", // the path walked
   dotAhead: "#2C3148", // the path still ahead

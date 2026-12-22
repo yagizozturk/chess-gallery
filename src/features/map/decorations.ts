@@ -9,7 +9,7 @@ export const DECORATIONS_BUCKET = "decorations";
  *   image   a still PNG, or an animated GIF or WebP, from its public URL.
  * figure: one of the figures put at random (map_figures): in a box of its own shape (aspect, height /
  * width) near the screen's edge, only in a hollow on its side, never in the sections of `notIn` (it looks
- * like their painting), and no bricks of the wall around it (figures.ts).
+ * like their painting), and no stars of the wall around it (figures.ts).
  * SVG files are not offered: the CSS and SMIL animations inside them do not play in React Native.
  */
 export type MapDecoration = { type: "lottie" | "image"; uri: string; figure?: boolean; side?: FigureSide; aspect?: number; notIn?: readonly string[] };

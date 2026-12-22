@@ -328,8 +328,8 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
     const x = stepCenterX(row.slot, steps, width);
     const places = sidePlaces(steps, width);
     const decorations = decorationsByBend(section.decorations, places.length, decorationUrl);
-    // The figures take a hollow or two the decorations leave empty.
-    const figures = figuresByBend(section.section_id, steps, places, decorations, figurePool);
+    // The figures fill the hollows the decorations leave empty, up to FIGURE_SHARE of them.
+    const figures = figuresByBend(section.section_id, places, decorations, figurePool);
     // The path below this step is walked once the step under it is solved.
     const walked = section.chapters[row.stepIndex - 1]?.completed ?? false;
     const buttonHeight = pathButtonHeight(STEP_SIZE);

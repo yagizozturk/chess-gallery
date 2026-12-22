@@ -1,7 +1,7 @@
 // =================================================================================================
-// The figures beside the route (assets/map/right-left): a few, at random, in the hollows of the S that
-// have no decoration from the database. One per section, two from FIGURE_PAIR_STEPS steps; the bricks
-// of the wall fill the other hollows. A figure stands only in a hollow on its side of the screen
+// The figures beside the route (assets/map/right-left), at random, in the hollows of the S that have
+// no decoration from the database: with the decorations, FIGURE_SHARE of a section's hollows hold a
+// picture; the others show the bare wall. A figure stands only in a hollow on its side of the screen
 // (left, right, or any). Plain data, so the tests read it without the assets.
 // =================================================================================================
 
@@ -15,14 +15,19 @@ export function fitsSide(figure: FigureSide | undefined, hollow: "left" | "right
   return figure === undefined || figure === "any" || figure === hollow;
 }
 
-/** A section this long gets a second figure. */
-export const FIGURE_PAIR_STEPS = 15;
+/** The share of a section's hollows that hold a picture (a decoration or a figure). */
+export const FIGURE_SHARE = 0.65;
 /** A hollow smaller than this has no room for a figure. */
 export const MIN_FIGURE_SIZE = 64;
 
-/** How many figures a section with this many steps gets. */
-export function figureCount(steps: number): number {
-  return steps >= FIGURE_PAIR_STEPS ? 2 : 1;
+/**
+ * How many of `hollows` hold a picture: FIGURE_SHARE of them, the fraction rounded up or down at random
+ * (4 hollows: 3 six times in ten, else 2), so the whole map comes out at FIGURE_SHARE.
+ */
+export function pictureCount(hollows: number, random: () => number): number {
+  const exact = hollows * FIGURE_SHARE;
+  const whole = Math.floor(exact);
+  return whole + (random() < exact - whole ? 1 : 0);
 }
 
 /** A small seeded random generator (mulberry32): the same seed gives the same figures. */
@@ -48,29 +53,33 @@ function shuffled<T>(items: readonly T[], random: () => number): T[] {
 
 /**
  * Which figure stands in which bend of a section: bend → figure index. `free[bend]`: the side of the
- * hollow, or null when it has a decoration or is too small. `figures`: each figure's side. A hollow
- * gets only a figure drawn for its side, so a hollow no figure fits stays empty. Two figures are not
- * put in neighbouring bends when there is a choice, and they are not the same figure when there are others.
+ * hollow, or null when it has a decoration or is too small; `decorated`: how many hollows have a
+ * decoration. Figures fill the free hollows until FIGURE_SHARE of the hollows hold a picture
+ * (pictureCount). A hollow gets only a figure drawn for its side, so a hollow no figure fits stays
+ * empty. Figures go apart first, then in neighbouring bends (on the other side of the screen), and two
+ * hollows share a figure only when no other fits.
  */
 export function placeFigures(
-  steps: number,
   free: readonly FreeHollow[],
+  decorated: number,
   figures: readonly (FigureSide | undefined)[],
   random: () => number,
 ): Map<number, number> {
   const placed = new Map<number, number>();
+  const hollows = decorated + free.filter(Boolean).length;
+  const wanted = Math.max(0, pictureCount(hollows, random) - decorated);
   const candidates = shuffled(
     free.flatMap((side, bend) => (side && figures.some((figure) => fitsSide(figure, side)) ? [bend] : [])),
     random,
   );
   const bends: number[] = [];
   for (const bend of candidates) {
-    if (bends.length >= figureCount(steps)) break;
+    if (bends.length >= wanted) break;
     if (bends.every((other) => Math.abs(other - bend) >= 2)) bends.push(bend);
   }
   // Too few hollows apart from each other: take what is left.
   for (const bend of candidates) {
-    if (bends.length >= figureCount(steps)) break;
+    if (bends.length >= wanted) break;
     if (!bends.includes(bend)) bends.push(bend);
   }
   const order = shuffled(

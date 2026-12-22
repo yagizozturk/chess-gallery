@@ -11,7 +11,7 @@
  *   …_left   only on the left
  *   …_mix    on either side
  * The map puts them at random in the hollows that have no decoration of their own (decorations.json):
- * one per section, two from 15 steps. Nothing on a figure may give a painting away: a figure that looks
+ * with the decorations, 65% of a section's hollows hold a picture (FIGURE_SHARE in figure-places.ts). Nothing on a figure may give a painting away: a figure that looks
  * like a painting is kept out of its sections with assets/map/figure-exclusions.json, edited by hand
  * (file name → painting titles, case ignored):
  *

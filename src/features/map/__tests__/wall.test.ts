@@ -6,10 +6,13 @@ import { WALL_TILE, wallPieces, wallPiecesIn } from "@/features/map/wall";
 
 describe("wallPiecesIn", () => {
   it("finds the whole pieces a box touches, in every repeat of the tile", () => {
-    const pieces = wallPieces(390);
-    const brick = pieces.find((piece) => piece.kind === "brick")!;
-    const box = { left: brick.left + 5, top: brick.top + 2 * WALL_TILE + 5, width: 4, height: 4 };
-    expect(wallPiecesIn(390, box)).toEqual([{ ...brick, top: brick.top + 2 * WALL_TILE }]);
+    const star = wallPieces(390)[0]!;
+    const box = { left: star.left + 2, top: star.top + 2 * WALL_TILE + 2, width: 4, height: 4 };
+    expect(wallPiecesIn(390, box)).toEqual([{ ...star, top: star.top + 2 * WALL_TILE }]);
+  });
+
+  it("has no bricks, only stars", () => {
+    expect(wallPieces(390).every((piece) => piece.kind === "star")).toBe(true);
   });
 
   it("finds nothing in an empty stretch of wall", () => {
@@ -45,14 +48,14 @@ describe("figureBox", () => {
 
 describe("wallAroundFigure", () => {
   it("gives the pieces near a figure from the top of its row", () => {
-    const brick = wallPieces(390).find((piece) => piece.kind === "brick")!;
+    const star = wallPieces(390)[0]!;
     const rowOffset = WALL_TILE + 100;
-    const box = { width: 100, height: 100, left: brick.left, top: brick.top + WALL_TILE - rowOffset - 50 };
+    const box = { width: 100, height: 100, left: star.left, top: star.top + WALL_TILE - rowOffset - 50 };
     expect(wallAroundFigure(box, rowOffset, 390)).toContainEqual({
-      left: brick.left,
-      top: brick.top + WALL_TILE - rowOffset,
-      width: brick.width,
-      height: brick.height,
+      left: star.left,
+      top: star.top + WALL_TILE - rowOffset,
+      width: star.width,
+      height: star.height,
     });
   });
 });
