@@ -386,7 +386,7 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
           const decoration = place.slot === row.slot ? (decorations[bend] ?? figures[bend]) : null;
           if (!decoration) return null;
           if (!decoration.figure) return <SideDecoration key={bend} decoration={decoration} place={place} />;
-          const box = figureBox(place, width);
+          const box = figureBox(place, width, decoration.aspect);
           return (
             <Fragment key={bend}>
               {wallAroundFigure(box, row.offset, width).map((piece, i) => (

@@ -8,20 +8,28 @@ import { useReducedMotion } from "react-native-reanimated";
 import type { MapDecoration } from "@/features/map/decorations";
 import { useLottieSource } from "@/features/offline/lottie-cache";
 
-/** A decoration in a square box (left, top: in its row). Touches go through it. */
-export function SideDecoration({ decoration, place }: { decoration: MapDecoration; place: { size: number; left: number; top: number } }) {
-  const { size, left, top } = place;
+/** A decoration in its box (left, top: in its row): a square place, or a figure's own box. Touches go through it. */
+export function SideDecoration({
+  decoration,
+  place,
+}: {
+  decoration: MapDecoration;
+  place: { size: number; left: number; top: number } | { width: number; height: number; left: number; top: number };
+}) {
+  const { left, top } = place;
+  const width = "size" in place ? place.size : place.width;
+  const height = "size" in place ? place.size : place.height;
   return (
     <View
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ position: "absolute", left, top, width: size, height: size }}
+      style={{ position: "absolute", left, top, width, height }}
     >
       {decoration.type === "lottie" ? (
-        <LoopingLottie uri={decoration.uri} width={size} height={size} />
+        <LoopingLottie uri={decoration.uri} width={width} height={height} />
       ) : (
-        <Image source={{ uri: decoration.uri }} contentFit="contain" cachePolicy="disk" style={{ width: size, height: size }} />
+        <Image source={{ uri: decoration.uri }} contentFit="contain" cachePolicy="disk" style={{ width, height }} />
       )}
     </View>
   );

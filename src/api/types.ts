@@ -121,7 +121,14 @@ export type MapFigure = {
   kind: DecorationKind;
   /** Path in the public decorations bucket (figures/…). */
   path: string;
+  /** The side of the screen it is drawn for (_right, _left, _mix in its file name). Missing before 2026-12-22: any. */
+  side?: FigureSide;
+  /** Height / width of the picture. Missing before 2026-12-22: 1 (square). */
+  aspect?: number;
 };
+
+/** Where a figure may stand: in a hollow on the left of the route, on the right, or on either. */
+export type FigureSide = "left" | "right" | "any";
 
 export type Journey = {
   sections: JourneySection[];
