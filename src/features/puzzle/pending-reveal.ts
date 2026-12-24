@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
 
-// What the map shows when the player comes back from a solved puzzle: the tile whose cloth
-// lifts (and, at the 4th, the guess notice). Set by the result screen's Continue, consumed by the map.
-export type PendingReveal = { sectionId: string; tileIndex: number };
+// What the map shows when the player comes back from a solved puzzle: the solved step ticked, the next one
+// lighting up, the tile whose cloth lifts (and, at the 4th, the guess notice). Set by the result screen's
+// Continue, consumed by the map.
+export type PendingReveal = { sectionId: string; chapterId: string; tileIndex: number };
 
 let pending: PendingReveal | null = null;
 const listeners = new Set<() => void>();

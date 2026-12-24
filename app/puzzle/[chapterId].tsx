@@ -167,8 +167,8 @@ export default function PuzzleScreen() {
    */
   const keepReveal = () => {
     const result = player.result;
-    if (result && sectionId && result.revealed_tile_index !== null) {
-      setPendingReveal({ sectionId, tileIndex: result.revealed_tile_index });
+    if (result && sectionId && chapterId && result.revealed_tile_index !== null) {
+      setPendingReveal({ sectionId, chapterId, tileIndex: result.revealed_tile_index });
     }
   };
 

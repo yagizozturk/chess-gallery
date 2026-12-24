@@ -20,7 +20,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
-import type { GuessResult, Journey, JourneySection } from "@/api/types";
+import type { GuessResult, Journey, JourneySection, SectionChapter } from "@/api/types";
 import { Chunky } from "@/components/chunky";
 import { TAB_BAR_HEIGHT } from "@/components/tab-bar";
 import { useToast } from "@/components/toast";
@@ -55,7 +55,7 @@ import { SectionDivider } from "@/features/map/section-divider";
 import { sectionTheme } from "@/features/map/section-theme";
 import { SideDecoration } from "@/features/map/side-decoration";
 import { takeStepFocus } from "@/features/map/step-focus";
-import { StepNode } from "@/features/map/step-node";
+import { type StepEntrance, StepNode } from "@/features/map/step-node";
 import { OfflineBanner } from "@/features/offline/offline-banner";
 import { requireOnline } from "@/features/offline/require-online";
 import { StepPopup } from "@/features/map/step-popup";
@@ -69,6 +69,10 @@ import { darkMapColors, spacing } from "@/theme";
 
 /** Where on the screen the map puts the step it scrolls to, as a share of the visible height. */
 const FOCUS_AT = 0.5;
+/** Back from a solve: the solved step is ticked once the puzzle screen has slid away… */
+const WAIT_MS = 450;
+/** …and the next step lights up this long after. */
+const TICK_TO_GLOW_MS = 700;
 /** The square button that glides back to the step to play. */
 const RETURN_SIZE = 58;
 /** Under the first section. The tab bar sits below the list, not over it. */
@@ -146,6 +150,12 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
   /** The viewer to open once the guess modal is gone. */
   const [nextViewer, setNextViewer] = useState<ViewerPanel | null>(null);
   const [popup, setPopup] = useState<StepPopupState | null>(null);
+  /**
+   * Back from a solve: the solved step is ticked (tick), then the next one lights up (glow). Until it
+   * starts (the map shown again, the new tile in the data, the puzzle screen gone: wait) both keep the
+   * look they had: the solved step gold, the next one grey.
+   */
+  const [stepAnim, setStepAnim] = useState<{ solvedId: string; nextId: string | null; phase: "wait" | "tick" | "glow" } | null>(null);
 
   const followScroll = useCallback(() => {
     setBandSection(sectionAt(rows, scrollY.current, visibleHeight));
@@ -239,7 +249,9 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
     if (!pending || !focused) return;
     const section = sections.find((s) => s.section_id === pending.sectionId);
     if (section && !section.tiles.some((tile) => tile.tile_index === pending.tileIndex)) return;
-    if (!takePendingReveal() || !section) return;
+    const taken = takePendingReveal();
+    if (!taken || !section) return;
+    setStepAnim(reduceMotion ? null : { solvedId: taken.chapterId, nextId: currentId, phase: "wait" });
     // The final step: the whole painting opens full screen, its covers lifting there unless the
     // painting was guessed (and so uncovered) before. Its last tile already opened in the popup.
     if (section.tiles_open >= section.total_tiles) {
@@ -255,7 +267,21 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
     if (announcesGuess(section)) announceGuess();
     const next = rows.find((row) => row.key === section.next_chapter_id);
     if (next && stepDirection(next, scrollY.current, visibleHeight)) scrollToRow(next);
-  }, [pending, focused, sections, rows, visibleHeight, scrollToRow, announceGuess]);
+  }, [pending, focused, sections, rows, visibleHeight, scrollToRow, announceGuess, reduceMotion, currentId]);
+
+  // The tick once the puzzle screen has slid away, the next step's light once the tick is done; the map
+  // left, the animation is over.
+  useEffect(() => {
+    if (!stepAnim) return;
+    if (!focused) {
+      setStepAnim(null);
+      return;
+    }
+    if (stepAnim.phase === "glow") return;
+    const [after, next] = stepAnim.phase === "wait" ? [WAIT_MS, "tick" as const] : [TICK_TO_GLOW_MS, "glow" as const];
+    const timeout = setTimeout(() => setStepAnim((anim) => anim && { ...anim, phase: next }), after);
+    return () => clearTimeout(timeout);
+  }, [stepAnim, focused]);
 
   const openPainting = (sectionId: string) => setViewer({ sectionId, open: true, unveiling: false, coins: 0, moment: null });
 
@@ -318,12 +344,31 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
     if (viewer.moment) requestReview();
   };
 
+  /** The state a step shows, which lags behind the data while the player is coming back from a solve. */
+  const stepLook = (chapter: SectionChapter, state: StepState): StepState => {
+    const id = chapter.chapter_id;
+    if (pending) {
+      if (id === pending.chapterId && chapter.completed) return "current";
+      if (id === currentId && id !== pending.chapterId) return "locked";
+      return state;
+    }
+    if (stepAnim?.phase === "wait" && id === stepAnim.solvedId) return "current";
+    if (stepAnim && stepAnim.phase !== "glow" && id === stepAnim.nextId) return "locked";
+    return state;
+  };
+  const stepEntrance = (id: string): StepEntrance | undefined => {
+    if (pending || !stepAnim || stepAnim.phase === "wait") return undefined;
+    if (id === stepAnim.solvedId) return "tick";
+    return id === stepAnim.nextId && stepAnim.phase === "glow" ? "glow" : undefined;
+  };
+
   const renderStep = (row: StepRow) => {
     const section = sections[row.sectionIndex]!;
     const theme = sectionTheme(row.sectionIndex);
     const chapter = section.chapters[row.stepIndex]!;
     const steps = section.chapters.length;
-    const state = stepState(chapter, section, currentId);
+    const state = stepLook(chapter, stepState(chapter, section, currentId));
+    const entrance = stepEntrance(chapter.chapter_id);
     const x = stepCenterX(row.slot, steps, width);
     const places = sidePlaces(steps, width);
     const decorations = decorationsByBend(section.decorations, places.length, decorationUrl);
@@ -357,7 +402,8 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
                 state={state}
                 theme={theme}
                 label={t("section.finalReveal")}
-                onPress={() => onStepPress(section, row, state, place.anchor)}
+                entrance={entrance}
+                onPress={() => onStepPress(section, row, stepState(chapter, section, currentId), place.anchor)}
               />
             </View>
           ) : null}
@@ -372,7 +418,8 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
             type={chapter.type}
             state={state}
             theme={theme}
-            onPress={() => onStepPress(section, row, state, place.anchor)}
+            entrance={entrance}
+            onPress={() => onStepPress(section, row, stepState(chapter, section, currentId), place.anchor)}
           />
         </View>
       );
