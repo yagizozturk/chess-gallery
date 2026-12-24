@@ -10,11 +10,12 @@ import { StyleSheet, View, type ViewStyle } from "react-native";
 
 import type { PaintingFact, PaintingFactKind } from "@/api/types";
 import { AppText } from "@/components/app-text";
+import { Card } from "@/components/card";
 import { Chunky } from "@/components/chunky";
 import { MuseumIcon } from "@/features/painting/art";
 import { type CardContent, factColor } from "@/features/painting/facts";
 import { FRAME_GOLD, FRAME_MAT } from "@/features/painting/layout";
-import { colors, darkMapColors, paintingScreenColors, playFonts, radius, spacing } from "@/theme";
+import { colors, darkMapColors, paintingScreenColors, playFonts, spacing } from "@/theme";
 
 // The parts the painting screens share (specs/032-painting-screens): the gallery's painting and the map's viewer.
 
@@ -74,11 +75,11 @@ const KIND_ICONS: Record<PaintingFactKind, typeof Eye> = { look: Eye, story: Scr
 export function FactCard({ content }: { content: CardContent }) {
   if (!content) return null;
   return (
-    <View style={styles.card}>
+    <Card style={styles.card}>
       {content.kind === "facts"
         ? content.facts.map((fact, index) => <Fact key={index} fact={fact} index={index} />)
         : content.lines.map((line, index) => <Bullet key={index} text={line} index={index} />)}
-    </View>
+    </Card>
   );
 }
 
@@ -152,17 +153,8 @@ const styles = StyleSheet.create({
   canvas: { borderRadius: 2, overflow: "hidden", backgroundColor: "#2A2320" },
   museum: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingHorizontal: spacing.lg },
   museumText: { flexShrink: 1, fontFamily: playFonts.bodyBold, fontSize: 17, lineHeight: 23, textAlign: "center" },
-  card: {
-    alignSelf: "stretch",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    borderRadius: radius.xl,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderBottomWidth: 5,
-    borderBottomColor: colors.cardEdge,
-    backgroundColor: colors.surface,
-  },
+  // The shared Card draws the face and its darker edge; the rules between facts space them, not a gap.
+  card: { alignSelf: "stretch", gap: 0 },
   item: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md, paddingVertical: spacing.sm },
   itemText: { flex: 1, gap: 1 },
   badge: { width: BADGE, height: BADGE, borderRadius: BADGE / 2, borderWidth: 1.5, alignItems: "center", justifyContent: "center", marginTop: 2 },
