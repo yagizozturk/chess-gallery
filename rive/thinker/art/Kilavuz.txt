@@ -1,0 +1,19 @@
+DÜŞÜNEN ADAM • Chess Gallery
+1254 × 1254 px, saydam tuval. Tüm koordinatlar sol üstten ölçülür.
+
+Dusunen.svg görünür 43 grubu içerir. Bu dosyayla başlarsan Parts klasöründen 26, 29 ve 33 numaralı alternatifleri ekle. İstersen bunun yerine 46 ayrı SVG'yi numara sırasıyla arkadan öne yerleştir. Ortak tuvalin kenarlarını kırpma. Dusunen-Parts.svg parça kataloğudur.
+
+Pivots.csv önerilen grup, dönüş merkezi ve durağan çizimdeki görünürlük değerlerini verir. Near izleyiciye yakın, Far uzakta. L ve R izleyicinin solunu ve sağını belirtir. Head grubunu Statue içine, boynun önüne ve yumruğun arkasına yerleştir. Başın merkezi (478,480), Idea grubunun merkezi (706,293). Zemini bağımsız bırak. Yüz ifadesi değişirken baş sabit kalır.
+
+Squares.csv 8 × 8 tahtanın kare merkezlerini içerir. a1 sol altta. At b7, kale f7, siyah piyon b2, beyaz piyon f2. Taşın alt merkezini ilgili kareye hizala. Tahtayı taşırsan aynı dönüşümü taşlara ve koordinatlara uygula. Bu dekoratif bir sahnedir, çözülebilir bir konum değildir.
+
+Dusunen-Motion.svg tarayıcıda oynatılabilen 4,8 saniyelik döngüdür. Rive projesinde animasyonları ayrıca kur.
+0,00 s   Idea grubunu gizle. Gözler açık, Frown görünür.
+1,01 s   Pupil_L sola 10 px, Pupil_R sola 5 px kayar.
+1,58 s   Bakış ortaya döner, kaşlar 3 px iner.
+1,87 s   Eye ve Pupil yerine Blink çiftini göster. 2,06 s'de gözleri aç.
+2,40 s   Göz bebeklerini 4 px sağa ve hafif yukarı taşı.
+2,59 s   Kaşları 18 px kaldır. Idea grubunu %50 ölçeğe getir.
+2,78 s   Smile ile Frown'u değiştir. Ampul %112'ye büyür, ışınlar belirir.
+2,98 s   Ampul normal boyutuna döner. Işınların opaklığını değiştir.
+4,42 s   Ampulü gizleyip başlangıç ifadesine dön.
