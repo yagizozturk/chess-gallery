@@ -34,10 +34,12 @@ type PathButtonProps = Omit<PressableProps, "children" | "style"> & {
   under?: ReactNode;
   /** A solid icon (the play triangle) in place of a line drawing. */
   iconFilled?: boolean;
+  /** A line drawing's stroke, in place of the usual 3.2 (the solved step's bolder tick). */
+  iconStroke?: number;
 };
 
 /** A round coin of a button whose face sinks when pressed. */
-export function PathButton({ icon: Icon, colors, size, under, iconFilled, onPress, ...props }: PathButtonProps) {
+export function PathButton({ icon: Icon, colors, size, under, iconFilled, iconStroke = 3.2, onPress, ...props }: PathButtonProps) {
   const pressed = useSharedValue(0);
   const gradientId = `face${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const { depth, sink, shadowX, shadowY } = measure(size);
@@ -86,7 +88,7 @@ export function PathButton({ icon: Icon, colors, size, under, iconFilled, onPres
           // A triangle's weight sits left of its box: nudged right to look centred.
           <Icon size={size * 0.47} strokeWidth={2.5} strokeLinejoin="round" color={colors.icon} fill={colors.icon} style={{ marginLeft: size * 0.06 }} />
         ) : (
-          <Icon size={size * 0.5} strokeWidth={3.2} color={colors.icon} />
+          <Icon size={size * 0.5} strokeWidth={iconStroke} color={colors.icon} />
         )}
       </Animated.View>
     </Pressable>

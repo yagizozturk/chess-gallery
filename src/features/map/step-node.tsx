@@ -48,6 +48,8 @@ const spread = css.keyframes({
   "100%": { transform: [{ scale: 1.8 }], opacity: 0 },
 });
 
+/** The solved step's tick: bolder than the other icons' lines, so it reads at a glance. */
+const TICK_STROKE = 4.8;
 const POP_MS = 480;
 const FADE_MS = 220;
 /** The look changes as the coin dips. */
@@ -73,6 +75,7 @@ export function StepNode({ number, type, state, theme, onPress, label, entrance 
     <PathButton
       icon={current ? Play : state === "completed" ? Check : stepIcon(type)}
       iconFilled={current}
+      iconStroke={state === "completed" ? TICK_STROKE : undefined}
       colors={colors}
       size={STEP_SIZE}
       under={
