@@ -244,6 +244,15 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
 
   const announceGuess = useCallback(() => toast.show({ title: t("section.newGuess"), tone: "gold" }), [toast, t]);
 
+  /**
+   * The step a solve in this section made playable: its next step, or, the section done, the step the map
+   * now points to. Not that one after a guessed painting's last step: the map had already moved on.
+   */
+  const playableAfter = useCallback(
+    (section: JourneySection | undefined) => (section ? (section.next_chapter_id ?? (section.guessed_correctly ? null : currentId)) : null),
+    [currentId],
+  );
+
   // Back from a solved puzzle: once the new tile is in the data, the next step glides to the middle of
   // the screen (unless it is about there already: one left near an edge or off screen would light up
   // out of sight), and at the 4th open tile the guess is announced. The tile's cloth already lifted in
@@ -254,7 +263,7 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
     if (section && !section.tiles.some((tile) => tile.tile_index === pending.tileIndex)) return;
     const taken = takePendingReveal();
     if (!taken || !section) return;
-    setStepAnim(reduceMotion ? null : { solvedId: taken.chapterId, nextId: currentId, phase: "wait" });
+    setStepAnim(reduceMotion ? null : { solvedId: taken.chapterId, nextId: playableAfter(section), phase: "wait" });
     // The final step: the whole painting opens full screen, its covers lifting there unless the
     // painting was guessed (and so uncovered) before. Its last tile already opened in the popup.
     if (section.tiles_open >= section.total_tiles) {
@@ -272,7 +281,7 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
     if (!next) return;
     const offset = rowOffset(next);
     if (Math.abs(offset - scrollY.current) > CENTER_SLACK) glideToOffset(offset);
-  }, [pending, focused, sections, rows, rowOffset, glideToOffset, announceGuess, reduceMotion, currentId]);
+  }, [pending, focused, sections, rows, rowOffset, glideToOffset, announceGuess, reduceMotion, playableAfter]);
 
   // The tick once the puzzle screen has slid away, the next step's light once the tick is done; the map
   // left, the animation is over.
@@ -350,11 +359,12 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
   };
 
   /** The state a step shows, which lags behind the data while the player is coming back from a solve. */
+  const pendingNextId = pending ? playableAfter(sections.find((section) => section.section_id === pending.sectionId)) : null;
   const stepLook = (chapter: SectionChapter, state: StepState): StepState => {
     const id = chapter.chapter_id;
     if (pending) {
       if (id === pending.chapterId && chapter.completed) return "current";
-      if (id === currentId && id !== pending.chapterId) return "locked";
+      if (id === pendingNextId && id !== pending.chapterId) return "locked";
       return state;
     }
     if (stepAnim?.phase === "wait" && id === stepAnim.solvedId) return "current";

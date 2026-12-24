@@ -58,12 +58,13 @@ const SPREAD_MS = 650;
 
 /**
  * A step on the map: a coin whose colour says the state (section-theme.ts stepTone): solved in the section's
- * bright colour with a white tick, playable bright with its type's icon, locked grey with a faint icon. The
- * step to play is gold in every section, a white play triangle on it and a golden glow breathing round it.
+ * bright colour with a white tick, locked grey with a faint icon. A step to play is gold in every section, a
+ * white play triangle on it and a golden glow breathing round it: the one the map points to (current) and
+ * the next step of an earlier section left unfinished, a guessed painting's (open).
  */
 export function StepNode({ number, type, state, theme, onPress, label, entrance }: StepNodeProps) {
   const { t } = useTranslation();
-  const current = state === "current";
+  const current = state === "current" || state === "open";
   const colors = current ? currentStepColors : stepTone(state, theme);
   const glow = <StepPulse size={STEP_SIZE} color={currentStepColors.glow} />;
 
