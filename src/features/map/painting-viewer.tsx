@@ -262,7 +262,7 @@ export function restHeight({ scale, contentWidth, ropeHeight, heading, name, byl
     estimateLines(text, size * scale, textWidth) * lineHeight * scale;
   return (
     TOP_HEIGHT +
-    34 * Math.min(scale, 1.2) - spacing.md +
+    spacing.sm + 34 * Math.min(scale, 1.2) +
     (heading ? GAP + lines(heading, 32, 38, contentWidth) : 0) +
     GAP + SPOTLIGHT_OVER_MAX +
     GAP + PLAQUE_CHROME + lines(name, 26, 31, plaqueWidth) + (byline ? lines(byline, 17, 22, plaqueWidth) : 0) +
@@ -311,8 +311,9 @@ const styles = StyleSheet.create({
   shareButton: { minHeight: TOP_BUTTON, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg },
   shareLabel: { fontFamily: playFonts.heading, fontSize: 18, lineHeight: 24, color: darkMapColors.buttonText },
   scroll: { flex: 1 },
-  content: { alignSelf: "center", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.xl, paddingBottom: spacing.lg },
-  levelRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.md, marginTop: -spacing.md },
+  // The scroll clips at its top: the level row starts a little under the top bar, never pulled up into it.
+  content: { alignSelf: "center", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: spacing.lg },
+  levelRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.md },
   level: { flexShrink: 1, fontFamily: playFonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: 1, color: colors.yellow, textAlign: "center" },
   unlocked: { fontFamily: playFonts.heading, fontSize: 32, lineHeight: 38, color: colors.text, textAlign: "center" },
   stage: { alignSelf: "stretch", alignItems: "center" },
