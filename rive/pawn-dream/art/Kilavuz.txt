@@ -1,0 +1,15 @@
+AYNADAKİ PİYON • Chess Gallery
+1254 × 1254 px • Şeffaf zemin • L ve R izleyicinin solu ve sağı
+
+Piyon.svg dosyasında ilk pozun 37 görünür grubu var. Alternatif ifadeler için Parts içinden 14, 18, 20, 34, 38 ve 40 numaralı dosyaları ekle. Diğer seçenek 43 dosyanın hepsini aynı tuvalde, sıra numarasına göre arkadan öne yerleştirmek. Piyon-Parts.svg yalnızca parça kataloğudur.
+
+Pivots.csv koordinatları sol üstten ölçülür. visible=0 olan parçaları başlangıçta gizle. Grup merkezleri için Pawn (350,993), Mirror (750,606), Queen (744,897) kullan. Ground ayrı kalır. Queen grubunu Glass ve Gleam üzerine, Frame altına yerleştir. Yansımayı hareket ettirirsen Glass kopyasını kırpma maskesi olarak kullan. Ray parçaları piyonla zıplar. Spark parçaları kendi merkezlerinde büyüyüp küçülür.
+
+Piyon-Motion.svg tarayıcıda oynayan 4 saniyelik döngüdür. Rive projesi ve kemikler ayrıca kurulmalıdır.
+0,00 s  İki karakter de gülümser. Işınlar gizli.
+0,60 s  Smile yerine Mouth, üç ışın görünür.
+0,92 s  Piyonun tabanını sabit tut. Ölçeği yatay %108, dikey %89 yap.
+1,12 s  Vezir göz kırpar. Eye ve Pupil yerine Blink göster. 0,16 s sonra geri al.
+1,68 s  Piyon tabanını 102 px yukarı taşı.
+2,08 s  Yere in. 2,24 s'de ölçeği %109 ve %90 yap. 2,48 s'de normale dön.
+3,04 s  Piyon göz kırpar. 3,20 s'de başlangıç ifadesine dön.

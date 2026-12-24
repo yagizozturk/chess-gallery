@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PawnDream preview</title>
+<!--
+  Plays the published file in a browser with Rive's web runtime (fetched from unpkg, so it needs the
+  internet once). A browser will not read the file from file://, so serve the folder:
+
+      cd <the repository>           python3 -m http.server 8000
+      open http://localhost:8000/rive/pawn-dream/preview/
+
+  It looks for the file next to this folder (../PawnDream.riv, as in the zip), then in the app's assets
+  (../../../assets/rive/pawn-dream.riv), or at ?src=<url>.
+
+  Left alone it does what it does in the app: breathing, blinks, sparkles, the gleam, idle bits and the
+  story every 12 to 20 s, all timed by the file. A click on the picture is the tap. The buttons fire
+  the view model's triggers; the box is isActive.
+
+  A file published on Rive's Free plan opens with Rive's own splash screen: black with the Rive mark for
+  the first 3 to 4 s, then the picture.
+-->
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+         gap: 16px; background: #14162E; color: #F3EEF9; font: 15px/1.4 system-ui, sans-serif; }
+  canvas { width: min(88vmin, 600px); height: min(88vmin, 600px); cursor: pointer; touch-action: manipulation; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; max-width: 640px; }
+  button { font: inherit; color: #2B2547; background: #FEC537; border: 0; border-bottom: 3px solid #C98A12; border-radius: 12px;
+           padding: 8px 14px; cursor: pointer; }
+  button:active { transform: translateY(2px); border-bottom-width: 1px; }
+  label { display: flex; gap: 6px; align-items: center; padding: 0 8px; }
+  #note { color: #9EA3C0; min-height: 1.4em; text-align: center; padding: 0 16px; }
+  .sizes canvas { cursor: default; }
+</style>
+</head>
+<body>
+<canvas id="stage" width="1200" height="1200"></canvas>
+<div class="row">
+  <button data-trigger="onTap">onTap</button>
+  <button data-trigger="playStory">playStory</button>
+  <button data-trigger="pawnBlink">pawnBlink</button>
+  <button data-trigger="queenBlink">queenBlink</button>
+  <button data-trigger="queenWink">queenWink</button>
+  <button data-trigger="mirrorGleam">mirrorGleam</button>
+  <label><input id="active" type="checkbox" checked> isActive</label>
+</div>
+<div id="note">Loading…</div>
+
+<script src="https://unpkg.com/@rive-app/canvas@2.61.0"></script>
+<script>
+  const note = document.getElementById("note");
+  const candidates = [new URLSearchParams(location.search).get("src"), "../PawnDream.riv", "../../../assets/rive/pawn-dream.riv"];
+
+  async function firstThatExists(urls) {
+    for (const url of urls.filter(Boolean)) {
+      try {
+        if ((await fetch(url, { method: "HEAD" })).ok) return url;
+      } catch { /* try the next one */ }
+    }
+    return null;
+  }
+
+  firstThatExists(candidates).then((src) => {
+    if (!src) {
+      note.textContent = "No PawnDream.riv found. Publish it first: rive rive/pawn-dream --publish";
+      return;
+    }
+    const file = new rive.Rive({
+      src,
+      canvas: document.getElementById("stage"),
+      artboard: "PawnDream",
+      stateMachines: "PawnDreamController",
+      autoplay: true,
+      autoBind: true, // binds the file's default view model instance, the one with isActive and the triggers
+      layout: new rive.Layout({ fit: rive.Fit.Contain }),
+      onLoad: () => {
+        file.resizeDrawingSurfaceToCanvas();
+        const model = file.viewModelInstance;
+        if (!model) {
+          note.textContent = "The file has no view model instance: the buttons do nothing.";
+          return;
+        }
+        for (const button of document.querySelectorAll("button[data-trigger]")) {
+          button.addEventListener("click", () => model.trigger(button.dataset.trigger).trigger());
+        }
+        const active = document.getElementById("active");
+        active.addEventListener("change", () => { model.boolean("isActive").value = active.checked; });
+        note.textContent = "Click the picture to tap it. Left alone, the story plays every 12 to 20 s.";
+        window.pawnDream = { file, model }; // for the console
+      },
+      onLoadError: () => { note.textContent = "The file did not load: " + src; },
+    });
+    window.addEventListener("resize", () => file.resizeDrawingSurfaceToCanvas());
+  });
+</script>
+</body>
+</html>
