@@ -45,7 +45,7 @@ const PLAQUE_CHROME = spacing.sm + 2 * spacing.md + 2;
 const FOOTER = spacing.md + 56 + 6;
 /** The covered painting is seen for a moment before its covers lift. */
 const UNVEIL_DELAY_MS = 600;
-/** The confetti bursts once the viewer has faded in, just before the covers lift. */
+/** The confetti bursts once the viewer has faded in, just before the covers lift (at every win, covered or not). */
 const CONFETTI_DELAY_MS = 250;
 /** What comes after the covers (the name, the facts, Share) fades in this long after the viewer opens. */
 const AFTER_COVERS_MS = 900;
@@ -233,7 +233,8 @@ function ViewerContent({ section, number, theme, unveiling, moment, canShare, on
         <Button title={t("painting.continue")} variant="secondary" onPress={onClose} />
       </View>
 
-      {unveiling ? <Confetti x={width / 2} y={insets.top + TOP_HEIGHT + (moment ? 140 : 96) + spotOver + framed.height / 2} delay={CONFETTI_DELAY_MS} /> : null}
+      {/* Every win celebrates: the last step of a painting guessed before has no covers to lift, but is won all the same. */}
+      {unveiling || moment ? <Confetti x={width / 2} y={insets.top + TOP_HEIGHT + (moment ? 140 : 96) + spotOver + framed.height / 2} delay={CONFETTI_DELAY_MS} /> : null}
 
     </View>
   );
