@@ -1,3 +1,4 @@
+import { useAudioPlayer } from "expo-audio";
 import { Image, type ImageSource } from "expo-image";
 import { SymbolView } from "expo-symbols";
 import { type ReactNode, useEffect, useState } from "react";
@@ -9,25 +10,33 @@ import Svg, { Defs, Ellipse, RadialGradient, Stop } from "react-native-svg";
 
 import type { JourneySection, SaveAttemptResult } from "@/api/types";
 import { AppText } from "@/components/app-text";
+import { Confetti } from "@/components/confetti";
 import { Trophy, TROPHY_ART, trophyBox } from "@/components/trophy";
 import { TileMosaic } from "@/features/map/tile-mosaic";
 import { aboveLevelBy, coinsNote, formatSolveTime } from "@/features/puzzle/result-notes";
 import { PuzzleButton } from "@/features/puzzle/puzzle-ui";
+import { useSoundEnabled } from "@/features/settings/sound-setting";
 import { withButtonSound } from "@/features/sound/button-sound";
 import { colors, darkMapColors, playFonts, puzzleColors, radius, spacing } from "@/theme";
 
 // The result screen (specs/022-result-screen): over the whole puzzle screen once the solve is saved (and
 // the board's celebration is over). The painting so far, the new tile's cloth lifting (the trophy turning
 // when no tile opened), "Puzzle solved!", a word for a puzzle above the player's level (else perfect, or with a
-// hint), the time, accuracy, brushes and rating in four boxes, Continue and Play again.
+// hint), the time, accuracy and brushes in three small boxes, the player's puzzle rating before and after in a
+// wide one, Continue and Play again. It opens with a burst of confetti and the victory sound.
 
 const STAR: ImageSource = require("../../../assets/level/level-star.png");
 const BRUSH: ImageSource = require("../../../assets/icons/icon-art-pen.png");
+const VICTORY = require("../../../assets/audio/bolum_zaferi.wav");
 
 /** The content's width on a wide screen. */
 const MAX_CONTENT = 460;
 const MAX_TROPHY = 280;
 const STAT_ICON = 38;
+/** The icon over the number in the three small boxes. */
+const SMALL_ICON = 30;
+/** The confetti bursts as the screen has faded in. */
+const CONFETTI_DELAY_MS = 150;
 /** The painting's cream frame, as on the map's band. */
 const PAINTING_FRAME = 5;
 const MAX_PAINTING = 300;
@@ -153,7 +162,18 @@ function Glow({ width, height }: { width: number; height: number }) {
 
 type StatProps = { label: string; color: string; icon: ReactNode; value: ReactNode; accessibilityLabel: string; delay: number };
 
-/** One of the four boxes: the name on a coloured band, the icon and the number under it. */
+/** The name on a box's coloured band. */
+function StatBand({ label, color }: { label: string; color: string }) {
+  return (
+    <View style={[styles.statBand, { backgroundColor: color }]}>
+      <AppText style={styles.statLabel} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
+        {label}
+      </AppText>
+    </View>
+  );
+}
+
+/** One of the three small boxes: the name on a coloured band, the icon over the number. */
 function Stat({ label, color, icon, value, accessibilityLabel, delay }: StatProps) {
   return (
     <Animated.View
@@ -162,19 +182,88 @@ function Stat({ label, color, icon, value, accessibilityLabel, delay }: StatProp
       accessible
       accessibilityLabel={accessibilityLabel}
     >
-      <View style={[styles.statBand, { backgroundColor: color }]}>
-        <AppText style={styles.statLabel} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-          {label}
-        </AppText>
-      </View>
-      <View style={styles.statBody}>
-        <View style={styles.statIcon}>{icon}</View>
-        <AppText style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
+      <StatBand label={label} color={color} />
+      <View style={styles.smallBody}>
+        <View style={styles.smallIcon}>{icon}</View>
+        <AppText style={styles.smallValue} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
           {value}
         </AppText>
       </View>
     </Animated.View>
   );
+}
+
+type RatingStatProps = {
+  result: SaveAttemptResult;
+  pending: boolean;
+  delay: number;
+};
+
+/**
+ * The wide box under the three: "Your puzzle rating", from what it was to what it is ("1500 → 1478") and the
+ * change, green up, red down. A replay leaves it as it was: the rating alone. Pending while offline.
+ */
+function RatingStat({ result, pending, delay }: RatingStatProps) {
+  const { t } = useTranslation();
+  const label = t("puzzle.result.rating");
+  const before = result.rating_before === null ? null : Math.round(result.rating_before);
+  const after = result.rating_after === null ? null : Math.round(result.rating_after);
+  const changed = result.rated && result.rating_delta !== null && before !== null && after !== null;
+  const delta = changed ? Math.round(result.rating_delta ?? 0) : 0;
+  const now = after ?? before;
+  const deltaColor = delta > 0 ? puzzleColors.correct : delta < 0 ? puzzleColors.wrong : colors.textMuted;
+
+  let body: ReactNode;
+  let spoken: string;
+  if (pending) {
+    body = <PendingValue />;
+    spoken = t("offline.pending");
+  } else if (changed) {
+    body = (
+      <>
+        <AppText style={styles.ratingValue} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
+          {before}
+          <AppText style={styles.ratingArrow}>{"  →  "}</AppText>
+          <CountUpFrom from={before} to={after} delay={delay} />
+        </AppText>
+        <View style={[styles.deltaPill, { borderColor: deltaColor }]}>
+          <AppText style={[styles.deltaText, { color: deltaColor }]} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+            {formatDelta(delta)}
+          </AppText>
+        </View>
+      </>
+    );
+    spoken = t("puzzle.result.ratingA11y", { before, after, delta: formatDelta(delta) });
+  } else {
+    body = (
+      <AppText style={styles.ratingValue} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+        {now ?? "—"}
+      </AppText>
+    );
+    spoken = now === null ? t("puzzle.result.ratingUnrated") : String(now);
+  }
+
+  return (
+    <Animated.View
+      entering={FadeInUp.delay(delay).duration(300)}
+      style={[styles.stat, styles.wide, { borderColor: puzzleColors.statRating }]}
+      accessible
+      accessibilityLabel={`${label}, ${spoken}`}
+    >
+      <StatBand label={label} color={puzzleColors.statRating} />
+      <View style={styles.statBody}>
+        <View style={styles.statIcon}>
+          <Image source={STAR} style={styles.statImage} contentFit="contain" />
+        </View>
+        {body}
+      </View>
+    </Animated.View>
+  );
+}
+
+/** A number that runs from `from` to `to` once its box appears. */
+function CountUpFrom({ from, to, delay }: { from: number; to: number; delay: number }) {
+  return <CountUp to={to - from} delay={delay} format={(value) => String(from + value)} />;
 }
 
 /** "Above your level!" between two laurels, and by how much. */
@@ -243,6 +332,24 @@ export function PuzzleResult({ visible, result, helped, accuracy, puzzleRating, 
   const { width } = useWindowDimensions();
   // The height left for the painting or trophy, once laid out; until then they wait.
   const [room, setRoom] = useState(0);
+  const soundOn = useSoundEnabled();
+  const victory = useAudioPlayer(VICTORY);
+  const shown = visible && result !== null;
+
+  // The victory sound, once each time the screen opens.
+  useEffect(() => {
+    if (!shown || !soundOn) return;
+    try {
+      victory
+        .seekTo(0)
+        .then(() => victory.play())
+        .catch(() => undefined);
+    } catch {
+      // A missed sound is fine, a crash is not.
+    }
+    // Once per showing, not again when the sound switch changes.
+  }, [shown]);
+
   if (!visible || !result) return null;
 
   const contentWidth = Math.min(width - 2 * spacing.xl, MAX_CONTENT);
@@ -260,7 +367,6 @@ export function PuzzleResult({ visible, result, helped, accuracy, puzzleRating, 
   };
   const shownAccuracy = Math.round(result.coins.breakdown?.accuracy ?? accuracy);
   const rated = result.rated && result.rating_delta !== null;
-  const delta = rated ? Math.round(result.rating_delta ?? 0) : 0;
 
   // Solved offline (specs/030-offline-play): brushes and rating come with the sync, and the replay waits for it.
   const pending = result.pending === true;
@@ -307,7 +413,7 @@ export function PuzzleResult({ visible, result, helped, accuracy, puzzleRating, 
                 delay={350}
                 label={t("puzzle.result.time")}
                 color={puzzleColors.statTime}
-                icon={<SymbolView name={{ ios: "stopwatch.fill", android: "timer" }} size={STAT_ICON - 4} tintColor={puzzleColors.statTime} />}
+                icon={<SymbolView name={{ ios: "stopwatch.fill", android: "timer" }} size={SMALL_ICON - 2} tintColor={puzzleColors.statTime} />}
                 value={<CountUp to={Math.round(seconds)} delay={350} format={formatTime} />}
                 accessibilityLabel={`${t("puzzle.result.time")}, ${formatTime(seconds)}`}
               />
@@ -315,31 +421,20 @@ export function PuzzleResult({ visible, result, helped, accuracy, puzzleRating, 
                 delay={450}
                 label={t("puzzle.result.accuracy")}
                 color={puzzleColors.statAccuracy}
-                icon={<SymbolView name={{ ios: "scope", android: "track_changes" }} size={STAT_ICON - 4} weight="bold" tintColor={puzzleColors.statAccuracy} />}
+                icon={<SymbolView name={{ ios: "scope", android: "track_changes" }} size={SMALL_ICON - 2} weight="bold" tintColor={puzzleColors.statAccuracy} />}
                 value={<CountUp to={shownAccuracy} delay={450} format={formatPercent} />}
                 accessibilityLabel={`${t("puzzle.result.accuracy")}, ${shownAccuracy}%`}
               />
-            </View>
-            <View style={styles.gridRow}>
               <Stat
                 delay={550}
                 label={t("puzzle.result.coins")}
                 color={puzzleColors.statBrushes}
-                icon={<Image source={BRUSH} style={styles.statImage} contentFit="contain" />}
+                icon={<Image source={BRUSH} style={styles.smallImage} contentFit="contain" />}
                 value={pending ? <PendingValue /> : <CountUp to={result.coins.total} delay={550} format={formatCoins} />}
                 accessibilityLabel={`${t("puzzle.result.coins")}, ${pending ? t("offline.pending") : formatCoins(result.coins.total)}`}
               />
-              <Stat
-                delay={650}
-                label={t("puzzle.result.rating")}
-                color={puzzleColors.statRating}
-                icon={<Image source={STAR} style={styles.statImage} contentFit="contain" />}
-                value={pending ? <PendingValue /> : rated ? <CountUp to={delta} delay={650} format={formatDelta} /> : "—"}
-                accessibilityLabel={`${t("puzzle.result.rating")}, ${
-                  pending ? t("offline.pending") : rated ? formatDelta(delta) : t("puzzle.result.ratingUnrated")
-                }`}
-              />
             </View>
+            <RatingStat result={result} pending={pending} delay={650} />
           </View>
 
           {notes ? (
@@ -369,6 +464,8 @@ export function PuzzleResult({ visible, result, helped, accuracy, puzzleRating, 
           </Animated.View>
         </View>
       </ScrollView>
+      {/* One burst from the painting (or trophy) as the screen opens. */}
+      <Confetti x={width / 2} y={insets.top + spacing.lg + Math.max(room, MIN_TOP) / 2} delay={CONFETTI_DELAY_MS} />
     </Animated.View>
   );
 }
@@ -402,7 +499,15 @@ const styles = StyleSheet.create({
   statBody: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingHorizontal: spacing.md, minHeight: 72 },
   statIcon: { width: STAT_ICON, height: STAT_ICON, alignItems: "center", justifyContent: "center" },
   statImage: { width: STAT_ICON, height: STAT_ICON },
-  statValue: { flexShrink: 1, fontFamily: playFonts.heading, fontSize: 34, lineHeight: 42, color: colors.text, fontVariant: ["tabular-nums"] },
+  smallBody: { alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: spacing.xs, paddingVertical: spacing.sm },
+  smallIcon: { width: SMALL_ICON, height: SMALL_ICON, alignItems: "center", justifyContent: "center" },
+  smallImage: { width: SMALL_ICON, height: SMALL_ICON },
+  smallValue: { fontFamily: playFonts.heading, fontSize: 28, lineHeight: 34, color: colors.text, fontVariant: ["tabular-nums"] },
+  wide: { flex: 0, alignSelf: "stretch" },
+  ratingValue: { flexShrink: 1, fontFamily: playFonts.heading, fontSize: 32, lineHeight: 40, color: colors.text, fontVariant: ["tabular-nums"] },
+  ratingArrow: { color: colors.textMuted },
+  deltaPill: { borderWidth: 2, borderRadius: radius.md, paddingHorizontal: spacing.sm, paddingVertical: 2 },
+  deltaText: { fontFamily: playFonts.heading, fontSize: 20, lineHeight: 26, fontVariant: ["tabular-nums"] },
   notes: { fontFamily: playFonts.bodyBold, fontSize: 15, lineHeight: 20, color: colors.textMuted, textAlign: "center" },
   buttons: { alignSelf: "stretch", gap: spacing.lg, marginTop: spacing.xs },
   again: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, alignSelf: "center", paddingVertical: spacing.xs },
