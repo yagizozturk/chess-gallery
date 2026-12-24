@@ -22,7 +22,8 @@ const SOUNDS = {
   combo: require("../../../../assets/audio/combo_x3.wav"),
   wrong: require("../../../../assets/audio/yanlis_hamle.wav"),
   hint: require("../../../../assets/audio/hint.wav"),
-  solved: require("../../../../assets/audio/bolum_zaferi.wav"),
+  /** The move that solves the puzzle (the result screen then plays bolum_zaferi). */
+  solved: require("../../../../assets/audio/puzzle_confetti.wav"),
 } as const;
 
 function replay(player: AudioPlayer) {

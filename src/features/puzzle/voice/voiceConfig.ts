@@ -106,7 +106,7 @@ export type VoiceRules = {
   streakThresholds: readonly number[];
   /** A line counts as over this long after it started if the player never says it ended. */
   lineFallbackMs: number;
-  /** From the moment to the voice, so it does not land on the board's own sound (hamle, dogru_hamle, bolum_zaferi…). */
+  /** From the moment to the voice, so it does not land on the board's own sound (hamle, dogru_hamle, puzzle_confetti…). */
   startDelayMs: Record<VoiceGroup, number>;
 };
 
