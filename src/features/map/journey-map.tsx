@@ -38,8 +38,6 @@ import {
   buildMapRows,
   currentChapterId,
   type MapRow,
-  PATH_DOT,
-  pathDots,
   rowIndexAt,
   sectionAt,
   sidePlaces,
@@ -333,8 +331,6 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
     const figures = figuresByBend(section.section_id, places, decorations, figurePool);
     // Every hollow left gets a sky motif: no bare wall.
     const skies = skiesByBend(section.section_id, places, decorations, figures, skyPool);
-    // The path below this step is walked once the step under it is solved.
-    const walked = section.chapters[row.stepIndex - 1]?.completed ?? false;
     const buttonHeight = pathButtonHeight(STEP_SIZE);
     /** The step's button centred on (centerX, centerY) of the row, and where its popup points. */
     const at = (centerX: number, centerY: number) => {
@@ -384,7 +380,7 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
 
     return (
       <View style={{ height: row.height }}>
-        {/* Under the path: the wall wiped around a figure must not hide a dot. */}
+        {/* Under the steps: the wall wiped around a figure must not hide a button. */}
         {places.map((place, bend) => {
           const decoration = decorations[bend] ?? figures[bend] ?? skies[bend];
           if (!decoration) return null;
@@ -404,13 +400,6 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
             </Fragment>
           );
         })}
-        {pathDots(row.slot, steps, width).map((dot, i) => (
-          <View
-            key={i}
-            pointerEvents="none"
-            style={[styles.dot, { left: dot.x - PATH_DOT / 2, top: dot.y - PATH_DOT / 2, backgroundColor: walked ? darkMapColors.dot : darkMapColors.dotAhead }]}
-          />
-        ))}
         {node}
       </View>
     );
@@ -551,7 +540,6 @@ const styles = StyleSheet.create({
   offlineBanner: { position: "absolute", top: spacing.sm, left: 0, right: 0, alignItems: "center" },
   place: { position: "absolute" },
   wipe: { position: "absolute", backgroundColor: darkMapColors.background },
-  dot: { position: "absolute", width: PATH_DOT, height: PATH_DOT, borderRadius: PATH_DOT / 2 },
   returnHost: { position: "absolute", right: spacing.lg, bottom: spacing.lg },
   returnFace: { width: RETURN_SIZE, height: RETURN_SIZE, alignItems: "center", justifyContent: "center" },
 });

@@ -7,8 +7,8 @@ import { FULL_SHAPE, type ShapeRow } from "@/features/map/figure-shape";
 // section starts, with its number and name. Every row's height is known up front, so the list can jump
 // straight to any step.
 
-/** Distance between two steps. */
-export const STEP_HEIGHT = 128;
+/** Distance between two steps: close, like Duolingo's path, a short gap between two buttons. */
+export const STEP_HEIGHT = 96;
 /** The final step's row: the painting in its frame, with room above it before the next section. */
 export const FINAL_HEIGHT = 176;
 /** Middle of the painting, from the top of its row. */
@@ -20,7 +20,7 @@ export const DIVIDER_HEIGHT = 136;
 export const STEP_SIZE = 68;
 /** The painting on the final step: the largest canvas, and the frame around it. */
 export const FINAL_CANVAS = { maxWidth: 96, maxHeight: 112, frame: 8 };
-/** Half the height of the painting with its frame at the most, for the path to keep clear of. */
+/** Half the height of the painting with its frame at the most, for the decorations to keep clear of. */
 const FINAL_REACH = FINAL_CANVAS.maxHeight / 2 + FINAL_CANVAS.frame;
 
 /** centerY: middle of the step, from the top of the row. */
@@ -114,32 +114,36 @@ export function stepDirection(row: MapRow, y: number, visibleHeight: number): "u
   return middle > y + visibleHeight ? "down" : null;
 }
 
-// The route: an S of round, full bends, the first (from the top) to the left. Every section starts and
-// ends in the middle, and a bend takes two steps: out to the side and back to the middle. A bend is half
-// an ellipse: the path leaves a middle step sideways and passes the side step going straight down, so it
-// bulges out. When the steps do not pair up, the top bend takes three, its two steps leaning a little less.
+// The route: a gentle S, like Duolingo's path, the first bend (from the top) to the left. Every section
+// starts and ends in the middle, and a bend takes four steps: out to the side, furthest out, back in, the
+// middle again (0, 0.71, 1, 0.71 of its depth: half a sine wave). When the steps do not split into fours,
+// the bends share them as evenly as they can, the longer ones at the top.
+
+/** Steps a bend takes, when the section's steps allow. */
+const STEPS_PER_BEND = 4;
 
 /** How many steps each bend of the route takes, from the top. */
 function bendLengths(steps: number): number[] {
   const between = steps - 1;
-  if (between < 2) return between === 1 ? [1] : [];
-  const lengths = Array.from({ length: Math.floor(between / 2) }, () => 2);
-  if (between % 2 === 1) lengths[0] = 3;
-  return lengths;
+  if (between < 1) return [];
+  const count = Math.max(1, Math.round(between / STEPS_PER_BEND));
+  const base = Math.floor(between / count);
+  const longer = between % count;
+  return Array.from({ length: count }, (_, bend) => base + (bend < longer ? 1 : 0));
 }
 
 /** How far a bend leans out from the middle. */
 function bendDepth(width: number): number {
-  return Math.min(110, width * 0.22);
+  return Math.min(64, width * 0.13);
 }
 
 /** How far out a bend is at u (0: where it starts, 1: where it ends), from 0 to 1 and back. */
-function halfEllipse(u: number): number {
+function halfWave(u: number): number {
   const v = Math.min(1, Math.max(0, u));
-  return 2 * Math.sqrt(v * (1 - v));
+  return Math.sin(Math.PI * v);
 }
 
-/** Horizontal centre of the step in this slot; between two slots, of the path joining them. */
+/** Horizontal centre of the step in this slot. */
 export function stepCenterX(slot: number, steps: number, width: number): number {
   const lengths = bendLengths(steps);
   let start = 0;
@@ -147,7 +151,7 @@ export function stepCenterX(slot: number, steps: number, width: number): number 
     const length = lengths[bend]!;
     if (slot <= start + length || bend === lengths.length - 1) {
       const lean = bend % 2 === 0 ? -1 : 1;
-      return width / 2 + lean * bendDepth(width) * halfEllipse((slot - start) / length);
+      return width / 2 + lean * bendDepth(width) * halfWave((slot - start) / length);
     }
     start += length;
   }
@@ -159,60 +163,17 @@ function slotTop(slot: number): number {
   return slot === 0 ? 0 : FINAL_HEIGHT + (slot - 1) * STEP_HEIGHT;
 }
 
-/** Middle of the step in this slot, from the top of its section; between two slots, of the path. */
+/** Middle of the step in this slot, from the top of its section; between two slots, halfway. */
 function slotCenterY(slot: number): number {
   const below = Math.floor(slot);
   const center = (s: number) => (s === 0 ? FINAL_CENTER : slotTop(s) + STEP_HEIGHT / 2);
   return center(below) + (slot - below) * (center(below + 1) - center(below));
 }
 
-// The dotted path. Each step's row draws the dots down to the step below it: that step's row paints
-// later, over the dots' far end, and its own button paints over their near end.
-
-/** Width of a dot of the path. */
-export const PATH_DOT = 11;
-/** Dots between two steps, spread out evenly. */
-export const DOTS_BETWEEN = 4;
-/** Room between a button's edge and the middle of the nearest dot. */
-const DOT_CLEARANCE = PATH_DOT / 2 + 5;
 /** Below a step its side and shadow show too. */
 const UNDER_STEP = 12;
 /** The face of a step's button sits higher than the row's middle, by half its side (depth in path-button.tsx). */
 const FACE_RISE = Math.round(STEP_SIZE * 0.12) / 2;
-// Many: the path turns sharply where it leaves a middle step.
-const SAMPLES = 64;
-
-export type Dot = { x: number; y: number };
-
-/** The dots from the step in this slot to the one under it, from the top of the slot's row; none for the lowest. */
-export function pathDots(slot: number, steps: number, width: number): Dot[] {
-  if (slot >= steps - 1) return [];
-  const top = slotTop(slot);
-  const points = Array.from({ length: SAMPLES + 1 }, (_, i) => {
-    const t = slot + i / SAMPLES;
-    return { x: stepCenterX(t, steps, width), y: slotCenterY(t) - top };
-  });
-  // Length along the path up to each sample.
-  const along = [0];
-  for (let i = 1; i < points.length; i++) {
-    along.push(along[i - 1]! + Math.hypot(points[i]!.x - points[i - 1]!.x, points[i]!.y - points[i - 1]!.y));
-  }
-  const total = along[along.length - 1]!;
-  const start = (slot === 0 ? FINAL_REACH : STEP_SIZE / 2 + UNDER_STEP) + DOT_CLEARANCE;
-  const end = total - STEP_SIZE / 2 - FACE_RISE - DOT_CLEARANCE;
-  if (end <= start) return [];
-  const gap = (end - start) / (DOTS_BETWEEN - 1);
-
-  return Array.from({ length: DOTS_BETWEEN }, (_, k) => {
-    const at = start + k * gap;
-    let i = 1;
-    while (i < along.length - 1 && along[i]! < at) i++;
-    const share = (at - along[i - 1]!) / (along[i]! - along[i - 1]! || 1);
-    const a = points[i - 1]!;
-    const b = points[i]!;
-    return { x: a.x + share * (b.x - a.x), y: a.y + share * (b.y - a.y) };
-  });
-}
 
 const MAX_DECORATION = 160;
 const DECORATION_GAP = 12;
@@ -276,7 +237,7 @@ export function sidePlaces(steps: number, width: number): SidePlace[] {
 
 // A figure beside the route (figures.ts) takes its own shape, not a square place: in the hollow of its
 // bend, as large as its drawn part (its silhouette, figure-shape.ts) fits between the screen's edges
-// and the route (its steps and dots), up to MAX_FIGURE. Its empty corners may reach in beside the
+// and the route (its steps), up to MAX_FIGURE. Its empty corners may reach in beside the
 // steps. It stands level with the middle of the bend, or up to FIGURE_DRIFT higher or lower when that
 // lets it grow, in the middle of the free room across.
 
@@ -302,16 +263,9 @@ function figureStepBox(slot: number, steps: number, width: number) {
 
 type Rect = { left: number; right: number; top: number; bottom: number };
 
-/** Every step and dot of a section, from the top of the section. */
+/** Every step of a section, from the top of the section. */
 function routeBoxes(steps: number, width: number): Rect[] {
-  const boxes = Array.from({ length: steps }, (_, slot) => figureStepBox(slot, steps, width));
-  for (let slot = 0; slot < steps; slot++) {
-    for (const dot of pathDots(slot, steps, width)) {
-      const y = slotTop(slot) + dot.y;
-      boxes.push({ left: dot.x - PATH_DOT / 2, right: dot.x + PATH_DOT / 2, top: y - PATH_DOT / 2, bottom: y + PATH_DOT / 2 });
-    }
-  }
-  return boxes;
+  return Array.from({ length: steps }, (_, slot) => figureStepBox(slot, steps, width));
 }
 
 /**

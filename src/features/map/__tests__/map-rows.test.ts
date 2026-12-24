@@ -7,10 +7,8 @@ import {
   FINAL_CANVAS,
   FINAL_CENTER,
   FINAL_HEIGHT,
-  pathDots,
   rowIndexAt,
   DIVIDER_HEIGHT,
-  DOTS_BETWEEN,
   sectionAt,
   sidePlaces,
   STEP_HEIGHT,
@@ -158,15 +156,23 @@ const stepCounts = [4, 6, 9, 12, 16, 20, 25, 30, 36];
 const widths = [320, 402, 440, 820];
 
 describe("stepCenterX", () => {
-  it("draws a tight S: a step out to the side, a step back in the middle, then the other side", () => {
+  it("draws a gentle S like Duolingo's: four steps a bend, half a sine wave, left first", () => {
     const x = Array.from({ length: 9 }, (_, i) => stepCenterX(i, 9, 400) - 200);
-    [0, -88, 0, 88, 0, -88, 0, 88, 0].forEach((expected, i) => expect(x[i]).toBeCloseTo(expected));
+    const half = 52 * Math.SQRT1_2;
+    [0, -half, -52, -half, 0, half, 52, half, 0].forEach((expected, i) => expect(x[i]).toBeCloseTo(expected));
   });
 
-  it("gives the top bend three steps when the steps do not pair up", () => {
-    const x = Array.from({ length: 6 }, (_, i) => stepCenterX(i, 6, 400) - 200);
-    const lean = 88 * 2 * Math.sqrt((1 / 3) * (2 / 3));
-    [0, -lean, -lean, 0, 88, 0].forEach((expected, i) => expect(x[i]).toBeCloseTo(expected));
+  it("shares the steps evenly when they do not split into fours, the longer bends at the top", () => {
+    // 12 steps: bends of 4, 4 and 3; 16: 4, 4, 4, 3.
+    const middles = (steps: number) =>
+      Array.from({ length: steps }, (_, i) => i).filter((i) => Math.abs(stepCenterX(i, steps, 400) - 200) < 0.001);
+    expect(middles(12)).toEqual([0, 4, 8, 11]);
+    expect(middles(16)).toEqual([0, 4, 8, 12, 15]);
+  });
+
+  it("leans no more than 64 pt on a wide screen", () => {
+    const x = Array.from({ length: 9 }, (_, i) => Math.abs(stepCenterX(i, 9, 820) - 410));
+    expect(Math.max(...x)).toBeCloseTo(64);
   });
 
   it.each(stepCounts)("starts and ends %d steps in the middle, every step on the screen", (steps) => {
@@ -198,42 +204,13 @@ function reach(slot: number): { x: number; y: number } {
     : { x: STEP_SIZE / 2, y: STEP_SIZE / 2 };
 }
 
-describe("pathDots", () => {
-  it.each(stepCounts)("joins every step of %d to the next, clear of both", (steps) => {
-    for (const width of widths) {
-      expect(pathDots(steps - 1, steps, width)).toEqual([]);
-      for (let slot = 0; slot < steps - 1; slot++) {
-        const dots = pathDots(slot, steps, width);
-        expect(dots).toHaveLength(DOTS_BETWEEN);
-        for (const dot of dots) {
-          const y = slotTop(slot) + dot.y;
-          for (const other of [slot, slot + 1]) {
-            const half = reach(other);
-            const dx = Math.abs(dot.x - stepCenterX(other, steps, width));
-            const dy = Math.abs(y - slotY(other));
-            expect(dx > half.x || dy > half.y || Math.hypot(dx, dy) > STEP_SIZE / 2).toBe(true);
-          }
-        }
-      }
-    }
-  });
-
-  it("goes down from the step to the one under it", () => {
-    const dots = pathDots(2, 9, 400);
-    const ys = dots.map((dot) => dot.y);
-    expect([...ys].sort((p, q) => p - q)).toEqual(ys);
-    expect(ys[0]).toBeGreaterThan(STEP_HEIGHT / 2);
-    expect(ys[ys.length - 1]).toBeLessThan(STEP_HEIGHT * 1.5);
-  });
-});
-
 describe("sidePlaces", () => {
   it("gives every bend one place, on alternating sides", () => {
-    expect(sidePlaces(9, 402).map((place) => place.side)).toEqual(["right", "left", "right", "left"]);
-    expect(sidePlaces(16, 402).map((place) => place.side)).toEqual(["right", "left", "right", "left", "right", "left", "right"]);
+    expect(sidePlaces(9, 402).map((place) => place.side)).toEqual(["right", "left"]);
+    expect(sidePlaces(16, 402).map((place) => place.side)).toEqual(["right", "left", "right", "left"]);
   });
 
-  it.each(stepCounts)("keeps places of %d steps clear of the steps, the path and the edges, inside the section", (steps) => {
+  it.each(stepCounts)("keeps places of %d steps clear of the steps and the edges, inside the section", (steps) => {
     for (const width of widths) {
       for (const { size, left, top, slot } of sidePlaces(steps, width)) {
         const placeTop = slotTop(slot) + top;
@@ -251,13 +228,6 @@ describe("sidePlaces", () => {
           const y = slotY(i);
           const apart = x + half.x <= left || x - half.x >= left + size || y + half.y <= placeTop || y - half.y >= placeTop + size;
           expect(apart).toBe(true);
-        }
-        for (let i = 0; i < steps - 1; i++) {
-          for (const dot of pathDots(i, steps, width)) {
-            const y = slotTop(i) + dot.y;
-            const inside = dot.x > left && dot.x < left + size && y > placeTop && y < placeTop + size;
-            expect(inside).toBe(false);
-          }
         }
       }
     }

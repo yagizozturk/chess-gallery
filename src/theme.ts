@@ -67,8 +67,6 @@ export const mapColors = {
 export const darkMapColors = {
   background: "#14162E",
   star: "#454678",
-  dot: "#FCC233", // the path walked
-  dotAhead: "#2C3148", // the path still ahead
   shadow: "#0D111A", // under buttons and frames
   spark: "#FEC537",
   frame: "#FAE1C0", // the final painting's cream frame

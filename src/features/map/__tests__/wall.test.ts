@@ -7,8 +7,6 @@ import {
   FIGURE_GAP,
   FINAL_HEIGHT,
   MAX_FIGURE,
-  PATH_DOT,
-  pathDots,
   sidePlaces,
   STEP_HEIGHT,
   STEP_SIZE,
@@ -39,7 +37,7 @@ describe("figureBox", () => {
   const CORNER = "1100/1100/1111/1111";
   const LAMP = "0110/0110/1111/0110";
 
-  it("keeps the figure's drawn part clear of the screen's edges, the steps and the dots", () => {
+  it("keeps the figure's drawn part clear of the screen's edges and the steps", () => {
     for (const width of [375, 390, 430]) {
       for (const steps of [9, 12, 16]) {
         for (const aspect of [0.5, 1, 1.3, 2]) {
@@ -62,12 +60,6 @@ describe("figureBox", () => {
                 const x = stepCenterX(slot, steps, width);
                 const y = slotTop(slot) + STEP_HEIGHT / 2;
                 route.push({ left: x - STEP_SIZE / 2, right: x + STEP_SIZE / 2, top: y - STEP_SIZE / 2, bottom: y + STEP_SIZE / 2 });
-              }
-              for (let slot = 0; slot < steps; slot++) {
-                for (const dot of pathDots(slot, steps, width)) {
-                  const y = slotTop(slot) + dot.y;
-                  route.push({ left: dot.x - PATH_DOT / 2, right: dot.x + PATH_DOT / 2, top: y - PATH_DOT / 2, bottom: y + PATH_DOT / 2 });
-                }
               }
               rows.forEach((row, r) => {
                 if (!row) return;
@@ -103,21 +95,20 @@ describe("figureBox", () => {
     }
   });
 
-  it("lets a figure's empty corner reach in beside the steps, so it grows", () => {
-    // The left hollows are the narrow ones: a full square fits much smaller there.
-    const bend = 1;
-    expect(sidePlaces(16, 390)[bend]!.side).toBe("left");
-    const full = figureBox(16, 390, bend, 1)!;
-    const corner = figureBox(16, 390, bend, 1, CORNER)!;
-    expect(full.width).toBeLessThan(160);
-    expect(corner.width).toBeGreaterThanOrEqual(200);
+  it("fills every hollow of the gentle S about as much, an empty corner never making it smaller", () => {
+    sidePlaces(16, 390).forEach((_, bend) => {
+      const full = figureBox(16, 390, bend, 1)!;
+      const corner = figureBox(16, 390, bend, 1, CORNER)!;
+      expect(full.width).toBeGreaterThanOrEqual(170);
+      expect(corner.width).toBeGreaterThanOrEqual(full.width);
+    });
   });
 
   it("stands on the bend's own side, a wide figure large", () => {
     sidePlaces(12, 390).forEach((place, bend) => {
       const box = figureBox(12, 390, bend, 0.5)!;
       expect(box.side).toBe(place.side);
-      expect(box.width).toBeGreaterThanOrEqual(200);
+      expect(box.width).toBeGreaterThanOrEqual(170);
       const middle = box.left + box.width / 2;
       expect(place.side === "left" ? middle < 195 : middle > 195).toBe(true);
     });
