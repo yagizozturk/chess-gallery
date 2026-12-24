@@ -1,5 +1,6 @@
 import { useAudioPlayer } from "expo-audio";
 import * as Haptics from "expo-haptics";
+import X from "lucide-react-native/icons/x";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
@@ -10,12 +11,15 @@ import type { GuessResult, JourneySection } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { Card, MODAL_EDGE } from "@/components/card";
+import { Chunky } from "@/components/chunky";
 import { noteSetback } from "@/features/review/review";
 import { useSoundEnabled } from "@/features/settings/sound-setting";
 import { track } from "@/lib/analytics";
 import { colors, playFonts, radius, spacing } from "@/theme";
 
 const VICTORY = require("../../../assets/audio/bolum_zaferi.wav");
+/** The X in the card's corner, as on the gallery's locked painting. */
+const CLOSE = 48;
 
 type GuessModalProps = {
   section: JourneySection;
@@ -31,7 +35,8 @@ type GuessModalProps = {
 /**
  * Free-text guess of the painting (guess_painting). Guesses are not limited: a wrong one shakes the
  * card and the player tries again. A right one closes it at once, to the sound of victory: the map
- * opens the painting full screen, with confetti.
+ * opens the painting full screen, with confetti. The X in the corner, a tap beside the card or Android
+ * back close it.
  */
 export function GuessModal({ section, number, visible, onClose, onDismissed }: GuessModalProps) {
   const sectionId = section.section_id;
@@ -110,7 +115,7 @@ export function GuessModal({ section, number, visible, onClose, onDismissed }: G
         <Animated.View style={shakeStyle}>
           <Card style={styles.card} edge={MODAL_EDGE}>
             <View style={styles.form}>
-              <AppText variant="title" style={styles.centerText}>
+              <AppText variant="title" style={[styles.centerText, styles.title]}>
                 {t("guess.title")}
               </AppText>
               <AppText variant="caption" style={styles.centerText}>
@@ -148,6 +153,19 @@ export function GuessModal({ section, number, visible, onClose, onDismissed }: G
               ) : null}
               <Button title={t("guess.submit")} loading={guess.isPending} disabled={!text.trim()} onPress={submit} />
             </View>
+            <Chunky
+              color={colors.violet}
+              edgeColor={colors.violetEdge}
+              depth={4}
+              radius={CLOSE / 2}
+              onPress={() => onClose(result)}
+              accessibilityLabel={t("common.close")}
+              hitSlop={8}
+              style={styles.close}
+              faceStyle={styles.closeFace}
+            >
+              <X size={26} strokeWidth={3.5} color={colors.text} />
+            </Chunky>
           </Card>
         </Animated.View>
       </KeyboardAvoidingView>
@@ -180,5 +198,9 @@ const styles = StyleSheet.create({
   wrong: { alignItems: "center", gap: 2 },
   wrongTitle: { color: colors.danger },
   centerText: { textAlign: "center" },
+  // Clear of the X in the corner.
+  title: { marginHorizontal: CLOSE - spacing.md },
+  close: { position: "absolute", top: spacing.md, right: spacing.md },
+  closeFace: { width: CLOSE, height: CLOSE, alignItems: "center", justifyContent: "center" },
   error: { color: colors.danger, textAlign: "center" },
 });
