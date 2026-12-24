@@ -37,6 +37,7 @@ import { MapBackdrop } from "@/features/map/map-backdrop";
 import {
   buildMapRows,
   currentChapterId,
+  focusOffset,
   type MapRow,
   rowIndexAt,
   sectionAt,
@@ -73,6 +74,8 @@ const FOCUS_AT = 0.5;
 const WAIT_MS = 450;
 /** …and the next step lights up this long after. */
 const TICK_TO_GLOW_MS = 700;
+/** Back from a solve, the next step is brought to the middle unless it is this close (points) already. */
+const CENTER_SLACK = 24;
 /** The square button that glides back to the step to play. */
 const RETURN_SIZE = 58;
 /** Under the first section. The tab bar sits below the list, not over it. */
@@ -216,11 +219,10 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
     },
     [reduceMotion, listRef, glide, glideFrom, glideTo, scrollOffset],
   );
+  /** Where the list stands with a row in the middle of the screen (as near as its ends allow). */
+  const rowOffset = useCallback((row: MapRow) => focusOffset(rows, row, visibleHeight, FOCUS_AT, LIST_BOTTOM), [rows, visibleHeight]);
   /** Brings a row to the middle of the screen. */
-  const scrollToRow = useCallback(
-    (row: MapRow) => glideToOffset(Math.max(0, row.offset + row.centerY - visibleHeight * FOCUS_AT)),
-    [glideToOffset, visibleHeight],
-  );
+  const scrollToRow = useCallback((row: MapRow) => glideToOffset(rowOffset(row)), [glideToOffset, rowOffset]);
 
   // The popup closes when the map is left (the puzzle opens over it) and with Android's back.
   useEffect(() => {
@@ -242,9 +244,10 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
 
   const announceGuess = useCallback(() => toast.show({ title: t("section.newGuess"), tone: "gold" }), [toast, t]);
 
-  // Back from a solved puzzle: once the new tile is in the data, the next step comes into view if it
-  // is not, and at the 4th open tile the guess is announced. The tile's cloth already lifted in the
-  // solved popup.
+  // Back from a solved puzzle: once the new tile is in the data, the next step glides to the middle of
+  // the screen (unless it is about there already: one left near an edge or off screen would light up
+  // out of sight), and at the 4th open tile the guess is announced. The tile's cloth already lifted in
+  // the solved popup.
   useEffect(() => {
     if (!pending || !focused) return;
     const section = sections.find((s) => s.section_id === pending.sectionId);
@@ -266,8 +269,10 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
     }
     if (announcesGuess(section)) announceGuess();
     const next = rows.find((row) => row.key === section.next_chapter_id);
-    if (next && stepDirection(next, scrollY.current, visibleHeight)) scrollToRow(next);
-  }, [pending, focused, sections, rows, visibleHeight, scrollToRow, announceGuess, reduceMotion, currentId]);
+    if (!next) return;
+    const offset = rowOffset(next);
+    if (Math.abs(offset - scrollY.current) > CENTER_SLACK) glideToOffset(offset);
+  }, [pending, focused, sections, rows, rowOffset, glideToOffset, announceGuess, reduceMotion, currentId]);
 
   // The tick once the puzzle screen has slid away, the next step's light once the tick is done; the map
   // left, the animation is over.

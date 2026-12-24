@@ -7,6 +7,7 @@ import {
   FINAL_CANVAS,
   FINAL_CENTER,
   FINAL_HEIGHT,
+  focusOffset,
   rowIndexAt,
   DIVIDER_HEIGHT,
   sectionAt,
@@ -148,6 +149,20 @@ describe("scroll position", () => {
     expect(stepDirection(step, 0, 700)).toBeNull();
     expect(stepDirection(step, middle + 1, 700)).toBe("up");
     expect(stepDirection(step, middle - 701, 700)).toBe("down");
+  });
+
+  it("puts a step in the middle of the screen, within the list's ends", () => {
+    const tall = buildMapRows([section("c", 36, 0), section("d", 36, 0)], 400);
+    const footer = 48;
+    const end = tall[tall.length - 1]!.offset + tall[tall.length - 1]!.height + footer;
+    const middleStep = tall[Math.floor(tall.length / 2)]!;
+    expect(focusOffset(tall, middleStep, 700, 0.5, footer)).toBe(middleStep.offset + middleStep.centerY - 350);
+    // The top of the journey: the list cannot go above its start.
+    expect(focusOffset(tall, tall[0]!, 700, 0.5, footer)).toBe(0);
+    // The first step of all, at the bottom: the list stops at its end.
+    expect(focusOffset(tall, tall[tall.length - 1]!, 700, 0.5, footer)).toBe(end - 700);
+    // A list shorter than the screen does not scroll.
+    expect(focusOffset(rows, rows[0]!, 99_999, 0.5, footer)).toBe(0);
   });
 });
 

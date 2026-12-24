@@ -114,6 +114,18 @@ export function stepDirection(row: MapRow, y: number, visibleHeight: number): "u
   return middle > y + visibleHeight ? "down" : null;
 }
 
+/**
+ * The scroll position that puts a step's middle at `focusAt` of the visible height, kept within the
+ * list's ends (a step near the top or the bottom of the journey stops where the list does). `footer`:
+ * the space under the last row.
+ */
+export function focusOffset(rows: MapRow[], row: MapRow, visibleHeight: number, focusAt: number, footer: number): number {
+  const last = rows[rows.length - 1];
+  const end = last ? last.offset + last.height + footer : 0;
+  const target = row.offset + row.centerY - visibleHeight * focusAt;
+  return Math.max(0, Math.min(target, end - visibleHeight));
+}
+
 // The route: a gentle S, like Duolingo's path, the first bend (from the top) to the left. Every section
 // starts and ends in the middle, and a bend takes four steps: out to the side, furthest out, back in, the
 // middle again (0, 0.71, 1, 0.71 of its depth: half a sine wave). When the steps do not split into fours,
