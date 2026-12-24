@@ -14,6 +14,8 @@ import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
 import { OfflineBanner } from "@/features/offline/offline-banner";
 import { usePlayJourney } from "@/features/offline/use-play-journey";
 import { DayStreakScreen } from "@/features/puzzle/day-streak";
+import { PuzzleStreakScreen } from "@/features/puzzle/puzzle-streak";
+import { isStreakMilestone } from "@/features/puzzle/puzzle-streak-goal";
 import { BoardOverEffects, BoardUnderEffects } from "@/features/puzzle/board/effects/board-layers";
 import { BoardStage } from "@/features/puzzle/board/effects/board-stage";
 import { useEffectHaptics } from "@/features/puzzle/board/effects/use-effect-haptics";
@@ -111,29 +113,40 @@ export default function PuzzleScreen() {
   }, [solved]);
 
   /**
-   * The day's first solve shows the day streak once, after the result (specs/024-day-streak-screen):
-   * Continue or Play again on the result open it, and its Continue does what was pressed.
+   * A streak screen once, after the result: the day streak at the day's first solve (specs/024-day-streak-screen),
+   * else the puzzle streak when a clean first solve takes the clean streak to a milestone (specs/033-puzzle-streak-screen;
+   * not offline, where the streak waits for the sync). Continue or Play again on the result open it, and
+   * its Continue does what was pressed.
    */
-  const [streakThen, setStreakThen] = useState<"continue" | "again" | null>(null);
+  const [streakScreen, setStreakScreen] = useState<{ kind: "day" | "puzzle"; then: "continue" | "again" } | null>(null);
   const [streakSeen, setStreakSeen] = useState(false);
   const dayStreak = player.result?.day_streak ?? null;
+  const puzzleStreak = player.result?.streak ?? null;
+  const streakKind = (): "day" | "puzzle" | null => {
+    const result = player.result;
+    if (!result || streakSeen) return null;
+    if (dayStreak?.first_today) return "day";
+    if (result.clean && result.rated && !result.pending && isStreakMilestone(result.streak.current)) return "puzzle";
+    return null;
+  };
   const afterResult = (then: "continue" | "again") => {
-    if (dayStreak?.first_today && !streakSeen) {
+    const kind = streakKind();
+    if (kind) {
       setStreakSeen(true);
-      setStreakThen(then);
+      setStreakScreen({ kind, then });
     } else if (then === "continue") onContinue();
     else onPlayAgain();
   };
   const onStreakContinue = () => {
-    const then = streakThen;
-    setStreakThen(null);
+    const then = streakScreen?.then;
+    setStreakScreen(null);
     if (then === "again") onPlayAgain();
     else onContinue();
   };
 
   /** The close button and Android back: Continue on the result (and the day streak), skip a celebration, otherwise ask first. */
   const onBack = () => {
-    if (streakThen) onStreakContinue();
+    if (streakScreen) onStreakContinue();
     else if (player.status === "result") afterResult("continue");
     else if (player.status === "celebrating") player.skipCelebration();
     else confirmAbandon();
@@ -390,7 +403,8 @@ export default function PuzzleScreen() {
         onContinue={() => afterResult("continue")}
         onPlayAgain={() => afterResult("again")}
       />
-      <DayStreakScreen visible={streakThen !== null} streak={dayStreak} onContinue={onStreakContinue} />
+      <DayStreakScreen visible={streakScreen?.kind === "day"} streak={dayStreak} onContinue={onStreakContinue} />
+      <PuzzleStreakScreen visible={streakScreen?.kind === "puzzle"} streak={puzzleStreak} onContinue={onStreakContinue} />
     </View>
   );
 }

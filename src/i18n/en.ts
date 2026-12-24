@@ -365,6 +365,17 @@ export const en = {
       today: "today",
       continue: "Continue",
     },
+    // The puzzle streak screen at a clean streak milestone (specs/033-puzzle-streak-screen).
+    puzzleStreak: {
+      eyebrow: "Puzzle streak",
+      inRow: "in a row, no mistakes!",
+      a11y: "{{count}} puzzles in a row with no mistakes",
+      toGoal_one: "{{count}} more to {{goal}}!",
+      toGoal_other: "{{count}} more to {{goal}}!",
+      best: "Best: {{best}}",
+      bestNew: "Your best streak!",
+      continue: "Continue",
+    },
     // Texts of the board effects (specs/019-board-effects).
     effects: {
       material: "MATERIAL +{{value}}",

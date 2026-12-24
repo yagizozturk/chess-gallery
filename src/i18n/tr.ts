@@ -364,6 +364,16 @@ export const tr: Translation = {
       continue: "Devam",
       playAgain: "Tekrar oyna",
     },
+    puzzleStreak: {
+      eyebrow: "Puzzle serisi",
+      inRow: "üst üste hatasız!",
+      a11y: "Üst üste {{count}} puzzle hatasız",
+      toGoal_one: "{{goal}} için {{count}} kaldı!",
+      toGoal_other: "{{goal}} için {{count}} kaldı!",
+      best: "En iyi: {{best}}",
+      bestNew: "En iyi serin!",
+      continue: "Devam",
+    },
     effects: {
       material: "MATERYAL +{{value}}",
       comboStep: "x{{count}}",
