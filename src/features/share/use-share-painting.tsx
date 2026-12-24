@@ -10,6 +10,7 @@ import { CARD, ShareCard, type ShareCardHandle } from "@/features/share/share-ca
 import { type ShareKind, shareGrid, shareMessage } from "@/features/share/share-text";
 import { track } from "@/lib/analytics";
 import { env } from "@/lib/env";
+import { colors } from "@/theme";
 
 /** The image's size in pixels: a phone's story / status format. */
 const IMAGE = { width: 1080, height: 1920 } as const;
@@ -24,7 +25,8 @@ type Job = ShareMoment & { section: JourneySection; number: number; theme: Secti
 
 /**
  * Share a won painting (specs/029-growth-basics): `share` draws the card where it cannot be seen
- * (`card`, to be put behind the screen's own content), waits for its images, captures it at
+ * (`card`, to be put behind the screen's own content, an opaque wall over it so it never shows through
+ * the screen's transparent parts), waits for its images, captures it at
  * 1080 × 1920 and opens the share sheet with the Wordle-style text. On iOS the image and the text go
  * together; Android's sheet takes the image only.
  */
@@ -74,18 +76,22 @@ export function useSharePainting(): { share: (job: Job) => void; busy: boolean; 
   }, [job, t]);
 
   const card = job ? (
-    <View pointerEvents="none" style={styles.behind} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      <ShareCard
-        ref={cardRef}
-        kind={job.kind}
-        section={job.section}
-        number={job.number}
-        theme={job.theme}
-        tilesOpen={job.tilesOpen}
-        storeUrl={env.appStoreUrl}
-        onReady={() => void send()}
-      />
-    </View>
+    <>
+      <View pointerEvents="none" style={styles.behind} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <ShareCard
+          ref={cardRef}
+          kind={job.kind}
+          section={job.section}
+          number={job.number}
+          theme={job.theme}
+          tilesOpen={job.tilesOpen}
+          storeUrl={env.appStoreUrl}
+          onReady={() => void send()}
+        />
+      </View>
+      {/* The capture draws the card itself, whatever covers it; the player sees only the wall. */}
+      <View pointerEvents="none" style={styles.cover} />
+    </>
   ) : null;
 
   return { share, busy: job !== null, card };
@@ -94,4 +100,5 @@ export function useSharePainting(): { share: (job: Job) => void; busy: boolean; 
 const styles = StyleSheet.create({
   // Inside the screen's bounds (a view off screen may capture blank) and under everything drawn after it.
   behind: { position: "absolute", top: 0, left: 0, width: CARD.width, height: CARD.height },
+  cover: { ...StyleSheet.absoluteFill, backgroundColor: colors.background },
 });
