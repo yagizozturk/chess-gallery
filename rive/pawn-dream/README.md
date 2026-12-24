@@ -141,6 +141,9 @@ first 3 to 4 s, black with the Rive mark, and then the picture.
 `preview/index.html` plays the published file in a browser, with a button for each trigger. Serve the
 repository (`python3 -m http.server 8000`) and open `http://localhost:8000/rive/pawn-dream/preview/`.
 In the zip the file is next to the folders, so serve the unzipped folder and open `/preview/`.
+Checked in Chrome with the published file: the splash ends after 3.3 s, then the story plays on its own,
+a click on the picture and `playStory` do theirs, and with `isActive` off a click does nothing while the
+blinks and the gleam go on.
 
 ## In the app
 
