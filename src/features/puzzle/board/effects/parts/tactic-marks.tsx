@@ -74,13 +74,13 @@ function PinMark({ pinned, pinner, at, squareSize }: { pinned: Point; pinner: Po
   const uy = (pinner.y - pinned.y) / distance;
   const length = Math.max(1, distance - 2 * inset);
   const start = { x: pinned.x + ux * inset, y: pinned.y + uy * inset };
-  const badge = Math.round(squareSize * 0.44);
+  const badge = Math.round(squareSize * 0.58);
 
   return (
     <>
       <PinLine progress={progress} start={start} target={pinner} length={length} thickness={squareSize * 0.26} strength={0.35} />
       <PinLine progress={progress} start={start} target={pinner} length={length} thickness={squareSize * 0.09} strength={1} />
-      <LockBadge progress={progress} center={{ x: pinned.x - squareSize * 0.3, y: pinned.y - squareSize * 0.3 }} size={badge} />
+      <LockBadge progress={progress} center={{ x: pinned.x - squareSize * 0.27, y: pinned.y - squareSize * 0.27 }} size={badge} />
     </>
   );
 }
@@ -126,7 +126,7 @@ function LockBadge({ progress, center, size }: { progress: SharedValue<number>; 
   });
   return (
     <Animated.View style={[styles.part, styles.lockBadge, { width: size, height: size, borderRadius: size / 2 }, style]}>
-      <Lock size={size * 0.58} strokeWidth={2.75} color={boardColors.pinIcon} />
+      <Lock size={size * 0.62} strokeWidth={2.75} color={boardColors.pinIcon} />
     </Animated.View>
   );
 }
