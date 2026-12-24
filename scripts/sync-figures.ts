@@ -1,6 +1,7 @@
 /**
  * Uploads the map's figures: every file of assets/map/right-left goes to the cloud, and every sky motif
- * of assets/map/fix-sky; a figure whose file is gone from its folder is taken off the map.
+ * of assets/map/fix-sky; a figure whose file is gone from its folder is taken off the map. The
+ * right-left folder is gone for now (2026-12-24): without it, only the skies are on the map.
  *
  *   npm run figure:sync -- --target local|remote
  *
@@ -28,7 +29,7 @@
  * the script can be run after every change to the folder.
  */
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, extname } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -79,9 +80,10 @@ async function readShape(bytes: Buffer): Promise<string> {
 
 const SIDES: Record<string, Side> = { right: "right", left: "left", mix: "any" };
 
-/** Every file of a folder, checked before anything is changed. */
+/** Every file of a folder, checked before anything is changed; none without the folder (no figures: only skies). */
 async function readFigures(dir: string, role: Role): Promise<Figure[]> {
   const figures: Figure[] = [];
+  if (!existsSync(dir)) return figures;
   for (const file of readdirSync(dir).filter((name) => !name.startsWith(".")).sort()) {
     const ext = extname(file).toLowerCase();
     const type = TYPES[ext];
