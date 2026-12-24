@@ -1,0 +1,13 @@
+name: elephant
+main: Elephant
+output:
+  dir: ../../assets/rive
+logs:
+  file: build/rive.log
+  problems: build/problems.log
+exclude:
+  - art
+  - build
+  - example
+  - preview
+  - tools

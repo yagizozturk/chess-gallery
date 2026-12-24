@@ -1,0 +1,18 @@
+FİL VE SATRANÇ TAŞI   /   Rive yerleşim rehberi
+
+Fil.svg başlangıç pozu için 22 görünür grubu içerir. Parts klasöründe bu grupların yanı sıra iki kapalı göz ve bir gülümseme var. Fil-Parts.svg parçaları karşılaştırmak içindir. Fil-Motion.svg dosyasını tarayıcıda açarak örnek hareketi izleyebilirsin.
+
+1254 × 1254 çalışma alanı kullan. Tüm parçalar ortak koordinatlarda. Fil.svg ile başlarsan sadece 16, 19 ve 21 numaralı alternatifleri ayrıca ekle. Ayrı dosyaları kullanırken saydam boşlukları kırpma. 01 en arkada. Near izleyiciye yakın, Far uzakta. Ground isteğe bağlı.
+
+Pivots.csv sol üst köşeye göre piksel cinsinden önerilen dönüş noktalarını, üst grupları ve ilk görünürlüğü gösterir. Rive içinde bu noktalarda taşıyıcı gruplar kur. Çizim sırasını korumak için Ear_Far ve Tuft katmanlarını başın arkasında tut. Trunk grubuna Bishop, Bishop grubuna Flash_A ve Flash_B bağla. Taşın tabanı böylece hortumla birlikte hareket eder. Bunlar elle kurulacak önerilerdir. SVG dosyaları Rive kemikleri içermez.
+
+3,6 saniyelik döngü
+0,00   Işınlar kapalı. Gözler açık, ağız şaşkın.
+0,61   Göz bebeklerini 8 px sola ve 4 px aşağı kaydır.
+1,51   Hortumu −12° döndür. Taşa hortuma göre +15,8° ver. Kaşları 12 px kaldır. İki ışını göster.
+1,73   Eye ve Pupil çiftlerini gizle. Blink çiftini göster.
+2,09   Gözleri aç. Mouth yerine Smile göster. Işınları söndür.
+3,10   Başlangıç pozuna dön ve kısa süre bekle.
+3,60   Döngüyü tekrarla.
+
+Hareket örneği SVG animasyonudur. Rive zaman çizelgesini ayrıca oluştur. Daha esnek bir hortum için Trunk üzerinde kök, kıvrım ve uç olmak üzere üç kemik kullanabilirsin.
