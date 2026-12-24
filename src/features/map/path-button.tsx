@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react-native";
 import { type ReactNode, useId } from "react";
 import { Pressable, type PressableProps, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import Svg, { Circle, Defs, Ellipse, RadialGradient, Rect, Stop } from "react-native-svg";
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, RadialGradient, Rect, Stop } from "react-native-svg";
 
 import { withButtonSound } from "@/features/sound/button-sound";
 import { darkMapColors } from "@/theme";
@@ -36,12 +36,25 @@ type PathButtonProps = Omit<PressableProps, "children" | "style"> & {
   iconFilled?: boolean;
   /** A line drawing's stroke, in place of the usual 3.2 (the solved step's bolder tick). */
   iconStroke?: number;
+  /** A shine across the face, from the lower left to the upper right, as on Duolingo's done coins. */
+  shine?: boolean;
 };
 
+/**
+ * The shine: two light stripes on the face, a wide one through the middle and a thin one beside it, at the
+ * coin's size (offset from the middle, width), white over the face's own colour.
+ */
+const SHINE_STRIPES = [
+  { offset: -0.06, width: 0.36, opacity: 0.2 },
+  { offset: 0.27, width: 0.1, opacity: 0.18 },
+] as const;
+
 /** A round coin of a button whose face sinks when pressed. */
-export function PathButton({ icon: Icon, colors, size, under, iconFilled, iconStroke = 3.2, onPress, ...props }: PathButtonProps) {
+export function PathButton({ icon: Icon, colors, size, under, iconFilled, iconStroke = 3.2, shine, onPress, ...props }: PathButtonProps) {
   const pressed = useSharedValue(0);
-  const gradientId = `face${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const id = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const gradientId = `face${id}`;
+  const clipId = `shine${id}`;
   const { depth, sink, shadowX, shadowY } = measure(size);
   const r = size / 2;
   const height = size + depth;
@@ -83,6 +96,30 @@ export function PathButton({ icon: Icon, colors, size, under, iconFilled, iconSt
           ) : (
             <Circle cx={r} cy={r} r={r} fill={colors.top} />
           )}
+          {shine ? (
+            <>
+              <Defs>
+                <ClipPath id={clipId}>
+                  <Circle cx={r} cy={r} r={r} />
+                </ClipPath>
+              </Defs>
+              {/* Upright stripes turned 45° clockwise: they run from the lower left to the upper right. */}
+              <G clipPath={`url(#${clipId})`}>
+                {SHINE_STRIPES.map((stripe, i) => (
+                  <Rect
+                    key={i}
+                    x={r + stripe.offset * size - (stripe.width * size) / 2}
+                    y={-size}
+                    width={stripe.width * size}
+                    height={size * 3}
+                    fill="#FFFFFF"
+                    fillOpacity={stripe.opacity}
+                    transform={`rotate(45 ${r} ${r})`}
+                  />
+                ))}
+              </G>
+            </>
+          ) : null}
         </Svg>
         {iconFilled ? (
           // A triangle's weight sits left of its box: nudged right to look centred.

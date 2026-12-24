@@ -76,6 +76,7 @@ export function StepNode({ number, type, state, theme, onPress, label, entrance 
       icon={current ? Play : state === "completed" ? Check : stepIcon(type)}
       iconFilled={current}
       iconStroke={state === "completed" ? TICK_STROKE : undefined}
+      shine={state === "completed"}
       colors={colors}
       size={STEP_SIZE}
       under={
