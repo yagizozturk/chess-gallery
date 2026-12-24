@@ -1,3 +1,4 @@
+import { useAudioPlayer } from "expo-audio";
 import ShareIcon from "lucide-react-native/icons/share";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -25,6 +26,7 @@ import { Laurel, PlaqueFace, Sparkle, Spotlight, SPOTLIGHT_ASPECT, TopGlow, VELV
 import { artistLine, cardContent } from "@/features/painting/facts";
 import { estimateLines, FRAME_INSET, paintingBox } from "@/features/painting/layout";
 import { CloseButton, FactCard, GoldFrame, MAX_FONT_SCALE, MuseumLine, TOP_BUTTON } from "@/features/painting/parts";
+import { useSoundEnabled } from "@/features/settings/sound-setting";
 import { type ShareMoment, useSharePainting } from "@/features/share/use-share-painting";
 import { colors, darkMapColors, paintingScreenColors, playFonts, spacing } from "@/theme";
 
@@ -49,6 +51,7 @@ const UNVEIL_DELAY_MS = 600;
 const CONFETTI_DELAY_MS = 250;
 /** What comes after the covers (the name, the facts, Share) fades in this long after the viewer opens. */
 const AFTER_COVERS_MS = 900;
+const VICTORY = require("../../../assets/audio/bolum_zaferi.wav");
 
 type PaintingViewerProps = {
   section: JourneySection | undefined;
@@ -90,6 +93,26 @@ function ViewerContent({ section, number, theme, unveiling, moment, canShare, on
   const insets = useSafeAreaInsets();
   const [covered, setCovered] = useState(unveiling);
   const sharing = useSharePainting();
+  const soundOn = useSoundEnabled();
+  const victory = useAudioPlayer(VICTORY);
+
+  // The victory sound with the confetti, when the last step wins the painting. A correct guess has just
+  // played it as its popup closed: not twice.
+  useEffect(() => {
+    if (moment?.kind !== "complete" || !soundOn) return;
+    const timeout = setTimeout(() => {
+      try {
+        victory
+          .seekTo(0)
+          .then(() => victory.play())
+          .catch(() => undefined);
+      } catch {
+        // A missed sound is fine, a crash is not.
+      }
+    }, CONFETTI_DELAY_MS);
+    return () => clearTimeout(timeout);
+    // Once per opening, not again when the sound switch changes.
+  }, [moment?.kind]);
 
   useEffect(() => {
     if (!unveiling) return;
