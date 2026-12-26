@@ -161,7 +161,10 @@ const tap = useRiveTrigger("onTap", instance).trigger;
 is the artboard's default, so the view needs no name for it. The artboard is square and the elephant fills
 about two thirds of it: at 150 pt it is about 100 pt wide.
 
-It has not run on a phone yet. For Reduce Motion the app needs a still picture of the resting pose.
+It has played in the iOS simulator (2026-12-27, a Release build, `example/elephant.tsx` on a temporary
+screen at 300, 220 and 132 pt): the story loops as in `preview/story.mp4`, and no watermark shows. Not
+tried there: a touch on the elephant, the triggers, `isActive` and `showGround` changed while it plays.
+It has not run on a phone. For Reduce Motion the app needs a still picture of the resting pose.
 `rive rive/elephant --screenshot=elephant.png --advance=0` draws that pose, but on the previewer's dark
 background (#1D1D1D), not on a transparent one: the still for the app has to be cut out of it or exported
 from the Rive editor.
