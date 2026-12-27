@@ -21,6 +21,7 @@ const FILES: Record<RiveFigureId, number> = {
   scream: require("../../../assets/rive/scream.riv") as number,
   "mona-lisa-map": require("../../../assets/rive/mona-lisa-map.riv") as number,
   "pony-knight": require("../../../assets/rive/pony-knight.riv") as number,
+  "starry-kitten": require("../../../assets/rive/starry-kitten.riv") as number,
 };
 
 /** The files take about 300 ms to come back to their pose at rest once `isActive` is false. */

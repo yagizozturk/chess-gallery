@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 mkdir -p build
 rm -f build/starry-kitten.zip
 zip -q -r build/starry-kitten.zip README.md rive.yaml scene.rml art tools example \
-    preview/record.sh preview/story.mp4 preview/story.png preview/small.png preview/tap.mp4 preview/tap.png \
+    preview/record.sh preview/story.mp4 preview/story.png preview/small.png preview/map.png preview/tap.mp4 preview/tap.png \
     preview/idle.mp4 \
     -x '*.DS_Store' -x '*__pycache__*'
 

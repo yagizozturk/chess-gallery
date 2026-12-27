@@ -12,7 +12,9 @@ it and it shows its paw and jumps: "I am the artist!". The painter never moves. 
 - Output: `assets/rive/starry-kitten.riv` (59 KB). Artboard `StarryKitten`, 1254x1254, transparent
   background.
 - State machine: `StarryKittenController`, driven through the view model `StarryKitten`.
-- In the app: made for the journey map; no screen uses it yet (see "Open").
+- In the app: on the journey map, a Rive figure in sections the player has reached, never in the
+  Starry Night's own section (`src/features/map/rive-figures.ts`, played by
+  `src/features/map/rive-figure.tsx`).
 
 ![The story](preview/story.png)
 
@@ -342,6 +344,16 @@ kitten.current?.tailWag();
   draws in x 94 to 1195, y 303 to 968, whatever the kitten does), so `width` is the width of the figure
   itself. It is wider than tall: at 132 pt wide it is 80 pt tall.
 
+On the map it is one of the Rive figures (`rive-figures.ts`: the same crop, and the silhouette of every
+frame of the three recordings in `preview/`, of 90 s of idle and of the six triggers), 132 pt wide and
+80 pt tall, in a bend's hollow:
+
+![On the map](preview/map.png)
+
+The file has run in the app on the iOS simulator (a Release build, 2026-12-27), through the map's own
+player (`src/features/map/rive-figure.tsx`), not on a phone. The example component itself has only been
+type-checked: it is that player with a handle for the triggers and the four events.
+
 The scheduling is the file's own (the `Scheduler` layer and the random waits of the idle layers), so the
 app needs none; the example adds only the random start.
 
@@ -403,7 +415,9 @@ By script:
 - `tools/gaze_check.py --scene`: 94 pupil keys, none outside the white of its eye. (The first pass found
   48 of them up to 6 % over the edge, about a pixel; the gazes were pulled in.)
 - What the picture ever draws in, over the three recordings (3130 frames: the story, three taps with
-  their jumps, 25 s of idle): x 94 to 1195, y 303 to 968.
+  their jumps, 25 s of idle): x 94 to 1195, y 303 to 968. The same over 90 s of idle and the six
+  triggers, each from rest (2460 more frames); they add 8 pixels inside that box and change no cell of
+  the map's silhouette.
 
 A headless run steps a frame for every `data` line and three for a `pointer click`, which a device does
 not, and its first screenshot differs from all later ones by a few levels on every edge; the tools allow
@@ -432,17 +446,28 @@ By eye, on contact sheets and close-ups:
 - 25 s and 90 s of idle on contact sheets: blinks, ears, the tail, glances; no pop.
 - The story at 132 px wide (`preview/small.png` is three times that, as a phone draws it): the painter,
   the easel, the kitten, the yellow paw and the print read; the blink and the pupils are a few pixels.
+- The published `.riv` in the app, on the iOS simulator (a Release build, the real map, 86 s and
+  150 s recorded and measured ten times a second): the picture stands in the hollow of a bend at
+  132 x 80 pt, clear of the steps and the screen's edge. The kitten glances, blinks and shifts its head
+  and tail at its own times (a contact sheet of 17 s of idle). The story began by itself ten times;
+  the print came onto the canvas each time and stayed 3.2 to 3.3 s (the tenth was cut by the end of
+  the recording). One of them on a contact sheet, a frame every 0.4 s: the look at the painting, the
+  dip, the yellow paw, the stamp, the print, the proud artist, the shimmer and the star, a clean
+  canvas. The waits between two stories (stamp to stamp, less the 8.1 s the scheduler sits out) were
+  16, 16, 16, 12, 19, 17, 20 and 19 s. On 24 screenshots taken over half a minute the painter is the
+  same to the pixel while the painting and the kitten change.
 
-Not checked: the published `.riv` in a runtime (the CLI cannot open a `.riv`, and no screen of the app
-plays this figure yet); a phone; whether the runtime's random picks differ from launch to launch there.
+Not checked: a phone; whether the runtime's random picks differ from launch to launch there; a tap in
+the app (the map lets touches through, and nothing can tap in the simulator).
 
 ## Open
 
-- **It is not on the map yet.** To add it: an entry in `src/features/map/rive-figures.ts` (the crop
-  above and the silhouette of every frame), never in the Starry Night's own section. It is much wider
-  than tall (5 : 3), so in a bend's hollow it is about 80 pt high at 132 pt wide.
-- **On the map nobody could tap it.** The map lets touches through its figures, so `onTap` and "I am
-  the artist!" play only where a screen gives the kitten the touch (`example/starry-kitten.tsx`).
+- **On the map nobody can tap it.** The map lets touches through its figures, so a touch meant for a
+  step or for scrolling is never taken: `onTap` and "I am the artist!" play only where a screen gives
+  the kitten the touch (`example/starry-kitten.tsx`). The same holds for the map's other figures.
+- **It stays out of one section.** `notIn` holds the Starry Night's section (a seed section, the same
+  id in the cloud): the picture on the easel is that painting. If another painting should not have it
+  beside it, its section's id goes into `notIn` in `rive-figures.ts`.
 - **At 100 to 150 px** the kitten is under a third of the picture's width: the paw, the yellow and the
   print read, the face is small. The painter and the easel take the rest; they are the designer's
   picture and were left alone.

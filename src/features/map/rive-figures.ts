@@ -7,7 +7,7 @@
 
 import type { MapDecoration } from "@/features/map/decorations";
 
-export type RiveFigureId = "elephant" | "pawn-dream" | "thinker" | "scream" | "mona-lisa-map" | "pony-knight";
+export type RiveFigureId = "elephant" | "pawn-dream" | "thinker" | "scream" | "mona-lisa-map" | "pony-knight" | "starry-kitten";
 
 /** Every artboard is 1254 × 1254. */
 export const RIVE_ARTBOARD = 1254;
@@ -32,6 +32,9 @@ const SCREAM_SECTION = "413d06cd-45e2-5b63-97bf-469553cdfba5";
 
 /** The Mona Lisa's section: UUIDv5 of "section:mona-lisa". */
 const MONA_LISA_SECTION = "d4a14a7f-3848-5bd2-bf73-cc1ebb540210";
+
+/** The Starry Night's section: one of the two seed sections (supabase/seed.sql), the same id in the cloud. */
+const STARRY_NIGHT_SECTION = "00000000-0000-4000-8000-000000000102";
 
 export const RIVE_FIGURES: readonly RiveFigure[] = [
   {
@@ -77,6 +80,14 @@ export const RIVE_FIGURES: readonly RiveFigure[] = [
     shape:
       "0000011100101000/0001111111111110/0001111111111110/0001111110111111/0001111110111111/0001111111111111/0001111111111111/0111111111111111/1111111111011111/1111111110111111/1111111000111111/1111111000111110/1111111000111110/1111111101111111/0111111101111111/0011111101111111",
     notIn: [],
+  },
+  {
+    // Wider than tall (5 : 3): the painter on the left, the easel in the middle, the kitten on the right.
+    id: "starry-kitten",
+    crop: { x: 90, y: 299, width: 1109, height: 673 },
+    shape:
+      "0011000110000000/1111011111100000/1111011111100000/1111011111100000/1111111111111100/1111111111111100/1111111111111110/1111111111111110/1111111111111111/1111111111111111/1111111111111111/1111111111111111/1111011111111111/1111011111111111/1111011111111110/1111110111111110",
+    notIn: [STARRY_NIGHT_SECTION],
   },
 ];
 

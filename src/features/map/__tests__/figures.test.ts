@@ -115,7 +115,7 @@ describe("sectionFigurePool", () => {
 
 describe("the Rive figures", () => {
   it("each has a 16 × 16 silhouette and a crop inside its artboard", () => {
-    expect(RIVE_FIGURES.map((figure) => figure.id).sort()).toEqual(["elephant", "mona-lisa-map", "pawn-dream", "pony-knight", "scream", "thinker"]);
+    expect(RIVE_FIGURES.map((figure) => figure.id).sort()).toEqual(["elephant", "mona-lisa-map", "pawn-dream", "pony-knight", "scream", "starry-kitten", "thinker"]);
     for (const { crop, shape } of RIVE_FIGURES) {
       const rows = shape.split("/");
       expect(rows).toHaveLength(16);
@@ -140,10 +140,10 @@ describe("the Rive figures", () => {
     }
   });
 
-  it("keeps the Scream and Mona Lisa out of the section of their own painting", () => {
+  it("keeps the Scream, Mona Lisa and the Starry Night kitten out of the section of their own painting", () => {
     const places = sidePlaces(12, 390);
     const empty = places.map(() => null);
-    for (const id of ["scream", "mona-lisa-map"]) {
+    for (const id of ["scream", "mona-lisa-map", "starry-kitten"]) {
       const [section, ...more] = RIVE_FIGURES.find((figure) => figure.id === id)!.notIn;
       expect(section).toBeDefined();
       expect(more).toEqual([]);
