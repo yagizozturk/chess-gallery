@@ -1,6 +1,6 @@
 import type { JourneySectionStatus, MapFigure } from "@/api/types";
 import type { MapDecoration } from "@/features/map/decorations";
-import { fitsSide, MIN_FIGURE_SIZE, placeFigures, seededRandom } from "@/features/map/figure-places";
+import { fitsSide, MIN_FIGURE_SIZE, placeFigures, placeRiveFigures, seededRandom } from "@/features/map/figure-places";
 import { shapeRows } from "@/features/map/figure-shape";
 import { type FigureSpot, figureSpot, MAX_FIGURE, MAX_RIVE, MAX_SKY, type SidePlace } from "@/features/map/map-rows";
 import { type Box, wallPiecesIn } from "@/features/map/wall";
@@ -89,26 +89,36 @@ export function wallAroundFigure(box: FigureBox, rowOffset: number, width: numbe
   return [...found.values()];
 }
 
-/** A section's figures by bend, in the hollows `decorations` leaves empty, each on its own side, none that looks like its painting. */
+/**
+ * A section's figures by bend, in the hollows `decorations` leaves empty, each on its own side, none that
+ * looks like its painting. The Rive figures first: RIVE_PER_SECTION of them, apart (placeRiveFigures);
+ * then the cloud's figures, until FIGURE_SHARE of the hollows hold a picture.
+ */
 export function figuresByBend(
   sectionId: string,
   places: readonly SidePlace[],
   decorations: readonly (MapDecoration | null)[],
   figures: readonly MapDecoration[],
 ): (MapDecoration | null)[] {
-  const pool = figures.filter((figure) => !figure.notIn?.includes(sectionId));
+  const allowed = figures.filter((figure) => !figure.notIn?.includes(sectionId));
+  const rive = allowed.filter((figure) => figure.type === "rive");
+  const pool = allowed.filter((figure) => figure.type !== "rive");
+  const random = seededRandom(`${sectionId}:${LAUNCH}`);
   const free = places.map((place, bend) => (!decorations[bend] && place.size >= MIN_FIGURE_SIZE ? place.side : null));
-  const decorated = places.filter((_, bend) => decorations[bend]).length;
+  const out: (MapDecoration | null)[] = places.map(() => null);
+  for (const [bend, figure] of placeRiveFigures(free, rive.map((figure) => figure.side), random)) {
+    out[bend] = rive[figure]!;
+    free[bend] = null;
+  }
+  const decorated = places.filter((_, bend) => decorations[bend] || out[bend]).length;
   const placed = placeFigures(
     free,
     decorated,
     pool.map((figure) => figure.side),
-    seededRandom(`${sectionId}:${LAUNCH}`),
+    random,
   );
-  return places.map((_, bend) => {
-    const figure = placed.get(bend);
-    return figure === undefined ? null : pool[figure]!;
-  });
+  for (const [bend, figure] of placed) out[bend] = pool[figure]!;
+  return out;
 }
 
 /**

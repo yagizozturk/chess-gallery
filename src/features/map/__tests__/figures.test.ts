@@ -23,6 +23,37 @@ describe("figuresByBend", () => {
   });
 });
 
+describe("figuresByBend with the Rive figures", () => {
+  const rive = riveFigureDecorations();
+  const cat: MapDecoration = { type: "image", uri: "cat", figure: true, side: "any", notIn: [] };
+  const riveBends = (shown: (MapDecoration | null)[]) => shown.flatMap((figure, bend) => (figure?.type === "rive" ? [bend] : []));
+
+  it("puts two in every reached section, different ones", () => {
+    for (const steps of [9, 12, 16]) {
+      for (const id of ["a", "b", "c", "d", "e", "f"]) {
+        const places = sidePlaces(steps, 390);
+        const shown = figuresByBend(id, places, places.map(() => null), [...rive, cat]);
+        const bends = riveBends(shown);
+        expect(bends).toHaveLength(2);
+        expect(shown[bends[0]!]).not.toBe(shown[bends[1]!]);
+      }
+    }
+  });
+
+  it("never in neighbouring bends when there is room (3 bends: the bottom and the top)", () => {
+    for (const steps of [12, 16]) {
+      for (const id of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
+        const places = sidePlaces(steps, 390);
+        const [first, second] = riveBends(figuresByBend(id, places, places.map(() => null), rive));
+        expect(Math.abs(first! - second!)).toBeGreaterThanOrEqual(2);
+      }
+    }
+    const three = sidePlaces(12, 390);
+    expect(three).toHaveLength(3);
+    expect(riveBends(figuresByBend("x", three, three.map(() => null), rive))).toEqual([0, 2]);
+  });
+});
+
 describe("skiesByBend", () => {
   const places = sidePlaces(16, 390);
   const sky = (uri: string, notIn: string[] = []): MapDecoration => ({ type: "image", uri, figure: true, sky: true, side: "any", notIn });

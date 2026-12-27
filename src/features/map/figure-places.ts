@@ -72,7 +72,34 @@ export function placeFigures(
     free.flatMap((side, bend) => (side && figures.some((figure) => fitsSide(figure, side)) ? [bend] : [])),
     random,
   );
-  const bends: number[] = [];
+  const bends = spread(candidates, wanted);
+  const order = shuffled(
+    Array.from({ length: figures.length }, (_, index) => index),
+    random,
+  );
+  for (const bend of bends) {
+    const fits = order.filter((index) => fitsSide(figures[index], free[bend]!));
+    const used = new Set(placed.values());
+    placed.set(bend, fits.find((index) => !used.has(index)) ?? fits[0]!);
+  }
+  return placed;
+}
+
+/** `wanted` of the candidate bends (in their order), none next to another while that is possible. */
+function spread(candidates: readonly number[], wanted: number): number[] {
+  // The first set (in the candidates' order) with every bend apart; a section has a handful of bends.
+  const apart = (from: number, chosen: number[]): number[] | null => {
+    if (chosen.length >= wanted) return chosen;
+    for (let i = from; i < candidates.length; i++) {
+      const bend = candidates[i]!;
+      if (!chosen.every((other) => Math.abs(other - bend) >= 2)) continue;
+      const found = apart(i + 1, [...chosen, bend]);
+      if (found) return found;
+    }
+    return null;
+  };
+  const bends = apart(0, []) ?? [];
+  if (bends.length >= wanted) return bends;
   for (const bend of candidates) {
     if (bends.length >= wanted) break;
     if (bends.every((other) => Math.abs(other - bend) >= 2)) bends.push(bend);
@@ -82,11 +109,29 @@ export function placeFigures(
     if (bends.length >= wanted) break;
     if (!bends.includes(bend)) bends.push(bend);
   }
+  return bends;
+}
+
+/** How many Rive figures a section the player has reached gets (fewer only when it has fewer free hollows). */
+export const RIVE_PER_SECTION = 2;
+
+/**
+ * Which Rive figure stands in which bend: bend → figure index. RIVE_PER_SECTION of them in the free
+ * hollows (`free`, as placeFigures), never two in neighbouring bends while the section has room to
+ * keep them apart (3 bends: the bottom and the top one), each a different figure.
+ */
+export function placeRiveFigures(free: readonly FreeHollow[], figures: readonly (FigureSide | undefined)[], random: () => number): Map<number, number> {
+  const placed = new Map<number, number>();
+  if (figures.length === 0) return placed;
+  const candidates = shuffled(
+    free.flatMap((side, bend) => (side && figures.some((figure) => fitsSide(figure, side)) ? [bend] : [])),
+    random,
+  );
   const order = shuffled(
     Array.from({ length: figures.length }, (_, index) => index),
     random,
   );
-  for (const bend of bends) {
+  for (const bend of spread(candidates, RIVE_PER_SECTION)) {
     const fits = order.filter((index) => fitsSide(figures[index], free[bend]!));
     const used = new Set(placed.values());
     placed.set(bend, fits.find((index) => !used.has(index)) ?? fits[0]!);
