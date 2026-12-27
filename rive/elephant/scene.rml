@@ -2942,7 +2942,7 @@
             <ViewModelInstanceTrigger viewModelPropertyId="0:303"/>
             <ViewModelInstanceTrigger viewModelPropertyId="0:304"/>
             <ViewModelInstanceTrigger viewModelPropertyId="0:305"/>
-            <ViewModelInstanceBoolean propertyValue="true" viewModelPropertyId="0:306"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:306"/>
         </ViewModelInstance>
     </ViewModel>
 </Rive>

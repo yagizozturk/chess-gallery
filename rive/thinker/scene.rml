@@ -4805,7 +4805,7 @@
             <ViewModelInstanceTrigger viewModelPropertyId="0:305"/>
             <ViewModelInstanceTrigger viewModelPropertyId="0:306"/>
             <ViewModelInstanceTrigger viewModelPropertyId="0:307"/>
-            <ViewModelInstanceBoolean propertyValue="true" viewModelPropertyId="0:308"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:308"/>
             <ViewModelInstanceTrigger viewModelPropertyId="0:311"/>
             <ViewModelInstanceTrigger viewModelPropertyId="0:312"/>
             <ViewModelInstanceTrigger viewModelPropertyId="0:313"/>

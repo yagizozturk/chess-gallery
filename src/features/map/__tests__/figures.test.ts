@@ -1,9 +1,9 @@
 import { describe, expect, it } from "@jest/globals";
 
 import type { MapDecoration } from "@/features/map/decorations";
-import { figureBox, figuresByBend, sectionFigurePool, skiesByBend } from "@/features/map/figures";
+import { figureBox, figureMax, figuresByBend, sectionFigurePool, skiesByBend } from "@/features/map/figures";
 import { RIVE_ARTBOARD, RIVE_FIGURES, riveFigureDecorations } from "@/features/map/rive-figures";
-import { MAX_SKY, sidePlaces } from "@/features/map/map-rows";
+import { MAX_FIGURE, MAX_RIVE, MAX_SKY, sidePlaces } from "@/features/map/map-rows";
 
 describe("figuresByBend", () => {
   const places = sidePlaces(16, 390);
@@ -52,7 +52,7 @@ describe("skiesByBend", () => {
 
   it("is smaller than a figure", () => {
     places.forEach((_, bend) => {
-      const box = figureBox(16, 390, bend, 0.5, null, true)!;
+      const box = figureBox(16, 390, bend, 0.5, null, MAX_SKY)!;
       expect(Math.max(box.width, box.height)).toBeLessThanOrEqual(MAX_SKY);
     });
   });
@@ -93,6 +93,19 @@ describe("the Rive figures", () => {
       expect(crop.y).toBeGreaterThanOrEqual(0);
       expect(crop.x + crop.width).toBeLessThanOrEqual(RIVE_ARTBOARD);
       expect(crop.y + crop.height).toBeLessThanOrEqual(RIVE_ARTBOARD);
+    }
+  });
+
+  it("is no larger than MAX_RIVE in any bend", () => {
+    expect(MAX_RIVE).toBeLessThan(MAX_FIGURE);
+    for (const figure of riveFigureDecorations()) {
+      expect(figureMax(figure)).toBe(MAX_RIVE);
+      for (const steps of [9, 12, 16]) {
+        sidePlaces(steps, 390).forEach((_, bend) => {
+          const box = figureBox(steps, 390, bend, figure.aspect, figure.shape, figureMax(figure));
+          if (box) expect(Math.max(box.width, box.height)).toBeLessThanOrEqual(MAX_RIVE);
+        });
+      }
     }
   });
 

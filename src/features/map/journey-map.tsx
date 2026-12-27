@@ -27,7 +27,7 @@ import { useToast } from "@/components/toast";
 import { SaveAccountReminder } from "@/features/auth/save-account-reminder";
 import { decorationUrl } from "@/features/map/decoration-url";
 import { decorationsByBend } from "@/features/map/decorations";
-import { figureBox, figureDecorations, figuresByBend, sectionFigurePool, skiesByBend, wallAroundFigure } from "@/features/map/figures";
+import { figureBox, figureDecorations, figureMax, figuresByBend, sectionFigurePool, skiesByBend, wallAroundFigure } from "@/features/map/figures";
 import { riveFigureDecorations } from "@/features/map/rive-figures";
 import { FinalPainting, finalPaintingSize } from "@/features/map/final-painting";
 import { GateArt } from "@/features/map/gate-art";
@@ -451,7 +451,7 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
           const decoration = decorations[bend] ?? figures[bend] ?? skies[bend];
           if (!decoration) return null;
           if (!decoration.figure) return place.slot === row.slot ? <SideDecoration key={bend} decoration={decoration} place={place} /> : null;
-          const box = figureBox(steps, width, bend, decoration.aspect, decoration.shape, decoration.sky);
+          const box = figureBox(steps, width, bend, decoration.aspect, decoration.shape, figureMax(decoration));
           if (box?.slot !== row.slot) return null;
           return (
             <Fragment key={bend}>

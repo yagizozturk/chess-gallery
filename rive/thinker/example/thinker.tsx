@@ -35,7 +35,7 @@ type ThinkerProps = {
   size: number;
   /** It is on screen. The map knows; false stops it and, a moment later, stops drawing it. */
   visible: boolean;
-  /** The blue ground line under the statue and the board. */
+  /** The blue ground line under the statue and the board: off unless asked for, like the file's own default. */
   ground?: boolean;
   /** Give it a new number to play the tap reaction from the app (a touch on the statue needs none). */
   tapKey?: number;
@@ -45,7 +45,7 @@ type ThinkerProps = {
   onCaught?: () => void;
 };
 
-export function Thinker({ size, visible, ground = true, tapKey = 0, onStory, onCaught }: ThinkerProps) {
+export function Thinker({ size, visible, ground = false, tapKey = 0, onStory, onCaught }: ThinkerProps) {
   const still = useReducedMotion();
   const inFront = useAppInFront();
   /** It may move: on screen, the app in front, Reduce Motion off. */

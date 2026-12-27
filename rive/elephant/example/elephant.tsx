@@ -24,13 +24,13 @@ type ElephantProps = {
   size: number;
   /** True plays the story in a loop, false rests (breath, blinks, a slow tail). */
   active: boolean;
-  /** The blue ground line under the elephant. */
+  /** The blue ground line under the elephant: off unless asked for, like the file's own default. */
   ground?: boolean;
   /** Give it a new number to play the tap reaction from the app. */
   tapKey?: number;
 };
 
-export function Elephant({ size, active, ground = true, tapKey = 0 }: ElephantProps) {
+export function Elephant({ size, active, ground = false, tapKey = 0 }: ElephantProps) {
   const { riveFile } = useRiveFile(ELEPHANT_FILE);
   const { instance } = useViewModelInstance(riveFile, { async: true });
   const { value: isActive, setValue: setActive } = useRiveBoolean("isActive", instance);

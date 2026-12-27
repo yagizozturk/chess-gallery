@@ -36,7 +36,7 @@ The view model `Thinker` (instance `Default`):
 | `blink` | trigger | | One blink. |
 | `lookAround` | trigger | | `AnalyzeBoard`: knight, rook, black pawn, knight. |
 | `raiseEyebrow` | trigger | | `SuspiciousLook`: one brow up, the other down. |
-| `showGround` | boolean | true | Shows the blue ground line. False fades it out in 150 ms. |
+| `showGround` | boolean | false | True shows the blue ground line (it fades in over 150 ms). Off by default: the map has no ground. |
 
 And what the file tells the app, if it wants to listen:
 
@@ -192,7 +192,7 @@ opened there. The disc is covered by the beard and the forearm in the drawn pose
 | How far the head moves | The `rotation` keys of `Head` (`0:22`). It has been checked between −0.052 (back) and +0.055 (forward); past that look for holes at the neck and at the forearm. |
 | The length of a performance | Its timeline, and then the three places that sit it out: the `Pause …` states of the four idle layers and the `After …` / `During a story` states of the `Scheduler` (0.1 s shorter than the performance, as `speed` = 10 / seconds). |
 | How long a blend takes | `duration` on the `StateTransition` (milliseconds). |
-| Publish without the ground line | Set `showGround` false in the app. To take it out of the file: delete the `Ground` node, the `Ground` layer, the two `Ground…` timelines and `showGround`. |
+| Show the ground line | Set `showGround` true in the app; it is off by default (the `Default` instance at the end of `scene.rml`). To take the line out of the file: delete the `Ground` node, the `Ground` layer, the two `Ground…` timelines and `showGround`. |
 
 `scene.rml` is edited by hand and is the source. `tools/rig_svg.py` built `art/Thinker-Rig.svg` (the 46
 parts nested as above, each on its pivot), which `rive svg` converted once; do not convert again over
@@ -215,7 +215,7 @@ published `.riv`, and this project's rule (`AGENTS.md`) is to preview with the C
 plays Lisa:
 
 ```tsx
-<Thinker size={150} visible={isOnScreen} ground={false} onStory={() => {}} />
+<Thinker size={150} visible={isOnScreen} onStory={() => {}} />
 ```
 
 - `visible` true: the view draws, and after this Thinker's own random 0.35 to 2.35 s `isActive` turns
@@ -267,7 +267,7 @@ Made on rendered frames (`rive --commands`), at 1254 px unless said:
 - `isActive` false in the middle of the story: the drawn pose in 300 ms, then not one pixel changes.
   A tap, `playStory` and `showIdea` while it is false: nothing. True again: the idle after 3 s, no story
   before 12 s.
-- `showGround` false: the line fades and nothing else moves.
+- `showGround` false (the default since 2026-12-27): no line from the first frame; switched while it plays, the line fades and nothing else moves.
 - The story reads at 150 px and at 100 px.
 
 Not checked: a phone, and whether the runtime's random picks differ from launch to launch there.

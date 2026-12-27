@@ -35,7 +35,7 @@ type ScreamProps = {
   size: number;
   /** It is on screen. The map knows; false stops it and, a moment later, stops drawing it. */
   visible: boolean;
-  /** The blue ground line under the painting and the board. */
+  /** The blue ground line under the painting and the board: off unless asked for, like the file's own default. */
   ground?: boolean;
   /** Give it a new number to play the tap reaction from the app (a touch on the painting needs none). */
   tapKey?: number;
@@ -50,7 +50,7 @@ type ScreamProps = {
 export function Scream({
   size,
   visible,
-  ground = true,
+  ground = false,
   tapKey = 0,
   onStory,
   onTapReaction,

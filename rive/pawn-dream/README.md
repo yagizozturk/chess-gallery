@@ -73,7 +73,8 @@ Six layers, in this order; where two key the same thing, the later one wins.
   the smile or the open mouth.
 - Each sparkle is two nodes: the story keys the outer one (`Spark_L`), the twinkle loop the inner one
   (`Spark_L_Twinkle`), and the two multiply.
-- `Ground` is a child of `Root` on its own: delete it, or set its opacity to 0, and nothing else changes.
+- There is no ground line: the blue line of the drawing (`Ground`, a child of `Root`) was taken out on
+  2026-12-27, the map has none. It is still in `art/`.
 - `Hit` is an invisible rectangle over the whole artboard, at the very back: the click listener's target.
 - The paint order is the designer's. Two things are not where a plain tree would put them: the queen's
   collar is painted above her head by a draw rule, and the pupils are ellipses on their pivots.

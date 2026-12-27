@@ -35,7 +35,7 @@ The view model `Scream` (instance `Default`):
 | `nervousLook` | trigger | | `NervousLook`: queen, king, queen, king, with worried brows. |
 | `kingWobble` | trigger | | `KingWobble`: the king rocks 2°; he looks at it and breathes out when it stands. |
 | `triggerScream` | trigger | | The king falls now and he screams: the tap reaction without its first 0.85 s (1.95 s). |
-| `showGround` | boolean | true | Shows the blue ground line. False fades it out in 150 ms. |
+| `showGround` | boolean | false | True shows the blue ground line (it fades in over 150 ms). Off by default: the map has no ground. |
 
 And what the file tells the app, if it wants to listen:
 
@@ -207,7 +207,7 @@ its constraint. No shape was added, redrawn or recoloured.
 | How hard the frame shakes | `FrameShake`, and the `PaintingGroup` (`0:12`) keys of `FullStory`. |
 | The length of a performance | Its timeline, and then the places that sit it out: the `Pause …` states of the five idle layers and the `After …` / `During a story` states of the `Scheduler` (0.1 s shorter than the performance, as `speed` = 10 / seconds). For `FullStory`, also the 44 % and 89 % on its tap transitions: where the king starts to fall and where it starts to rise. |
 | How long a blend takes | `duration` on the `StateTransition` (milliseconds). |
-| Publish without the ground line | Set `showGround` false in the app. To take it out of the file: delete the `Ground` node, the `Ground` layer, the two `Ground…` timelines and `showGround`. |
+| Show the ground line | Set `showGround` true in the app; it is off by default (the `Default` instance at the end of `scene.rml`). To take the line out of the file: delete the `Ground` node, the `Ground` layer, the two `Ground…` timelines and `showGround`. |
 
 `scene.rml` is edited by hand and is the source. `tools/rig_svg.py` built `art/Scream-Rig.svg` (the 44
 parts nested as above, each on its pivot), which `rive svg` converted once; do not convert again over
@@ -230,7 +230,7 @@ to 20 s, the tap. The mp4 files open in a browser. There is no HTML page: this p
 plays Lisa:
 
 ```tsx
-<Scream size={150} visible={isOnScreen} ground={false} onScream={() => {}} />
+<Scream size={150} visible={isOnScreen} onScream={() => {}} />
 ```
 
 - `visible` true: the view draws, and after this Scream's own random 0.35 to 2.35 s `isActive` turns
@@ -290,7 +290,7 @@ Made on rendered frames (`rive --commands`), at 600 px unless said:
 - `blink`, `nervousLook`, `kingWobble` (the eyes and the face answer it) and `triggerScream`.
 - `isActive` false: not one pixel changes between frames, and a tap does nothing. True again: the
   first story 17.5 s later.
-- `showGround` false: the line fades and nothing else moves.
+- `showGround` false (the default since 2026-12-27): no line from the first frame; switched while it plays, the line fades and nothing else moves.
 - The story reads at 130 px.
 
 Not checked: a phone, and whether the runtime's random picks differ from launch to launch there.

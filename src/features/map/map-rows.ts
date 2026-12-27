@@ -257,6 +257,8 @@ export function sidePlaces(steps: number, width: number): SidePlace[] {
 export const MAX_FIGURE = 220;
 /** …and a sky motif's: quieter, it fills a hollow without taking it over. */
 export const MAX_SKY = 132;
+/** …and a Rive figure's (rive-figures.ts): it moves, so it stays as small as a sky motif. */
+export const MAX_RIVE = 132;
 /** Room a figure's drawn part keeps from the screen's edge… */
 export const FIGURE_EDGE = 8;
 /** …and from the route. */

@@ -1024,16 +1024,6 @@
                     </Node>
                 </Node>
             </Node>
-            <Node x="627" y="1004" name="Ground" id="0:59">
-                <Node x="-627" y="-1004" name="Group">
-                    <Shape x="627" y="1003.5" name="rect">
-                        <Rectangle originX="0.5" originY="0.5" width="892" height="21" cornerRadiusTL="10.5" name="Path"/>
-                        <Fill name="Fill">
-                            <SolidColor colorValue="FF3563EA" name="Color"/>
-                        </Fill>
-                    </Shape>
-                </Node>
-            </Node>
             <Shape x="627" y="627" opacity="0" name="Hit" id="0:60">
                 <Rectangle originX="0.5" originY="0.5" width="1254" height="1254" name="Path"/>
                 <Fill name="Fill">

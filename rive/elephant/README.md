@@ -31,7 +31,7 @@ The view model `Elephant` (instance `Default`):
 | `curious` | trigger | | Plays `Curious`. |
 | `surprise` | trigger | | Plays `Surprise`. |
 | `happy` | trigger | | Plays `Happy`. |
-| `showGround` | boolean | true | Shows the blue ground line. False fades it out in 150 ms. |
+| `showGround` | boolean | false | True shows the blue ground line (it fades in over 150 ms). Off by default: the map has no ground. |
 
 The React Native runtime cannot play a timeline by its name, so the three reactions have a trigger each.
 
@@ -129,7 +129,7 @@ and the next does not would stay where the first left it. A new moving part need
 | A blink | The open eye's `scaleY` goes to 0.35 in 2 frames, the `Solo` shows the closed eye for 5 frames, the open eye comes back at 0.35 and opens in 3. The closed eye is shown at scale 1. |
 | How long a blend takes | `duration` on the `StateTransition` (milliseconds). |
 | Which part of the trunk follows which bone | `tools/trunk.py` (the rule is at its top), then paste what it prints into the `Trunk` and `Trunk_creases` shapes. |
-| Publish without the ground line | Delete the `Ground` node, the `Ground` layer of the state machine, the two `Ground…` timelines and `showGround`. |
+| Show the ground line | Set `showGround` true in the app; it is off by default (the `Default` instance at the end of `scene.rml`). To take the line out of the file: delete the `Ground` node, the `Ground` layer of the state machine, the two `Ground…` timelines and `showGround`. |
 
 The three tools only print: `scene.rml` is edited by hand and is the source.
 
@@ -157,7 +157,7 @@ const tap = useRiveTrigger("onTap", instance).trigger;
 <RiveView file={riveFile} dataBind={instance} autoPlay fit={Fit.Contain} style={{ width: 150, height: 150 }} />
 ```
 
-`<Elephant size={150} active ground={false} />` plays the story without the ground line. The state machine
+`<Elephant size={150} active />` plays the story; `ground` adds the blue ground line. The state machine
 is the artboard's default, so the view needs no name for it. The artboard is square and the elephant fills
 about two thirds of it: at 150 pt it is about 100 pt wide.
 

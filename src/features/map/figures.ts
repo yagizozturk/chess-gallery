@@ -2,7 +2,7 @@ import type { JourneySectionStatus, MapFigure } from "@/api/types";
 import type { MapDecoration } from "@/features/map/decorations";
 import { fitsSide, MIN_FIGURE_SIZE, placeFigures, seededRandom } from "@/features/map/figure-places";
 import { shapeRows } from "@/features/map/figure-shape";
-import { type FigureSpot, figureSpot, MAX_FIGURE, MAX_SKY, type SidePlace } from "@/features/map/map-rows";
+import { type FigureSpot, figureSpot, MAX_FIGURE, MAX_RIVE, MAX_SKY, type SidePlace } from "@/features/map/map-rows";
 import { type Box, wallPiecesIn } from "@/features/map/wall";
 
 // The figures beside the route come from the cloud (map_figures, get_journey): every file of
@@ -48,14 +48,20 @@ export type FigureBox = { width: number; height: number; left: number; top: numb
 
 const spots = new Map<string, FigureSpot | null>();
 
+/** A figure's longer side at the most: a sky motif and a Rive figure stay smaller than a picture. */
+export function figureMax(figure: Pick<MapDecoration, "type" | "sky">): number {
+  if (figure.sky) return MAX_SKY;
+  return figure.type === "rive" ? MAX_RIVE : MAX_FIGURE;
+}
+
 /**
  * Where the figure of a bend stands (aspect: its height / width; shape: its silhouette, figure-shape.ts;
- * sky: a sky motif, up to MAX_SKY): in the bend's hollow, as large as its drawn part fits (figureSpot in
- * map-rows.ts). The same for every section of this many steps, so worked out once.
+ * max: its longer side at the most, figureMax): in the bend's hollow, as large as its drawn part fits
+ * (figureSpot in map-rows.ts). The same for every section of this many steps, so worked out once.
  */
-export function figureBox(steps: number, width: number, bend: number, aspect = 1, shape?: string | null, sky = false): FigureSpot | null {
-  const key = `${steps}:${width}:${bend}:${aspect}:${shape ?? ""}:${sky}`;
-  if (!spots.has(key)) spots.set(key, figureSpot(steps, width, bend, aspect, shapeRows(shape), sky ? MAX_SKY : MAX_FIGURE));
+export function figureBox(steps: number, width: number, bend: number, aspect = 1, shape?: string | null, max = MAX_FIGURE): FigureSpot | null {
+  const key = `${steps}:${width}:${bend}:${aspect}:${shape ?? ""}:${max}`;
+  if (!spots.has(key)) spots.set(key, figureSpot(steps, width, bend, aspect, shapeRows(shape), max));
   return spots.get(key)!;
 }
 
