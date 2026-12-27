@@ -7,7 +7,7 @@
 
 import type { MapDecoration } from "@/features/map/decorations";
 
-export type RiveFigureId = "elephant" | "pawn-dream" | "thinker" | "scream" | "mona-lisa-map";
+export type RiveFigureId = "elephant" | "pawn-dream" | "thinker" | "scream" | "mona-lisa-map" | "pony-knight";
 
 /** Every artboard is 1254 × 1254. */
 export const RIVE_ARTBOARD = 1254;
@@ -69,6 +69,14 @@ export const RIVE_FIGURES: readonly RiveFigure[] = [
     shape:
       "1111111110000000/1111111110000000/1111111110000000/1111111110000000/1111111110000000/1111111111111100/1111111111111100/1111111111111100/1111111111111110/1111111111111110/1111111111111110/1111111110111111/1111111111111111/1111111111111111/1111111111111111/1111111111111110",
     notIn: [MONA_LISA_SECTION],
+  },
+  {
+    // Wider than tall (8 : 5): the pony on the left, the knight on the right, nose to nose.
+    id: "pony-knight",
+    crop: { x: 46, y: 335, width: 1046, height: 650 },
+    shape:
+      "0000011100101000/0001111111111110/0001111111111110/0001111110111111/0001111110111111/0001111111111111/0001111111111111/0111111111111111/1111111111011111/1111111110111111/1111111000111111/1111111000111110/1111111000111110/1111111101111111/0111111101111111/0011111101111111",
+    notIn: [],
   },
 ];
 

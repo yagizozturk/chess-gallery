@@ -425,7 +425,7 @@ Not checked: a phone; whether the runtime's random picks differ from launch to l
   square for the pawn.
 - **On the map nobody can tap her.** The map lets touches through its figures, so a touch meant for a
   step or for scrolling is never taken: `onTap` and "our little secret" play only where a screen gives
-  her the touch (`example/mona-lisa.tsx`). The same holds for the other four figures.
+  her the touch (`example/mona-lisa.tsx`). The same holds for the map's other figures.
 - **At 100 to 150 px** the figure, the reach, the knight's trip and the rays read; the wink is a few
   pixels. The drawing is wider than tall (4 : 3), so at 132 pt wide she is 99 pt tall.
 

@@ -10,9 +10,9 @@ same picture as `art/PonyKnight.svg`.
 - Source: `scene.rml` in this folder (a Rive CLI project).
 - Output: `assets/rive/pony-knight.riv` (35 KB). Artboard `PonyKnight`, 1254x1254, transparent background.
 - State machine: `PonyKnightController`, driven through the view model `PonyKnight`.
-- In the app: nothing uses it yet. It is made for the journey map, like the five Rive figures there
-  (`src/features/map/rive-figures.ts`), and takes the same two things from a screen: `isActive` and
-  `paused`.
+- In the app: on the journey map, a Rive figure in sections the player has reached
+  (`src/features/map/rive-figures.ts`, played by `src/features/map/rive-figure.tsx`). Like the other
+  figures there it takes two things from the screen: `isActive` and `paused`.
 
 ![The story](preview/story.png)
 
@@ -265,7 +265,15 @@ pony.current?.playStory();
   draw in x 50 to 1087, y 339 to 980, whatever they do), so `width` is the width of the figure itself:
   132 pt wide is 82 pt tall.
 
-The example has not run in the app: no screen uses the file yet.
+On the map the two are one of the Rive figures (`rive-figures.ts`: the same crop, and the silhouette of
+every frame of the story, a tap on each of them, the three triggers and 90 s of idle), 132 pt wide and
+82 pt tall, in a bend's hollow:
+
+![On the map](preview/map.png)
+
+The file has run in the app on the iOS simulator (a Release build, 2026-12-27), through the map's own
+player (`src/features/map/rive-figure.tsx`), not on a phone. The example component itself has only been
+type-checked: it is that player with a handle for the triggers.
 
 ## Change and publish
 
@@ -352,7 +360,8 @@ By script, on every frame:
   pixel. `showGround` shows the line while it is true and it is gone 150 ms after it is false.
 - `tools/gaze_check.py --scene`: the 769 frames of every timeline that keys the pupil, played with their
   eases: the pupil never leaves the white. The closest it comes is the drawn pose, 0.7 px.
-- What the two ever draw in, over the story, the tap and 25 s of idle: x 50 to 1087, y 339 to 980.
+- What the two ever draw in, over the story, a tap on each of them, the three triggers and 90 s of
+  idle: x 50 to 1087, y 339 to 980.
 
 A headless run steps a frame for every `data` line and three for a `pointer click`, which a device does
 not; `pony_check.py` allows for it.
@@ -367,9 +376,16 @@ By eye, on contact sheets and close-ups:
 - A tap in the middle of the recoil (`preview/tap.png`): the flashes go, the pony turns to the viewer,
   the knight winks again.
 - The story at 120 px on the map's wall colour (`preview/small.png`): see "Open".
+- The published `.riv` in the app, on the iOS simulator (a Release build, the real map, 75 s recorded,
+  measured ten times a second and looked at in close-ups): the two stand in the hollow of a bend at
+  132 x 82 pt, clear of the steps and the screen's edge. The pony blinks at his own times, and the story
+  played by itself four times, 17, 17 and 15 s after the one before it ended: the sniff, the blink, the
+  knight's wink (its eye is an arc of 12 x 6 device pixels for a quarter of a second), the recoil with both flashes,
+  the happy eye, and back to the pose at rest.
 
-Not checked: a phone or a simulator (no screen uses the file yet); whether the runtime's random picks
-differ from launch to launch there; the `--commands --window` line of "Preview" (no window was opened).
+Not checked: a phone; whether the runtime's random picks differ from launch to launch there; a tap in
+the app (the map lets touches through, and nothing can tap in the simulator); the `--commands --window`
+line of "Preview" (no window was opened).
 
 ## Open
 
@@ -377,11 +393,12 @@ differ from launch to launch there; the `--commands --window` line of "Preview" 
   The knight's wink is the designer's 28 px arc: at 120 px wide it is three pixels, so what a player sees
   on the map is the pony's reaction, not the wink itself. Making it readable there is a drawing
   question (a bigger closed eye), not a timing one.
-- **On the map nobody could tap them.** The map lets touches through its figures, so `onTap` and
-  `WhoBlinked` play only where a screen gives the figure the touch (`example/pony-knight.tsx`).
-- **It is not on the map yet.** Adding it means a line in `src/features/map/rive-figures.ts` (the crop
-  above and a silhouette measured from the recordings) and deciding which section it must stay out of,
-  if any.
+- **On the map nobody can tap them.** The map lets touches through its figures, so a touch meant for a
+  step or for scrolling is never taken: `onTap` and `WhoBlinked` play only where a screen gives the
+  figure the touch (`example/pony-knight.tsx`). The same holds for the map's other figures.
+- **It stands in every section.** `notIn` is empty: none of the paintings is a pony with a chess knight.
+  Napoleon Crossing the Alps has a horse in it; if the pony reads as a hint there, that section's id goes
+  into `notIn` in `rive-figures.ts`.
 
 ## Source art
 
