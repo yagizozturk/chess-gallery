@@ -6,7 +6,7 @@ import { WALL_TILE as TILE, wallPieces } from "@/features/map/wall";
 import { darkMapColors } from "@/theme";
 
 /**
- * The wall behind the map: faint four-pointed stars near the edges, moving with the list (no bricks).
+ * The wall behind the map: faint four-pointed stars scattered over it, moving with the list (no bricks).
  * Drawn once as a tile that repeats, so a long map costs no more than a short one.
  */
 export function MapBackdrop({ scrollY }: { scrollY: SharedValue<number> }) {

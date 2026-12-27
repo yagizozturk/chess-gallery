@@ -26,7 +26,7 @@ describe("wallPiecesIn", () => {
   });
 
   it("finds nothing in an empty stretch of wall", () => {
-    expect(wallPiecesIn(390, { left: 160, top: 0, width: 70, height: WALL_TILE * 3 })).toEqual([]);
+    expect(wallPiecesIn(390, { left: 170, top: 0, width: 64, height: WALL_TILE * 3 })).toEqual([]);
   });
 });
 
