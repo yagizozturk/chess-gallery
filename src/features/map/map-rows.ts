@@ -247,6 +247,24 @@ export function sidePlaces(steps: number, width: number): SidePlace[] {
   });
 }
 
+/** Width of a bonus on the map, a chest or a wheel (specs/034-bonus-games): smaller than a step. */
+export const BONUS_SIZE = 58;
+/** Between a step and the bonus beside it. */
+const BONUS_GAP = 12;
+
+/**
+ * Where the bonus of a step stands: beside the step, on the outer side of the S (the side it leans to,
+ * across from the hollow with its figure), so it takes no step's and no figure's place. A step in the
+ * middle has it on the left. `centerX` from the screen's left; it is level with the step. null beside
+ * the final painting.
+ */
+export function bonusCenterX(slot: number, steps: number, width: number): number | null {
+  if (slot <= 0 || slot >= steps) return null;
+  const x = stepCenterX(slot, steps, width);
+  const reach = STEP_SIZE / 2 + BONUS_GAP + BONUS_SIZE / 2;
+  return x > width / 2 + 1 ? x + reach : x - reach;
+}
+
 // A figure beside the route (figures.ts) takes its own shape, not a square place: in the hollow of its
 // bend, as large as its drawn part (its silhouette, figure-shape.ts) fits between the screen's edges
 // and the route (its steps), up to MAX_FIGURE. Its empty corners may reach in beside the

@@ -82,6 +82,8 @@ function RootNavigator() {
             // No swipe back: leaving a puzzle goes through "Give up" (saved as abandoned).
             options={{ animation: "slide_from_bottom", gestureEnabled: false }}
           />
+          {/* No swipe back: the board and the wheel take the touch (specs/034-bonus-games). */}
+          <Stack.Screen name="bonus/[placementId]" options={{ animation: "slide_from_bottom", gestureEnabled: false }} />
         </Stack.Protected>
 
         <Stack.Protected guard={state === "onboarding"}>

@@ -195,7 +195,7 @@ async function syncGames(client: SupabaseClient, count: number): Promise<void> {
 /** Where a chest and a wheel stand in a section of this many steps: apart, and never at the painting. */
 function placesIn(steps: number): { chest: number; wheel: number } {
   const chest = Math.max(1, Math.round(steps * 0.4));
-  return { chest, wheel: Math.min(steps - 1, Math.max(chest + 2, Math.round(steps * 0.75))) };
+  return { chest, wheel: Math.min(steps - 1, Math.max(chest + 2, Math.round(steps * 0.8))) };
 }
 
 type Placement = { section_id: string; after_step: number; kind: "chest" | "wheel"; game_id: string | null };

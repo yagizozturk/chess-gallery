@@ -88,11 +88,22 @@ function hintMarks(state: PuzzleState | null): BoardMark[] {
       ];
 }
 
+/**
+ * A bonus game's puzzle (specs/034-bonus-games), played with the same engine and board but apart from the
+ * steps: already started by its own RPC, no move reports, no idle restart, no queue. Its end goes to
+ * onSolved (called again by retrySave) in place of save_puzzle_attempt.
+ */
+export type BonusPlay = { assignment: PuzzleAssignment; onSolved: (counters: ReturnType<typeof attemptCounters>) => void };
+
 type OfflinePlay = { pack: OfflinePack; step: OfflinePackStep };
 
 export function usePuzzlePlayer(
   chapterId: string | undefined,
-  { effects = false, journey }: { effects?: boolean; /** The map as the player sees it (with the offline queue). */ journey?: Journey } = {},
+  {
+    effects = false,
+    journey,
+    bonus = null,
+  }: { effects?: boolean; /** The map as the player sees it (with the offline queue). */ journey?: Journey; bonus?: BonusPlay | null } = {},
 ) {
   const start = useStartPuzzleAttempt();
   const save = useSavePuzzleAttempt();
@@ -122,6 +133,11 @@ export function usePuzzlePlayer(
   const [unavailable, setUnavailable] = useState(false);
   /** Each player move (right or wrong), in ms from the start: the offline sync checks them. */
   const moveOffsetsRef = useRef<number[]>([]);
+
+  const bonusRef = useRef(bonus);
+  useEffect(() => {
+    bonusRef.current = bonus;
+  }, [bonus]);
 
   const boardRef = useRef<GalleryBoardHandle>(null);
   const [assignment, setAssignment] = useState<PuzzleAssignment | null>(null);
@@ -168,7 +184,7 @@ export function usePuzzlePlayer(
   /** A fresh engine on the assigned puzzle. */
   const onStarted = useCallback(
     (started: PuzzleAssignment, offline: boolean) => {
-      track("puzzle_started", { puzzle_rating: started.puzzle_rating, theme: started.theme_slug, restart: restartingRef.current, offline });
+      if (!bonusRef.current) track("puzzle_started", { puzzle_rating: started.puzzle_rating, theme: started.theme_slug, restart: restartingRef.current, offline });
       restartingRef.current = false;
       try {
         const state = createPuzzle({ startFen: started.start_fen, setupMove: started.setup_move, moves: started.moves });
@@ -223,10 +239,15 @@ export function usePuzzlePlayer(
 
   // One attempt per visit.
   useEffect(() => {
-    if (!chapterId || startRequested.current) return;
-    startRequested.current = true;
-    begin(chapterId);
-  }, [begin, chapterId]);
+    if (startRequested.current) return;
+    if (bonusRef.current) {
+      startRequested.current = true;
+      onStarted(bonusRef.current.assignment, false);
+    } else if (chapterId) {
+      startRequested.current = true;
+      begin(chapterId);
+    }
+  }, [begin, chapterId, onStarted]);
 
   /** The attempt expired: the same puzzle from the start, on the new attempt the server opens. */
   const restart = useCallback((expiredAttemptId: string | null) => {
@@ -250,7 +271,7 @@ export function usePuzzlePlayer(
     const subscription = AppState.addEventListener("change", (next) => {
       const phase = engineRef.current?.phase;
       const lastMoveAt = lastMoveAtRef.current;
-      if (next !== "active" || !phase || phase === "solved" || lastMoveAt === null || offlineRef.current) return;
+      if (next !== "active" || !phase || phase === "solved" || lastMoveAt === null || offlineRef.current || bonusRef.current) return;
       if (Date.now() - lastMoveAt >= IDLE_LIMIT_MS) restart(attemptIdRef.current);
     });
     return () => subscription.remove();
@@ -261,7 +282,7 @@ export function usePuzzlePlayer(
     lastMoveAtRef.current = Date.now();
     if (startedAtRef.current !== null) moveOffsetsRef.current.push(Date.now() - startedAtRef.current);
     setRestarted(false);
-    if (!assignment || offlineRef.current) return;
+    if (!assignment || offlineRef.current || bonusRef.current) return;
     const attemptId = assignment.attempt_id;
     recordPuzzleMove(attemptId).catch((error: unknown) => {
       if (isExpired(error)) restart(attemptId);
@@ -294,6 +315,11 @@ export function usePuzzlePlayer(
         return;
       }
       const counters = attemptCounters(state);
+      if (bonusRef.current) {
+        if (status === "completed") bonusRef.current.onSolved(counters);
+        onDone?.(null);
+        return;
+      }
       const startedAt = startedAtRef.current;
 
       /** To the offline queue; a solve shows what is known until the sync. */

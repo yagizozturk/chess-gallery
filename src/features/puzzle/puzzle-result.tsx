@@ -373,7 +373,7 @@ export function PuzzleResult({ visible, result, helped, accuracy, puzzleRating, 
   const note = pending ? null : coinsNote(result);
   const notes = pending
     ? t("offline.resultPending")
-    : [note ? t(`puzzle.result.${note}`) : null, rated ? null : t("puzzle.result.ratingUnrated")].filter(Boolean).join(" ");
+    : [(result.coins.multiplier ?? 1) > 1 ? t("bonus.boosted", { n: result.coins.multiplier }) : null, note ? t(`puzzle.result.${note}`) : null, rated ? null : t("puzzle.result.ratingUnrated")].filter(Boolean).join(" ");
 
   return (
     <Animated.View entering={FadeIn.duration(250)} style={styles.screen} accessibilityViewIsModal>

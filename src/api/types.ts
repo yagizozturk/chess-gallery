@@ -1,6 +1,6 @@
 // Shapes of the jsonb the RPCs return (the generated types only say `Json`).
 // Keep in step with supabase/migrations/*: complete_onboarding, get_journey, guess_painting,
-// save_puzzle_attempt.
+// save_puzzle_attempt, and the bonus games' RPCs (20261227120100_bonus_games.sql).
 import type { Database } from "@/lib/database.types";
 
 type PublicSchema = Database["public"];
@@ -113,6 +113,8 @@ export type JourneySection = {
   gate: SectionGate | null;
   /** The section's own name in the player's language ("The Grand Gallery"), not the painting's; null without one. */
   name: string | null;
+  /** Chests and wheels beside the route (specs/034-bonus-games). Missing before 2026-12-27: none. */
+  bonuses?: SectionBonus[];
 };
 
 /** A figure the map puts at random beside the route where a section has no decoration (map_figures). */
@@ -147,6 +149,70 @@ export type Journey = {
    * move and no hint, on the stat bars); day_streak: days in a row with a solve, Europe/Istanbul (profile).
    */
   player: { coins: number; clean_streak: number; day_streak: number };
+  /** The running x2 on puzzle brushes; null or missing without one. */
+  boost?: Boost | null;
+};
+
+export type BonusKind = PublicSchema["Enums"]["bonus_placement_kind"];
+export type BonusGameType = PublicSchema["Enums"]["bonus_game_type"];
+
+/** A bonus on the map: beside the step `after_step` (chapters.order_index), open once that step is solved. */
+export type SectionBonus = {
+  placement_id: string;
+  after_step: number;
+  kind: BonusKind;
+  status: "locked" | "open" | "won";
+};
+
+/** now: the server's clock when it answered, for the countdown (features/bonus/boost.ts). */
+export type Boost = { multiplier: number; ends_at: string; now: string };
+
+/** get_bonus, spin_bonus_wheel: a bonus without its position. */
+export type BonusInfo = {
+  placement_id: string;
+  kind: BonusKind;
+  /** Won before: playing again pays nothing. */
+  won: boolean;
+  /** What the first win pays. */
+  reward: { coins: number; boost_minutes: number; multiplier: number };
+  /** null: a wheel not spun yet. */
+  game: {
+    type: BonusGameType;
+    title: string;
+    description: string;
+    time_limit_seconds: number | null;
+    /** famous_game only. */
+    white_player: string | null;
+    black_player: string | null;
+    year: number | null;
+    event: string | null;
+  } | null;
+};
+
+/** start_bonus_game: a try of a bonus. Never holds the answer of a square game. */
+export type BonusStart = {
+  attempt_id: string;
+  type: BonusGameType;
+  start_fen: string;
+  time_limit_seconds: number | null;
+  /** The try is lost at this many wrong squares; null for a puzzle game. */
+  max_wrong: number | null;
+  /** The line of a puzzle game, as start_puzzle_attempt gives it. */
+  puzzle: { setup_move: string | null; moves: string } | null;
+};
+
+export type BonusAnswerInput = { squares: string[] } | { correctMoveCount: number; wrongMoveCount: number; hintCount: number };
+
+/** submit_bonus_answer. */
+export type BonusAnswer = {
+  attempt_id: string;
+  /** started: find_blunder, one guess gone and one left. */
+  status: PublicSchema["Enums"]["bonus_attempt_status"];
+  wrong_count: number;
+  /** Only the first win of a bonus has one. achievements: the badges it gave (slugs). */
+  reward: { coins: number; boost_minutes: number; multiplier: number; achievements: string[]; achievement_coins: number } | null;
+  /** find_blunder, once over: the blundered piece's square and the moves (UCI) that punish it. */
+  solution: { square: string; moves: string } | null;
 };
 
 export type GuessResult = {
@@ -175,6 +241,8 @@ export type SaveAttemptResult = {
     full_collection: number;
     /** Coins of the achievements this save granted. */
     achievements: number;
+    /** What the puzzle's coins were multiplied by (2 during the wheel's x2); missing offline. */
+    multiplier?: number;
     /** coins = round(base × difficulty × accuracy/100 × time × streak); null when the solve earns no coins. */
     breakdown: { coins: number; base: number; difficulty: number; accuracy: number; time: number; streak: number } | null;
   };

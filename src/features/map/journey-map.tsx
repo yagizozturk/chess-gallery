@@ -20,11 +20,13 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
-import type { GuessResult, Journey, JourneySection, SectionChapter } from "@/api/types";
+import type { GuessResult, Journey, JourneySection, SectionBonus, SectionChapter } from "@/api/types";
 import { Chunky } from "@/components/chunky";
 import { TAB_BAR_HEIGHT } from "@/components/tab-bar";
 import { useToast } from "@/components/toast";
 import { SaveAccountReminder } from "@/features/auth/save-account-reminder";
+import { BonusNode } from "@/features/bonus/bonus-node";
+import { BoostChip } from "@/features/bonus/boost-chip";
 import { decorationUrl } from "@/features/map/decoration-url";
 import { decorationsByBend } from "@/features/map/decorations";
 import { figureBox, figureDecorations, figureMax, figuresByBend, sectionFigurePool, skiesByBend, wallAroundFigure } from "@/features/map/figures";
@@ -36,6 +38,8 @@ import { GuessModal } from "@/features/map/guess-modal";
 import { announcesGuess } from "@/features/map/guess-notice";
 import { MapBackdrop } from "@/features/map/map-backdrop";
 import {
+  BONUS_SIZE,
+  bonusCenterX,
   buildMapRows,
   currentChapterId,
   focusOffset,
@@ -104,6 +108,8 @@ type StepPopupState = {
 
 type JourneyMapProps = {
   journey: Journey;
+  /** When the journey came from the server (this phone's clock), for the x2's countdown. */
+  fetchedAt: number;
   onUrlExpired: () => void;
   /** Offline solves wait for the sync (specs/030-offline-play): the bar's numbers are not final. */
   pendingSync?: boolean;
@@ -113,7 +119,7 @@ type JourneyMapProps = {
  * The whole journey as one list on a dark wall, climbed from the bottom: each section from its gate up
  * to its painting, the next section above it. The band at the top follows the section in the middle.
  */
-export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: JourneyMapProps) {
+export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = false }: JourneyMapProps) {
   const { t } = useTranslation();
   const online = useOnline();
   const toast = useToast();
@@ -323,6 +329,13 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
     }
   };
 
+  /** A chest or a wheel (specs/034-bonus-games): played online only, once its step is solved. */
+  const onBonusPress = (bonus: SectionBonus) => {
+    if (!online) toast.show({ title: t("offline.needed"), message: t("bonus.offline"), tone: "info" });
+    else if (bonus.status === "locked") toast.show({ title: t("bonus.lockedTitle"), message: t("bonus.lockedMessage", { n: bonus.after_step }), tone: "info" });
+    else router.push({ pathname: "/bonus/[placementId]", params: { placementId: bonus.placement_id } });
+  };
+
   const startPuzzle = () => {
     if (!popup) return;
     setPopup(null);
@@ -444,6 +457,9 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
       );
     }
 
+    const bonus = section.bonuses?.find((b) => b.after_step === chapter.order_index);
+    const bonusX = bonus ? bonusCenterX(row.slot, steps, width) : null;
+
     return (
       <View style={{ height: row.height }}>
         {/* Under the steps: the wall wiped around a figure must not hide a button. */}
@@ -467,6 +483,11 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
           );
         })}
         {node}
+        {bonus && bonusX !== null ? (
+          <View style={[styles.place, { left: bonusX - BONUS_SIZE / 2, top: row.centerY - BONUS_SIZE / 2 }]}>
+            <BonusNode bonus={bonus} online={online} onPress={() => onBonusPress(bonus)} />
+          </View>
+        ) : null}
       </View>
     );
   };
@@ -529,6 +550,9 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
         />
         <View pointerEvents="none" style={styles.offlineBanner}>
           <OfflineBanner />
+        </View>
+        <View pointerEvents="none" style={styles.boost}>
+          <BoostChip boost={journey.boost} fetchedAt={fetchedAt} />
         </View>
         {popup ? (
           <StepPopup
@@ -604,6 +628,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: darkMapColors.background },
   list: { flex: 1, overflow: "hidden" },
   offlineBanner: { position: "absolute", top: spacing.sm, left: 0, right: 0, alignItems: "center" },
+  boost: { position: "absolute", top: spacing.sm, right: spacing.lg },
   place: { position: "absolute" },
   wipe: { position: "absolute", backgroundColor: darkMapColors.background },
   returnHost: { position: "absolute", right: spacing.lg, bottom: spacing.lg },

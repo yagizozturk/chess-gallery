@@ -1,4 +1,4 @@
-import type { StartLevel } from "@/api/types";
+import type { BonusGameType, BonusKind, StartLevel } from "@/api/types";
 import { createSwitchSetting } from "@/features/settings/switch-setting";
 import { env } from "@/lib/env";
 
@@ -34,6 +34,10 @@ export type AnalyticsEvents = {
   account_linked: { provider: "apple" | "google" };
   share_tapped: { kind: "guess" | "complete"; section_number: number };
   review_prompted: Record<string, never>;
+  /** Bonus games (specs/034-bonus-games). first_win: this win paid the reward. */
+  bonus_spun: { game: BonusGameType };
+  bonus_started: { kind: BonusKind; game: BonusGameType };
+  bonus_finished: { kind: BonusKind; game: BonusGameType; won: boolean; first_win: boolean };
 };
 
 export type AnalyticsEvent = keyof AnalyticsEvents;

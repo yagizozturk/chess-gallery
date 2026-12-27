@@ -10,6 +10,9 @@ export const queryKeys = {
   journeyAll: ["journey"] as const,
   journey: (locale: Language) => ["journey", locale] as const,
   chapterPreview: (chapterId: string) => ["chapterPreview", chapterId] as const,
+  /** Prefix of every bonus (specs/034-bonus-games). */
+  bonusAll: ["bonus"] as const,
+  bonus: (placementId: string) => ["bonus", placementId] as const,
   /** Prefix of both leaderboards. */
   leaderboardAll: ["leaderboard"] as const,
   leaderboard: (period: LeaderboardPeriod) => ["leaderboard", period] as const,

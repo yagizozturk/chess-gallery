@@ -298,6 +298,31 @@ export const puzzleColors = {
   bubbleCombo: "#F2861C", // "COMBO x3"
 } as const;
 
+/** Bonus games (specs/034-bonus-games): the chest and the wheel on the map, the x2, the game's own marks. */
+export const bonusColors = {
+  locked: "#3A3D54", // as a locked step
+  lockedDark: "#282A3E",
+  lockedLight: "#62667F",
+  wood: "#B5652B",
+  woodDark: "#7C3F17",
+  metal: "#FFD43B",
+  metalDark: "#E8901A",
+  glow: "#FFC23A",
+  /** The wheel's slices, in the order of WHEEL_GAMES (features/bonus/wheel.ts). */
+  slices: ["#F07A5F", "#4C93E6", "#2EB8A6", "#A57CFF"],
+  sliceIcon: "#FFFFFF",
+  tick: "#40BE6E", // won
+  boost: "#7B5CE6", // the x2 countdown on the map
+  boostEdge: "#5238B8",
+  bomb: "#23263F",
+  bombShine: "#8A90B8",
+  fuse: "#FFB02E",
+  life: "#FF7A7A",
+  lifeLost: "#3A3D54",
+  timer: "#6EE7A0",
+  timerLow: "#FF7A7A",
+} as const;
+
 /** The day streak screen (specs/024-day-streak-screen), after its mockup: fire on the dark wall. */
 export const dayStreakColors = {
   eyebrow: "#C9A7FF", // "DAILY STREAK" and the weekday names
