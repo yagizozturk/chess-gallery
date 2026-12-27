@@ -1,0 +1,19 @@
+MONA LISA • Chess Gallery
+1254 × 1254 px, saydam tuval. Koordinatlar sol üstten ölçülür.
+
+MonaLisa.svg 50 görünür grubu içerir. Parts klasöründen 17, 21 ve 26 numaralı alternatifleri ekle. İstersen 53 SVG'nin tamamını aynı tuvalde numara sırasıyla arkadan öne yerleştir. Saydam kenarları kırpma. MonaLisa-Parts.svg parça kataloğudur.
+
+Pivots.csv her katman için önerilen grubu, dönüş merkezini ve durağan çizimdeki görünürlüğü verir. L ve R izleyicinin solunu ve sağını belirtir. Baş ve çerçevenin önüne Reach grubunu yerleştir. Kolun başlangıcı (490,733), bilek (719,636). Kolu omuzda sabitle. Bileği hareket ettirirken kol kumaşını iki kemikle veya esneterek takip ettir. Eli ayrıca taşı. 39–42 numaralı parçalar atın arkasında, 49 ve 50 önünde kalmalı. Atı bağımsız tut. Sadece kavrama sırasında el ile aynı konum farkını uygula. Gölge tahta düzleminde kalsın.
+
+Squares.csv 8 × 8 tahtanın merkezlerini verir. a1 sol altta. At c7 (859.05,847.50) karesinden e6 (923.63,868.50) karesine gider. Fark +64.58 px yatay, +21 px dikey. Taşların dizilimi dekoratiftir.
+
+MonaLisa-Motion.svg tarayıcıda 5 saniyelik döngü olarak oynar. Rive'da bağlantılar ve zaman çizelgesi ayrıca kurulur.
+0,00 s  Ağız sakin. Işınlar kapalı. At c7'de.
+0,65 s  Eye, Lid ve Pupil yerine Blink göster. 0,80 s'de tekrar aç.
+1,10 s  At ve eli 46 px kaldır. Gölgeyi soldur.
+1,55 s  Başlangıca göre 22 px sağa, 67 px yukarı taşı.
+2,25 s  At e6'ya iner. Smile görünür. Gölgede tam opaklığa dön.
+2,45 s  Thumb +14°, Index −14° döner. Işınlar belirir.
+3,05 s  El geri çekilir. At e6'da kalır. Tek seferlik kullanımda burada durdur.
+4,05 s  Döngü için atı tekrar kavra.
+4,80 s  At c7'ye döner.

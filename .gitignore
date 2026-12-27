@@ -1,7 +1,9 @@
 node_modules/
 .env
 .env.*
+.env.sentry-build-plugin
 !.env.example
+/sample-animaton/
 # Lichess dumps are large; keep them outside the repo or here
 scripts/data/*.csv
 scripts/data/*.zst

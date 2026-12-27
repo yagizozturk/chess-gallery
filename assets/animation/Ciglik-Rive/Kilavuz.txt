@@ -1,0 +1,18 @@
+ÇIĞLIK • Chess Gallery
+1254 × 1254 px saydam tuval. Koordinatların başlangıcı sol üst köşedir.
+
+Ciglik.svg son pozu 42 görünür katmanla gösterir. Göz kırpma için Parts içindeki 23 ve 27 numaralı kapalı gözleri ekle. Diğer seçenek 44 parçanın tamamını aynı tuvalde numara sırasıyla arkadan öne yerleştirmek. Saydam kenarları kırpma. Ciglik-Parts.svg parça kataloğudur.
+
+Pivots.csv her parça için grup adı, dönüş noktası ve durağan çizimdeki görünürlüğü verir. L ve R izleyicinin solunu ve sağını belirtir. Painting, Figure ve Head gruplarını bir üst grupta birleştir. Üst grubun dönüş merkezi (430,907). Elleri yüzün önünde, kolları arkasında tut. Her gözün beyazını, gölgesini ve göz bebeğini aynı merkezden ölçekle. Merkezler (560,506) ve (650,532). Ağız merkezi (558,644).
+
+Şahın dört parçasını (41–44) King altında grupla. Ortak merkez (722,843). Dosyada şah devrik. Dik başlangıç için grubu bu merkezde −111 derece döndür ve 9 px aşağı taşı. King_Shadow ayrı kalır. Squares.csv tahtanın kare merkezlerini verir. a1 sol altta. Görsel bir şah mat esprisidir, yasal bir satranç problemi değildir.
+
+Ciglik-Motion.svg tarayıcıda oynayan 4 saniyelik örnektir. Rive için zaman çizelgesini ayrıca oluştur.
+0,00   Dik şah. Gözler %76, ağız %35. Alarm ve gölge gizli.
+0,72   Eye, Pupil ve Socket yerine Blink göster. Şah −116 dereceye eğilir.
+0,92   Gözler açılır. Şah öne düşmeye başlar.
+1,36   Şah −72 derece. Gözler ve ağız büyür.
+1,64   Şah 0 dereceye ulaşır. Gölge ve sarı işaretler belirir. Çerçeve −1,7 derece eğilir.
+1,76   Şah −7 derece seker. Çerçeve +1,6 derece döner.
+1,88–2,48   Salınım sönerek durur.
+2,96–3,64   Başlangıç pozuna dön.
