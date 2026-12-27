@@ -7,7 +7,7 @@
 
 import type { MapDecoration } from "@/features/map/decorations";
 
-export type RiveFigureId = "elephant" | "pawn-dream" | "thinker" | "scream";
+export type RiveFigureId = "elephant" | "pawn-dream" | "thinker" | "scream" | "mona-lisa-map";
 
 /** Every artboard is 1254 × 1254. */
 export const RIVE_ARTBOARD = 1254;
@@ -29,6 +29,9 @@ export type RiveFigure = {
 
 /** The Scream's section: UUIDv5 of "section:the-scream" (scripts/sync-paintings.ts). */
 const SCREAM_SECTION = "413d06cd-45e2-5b63-97bf-469553cdfba5";
+
+/** The Mona Lisa's section: UUIDv5 of "section:mona-lisa". */
+const MONA_LISA_SECTION = "d4a14a7f-3848-5bd2-bf73-cc1ebb540210";
 
 export const RIVE_FIGURES: readonly RiveFigure[] = [
   {
@@ -58,6 +61,14 @@ export const RIVE_FIGURES: readonly RiveFigure[] = [
     shape:
       "0111111111000000/1111111111100000/1111111111100000/1111111111100000/1111111111100000/1111111111100000/1111111111011100/1111111111011100/1111111111001110/1111111111111110/1111111111111110/1111111111111111/1111111111111111/1111111111111111/1111111111111111/1111111111111110",
     notIn: [SCREAM_SECTION],
+  },
+  {
+    // Wider than tall (4 : 3): the frame on the left, the reach and the board on the right.
+    id: "mona-lisa-map",
+    crop: { x: 141, y: 270, width: 975, height: 729 },
+    shape:
+      "1111111110000000/1111111110000000/1111111110000000/1111111110000000/1111111110000000/1111111111111100/1111111111111100/1111111111111100/1111111111111110/1111111111111110/1111111111111110/1111111110111111/1111111111111111/1111111111111111/1111111111111111/1111111111111110",
+    notIn: [MONA_LISA_SECTION],
   },
 ];
 

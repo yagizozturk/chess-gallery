@@ -115,7 +115,7 @@ describe("sectionFigurePool", () => {
 
 describe("the Rive figures", () => {
   it("each has a 16 × 16 silhouette and a crop inside its artboard", () => {
-    expect(RIVE_FIGURES.map((figure) => figure.id).sort()).toEqual(["elephant", "pawn-dream", "scream", "thinker"]);
+    expect(RIVE_FIGURES.map((figure) => figure.id).sort()).toEqual(["elephant", "mona-lisa-map", "pawn-dream", "scream", "thinker"]);
     for (const { crop, shape } of RIVE_FIGURES) {
       const rows = shape.split("/");
       expect(rows).toHaveLength(16);
@@ -140,11 +140,19 @@ describe("the Rive figures", () => {
     }
   });
 
-  it("keeps the Scream out of The Scream's section", () => {
+  it("keeps the Scream and Mona Lisa out of the section of their own painting", () => {
     const places = sidePlaces(12, 390);
     const empty = places.map(() => null);
-    const screamSection = RIVE_FIGURES.find((figure) => figure.id === "scream")!.notIn[0]!;
-    const shown = figuresByBend(screamSection, places, empty, riveFigureDecorations());
-    expect(shown.some((figure) => figure?.rive === "scream")).toBe(false);
+    for (const id of ["scream", "mona-lisa-map"]) {
+      const [section, ...more] = RIVE_FIGURES.find((figure) => figure.id === id)!.notIn;
+      expect(section).toBeDefined();
+      expect(more).toEqual([]);
+      const shown = figuresByBend(section!, places, empty, riveFigureDecorations());
+      expect(shown.filter((figure) => figure?.type === "rive")).toHaveLength(2);
+      expect(shown.some((figure) => figure?.rive === id)).toBe(false);
+      // …and it is one of the two somewhere else, whatever this launch draws.
+      const pool = riveFigureDecorations().filter((figure) => figure.rive === id);
+      expect(figuresByBend("another-section", places, empty, pool).some((figure) => figure?.rive === id)).toBe(true);
+    }
   });
 });

@@ -9,8 +9,9 @@ little secret". The same picture as `art/MonaLisa.svg`.
 - Source: `scene.rml` in this folder (a Rive CLI project).
 - Output: `assets/rive/mona-lisa-map.riv` (59 KB). Artboard `MonaLisa`, 1254x1254, transparent background.
 - State machine: `MonaLisaController`, driven through the view model `MonaLisa`.
-- In the app: nowhere yet. `example/mona-lisa.tsx` shows how a screen plays it. The splash's Lisa
-  (`assets/rive/monalisa.riv`, `rive/monalisa`) is another drawing and another file.
+- In the app: on the journey map, a Rive figure in sections the player has reached, never in the Mona
+  Lisa's own section (`src/features/map/rive-figures.ts`, played by `src/features/map/rive-figure.tsx`).
+  The splash's Lisa (`assets/rive/monalisa.riv`, `rive/monalisa`) is another drawing and another file.
 
 ![The story](preview/story.png)
 
@@ -311,7 +312,12 @@ lisa.current?.wink();
 - The box is the part of the artboard she draws in (x 141, y 270, 975 x 729 on the artboard: she draws in x 145 to 1111, y 273 to 995, whatever she does), so `width` is the width of the figure
   itself.
 
-It has not run on a phone.
+On the map she is one of the Rive figures (`rive-figures.ts`: the same crop, and the silhouette of every
+frame of the three recordings in `preview/`), 132 pt wide and 99 pt tall, in a bend's hollow:
+
+![On the map](preview/map.png)
+
+It has run in the app on the iOS simulator (a Release build, 2026-12-27), not on a phone.
 
 ## Change and publish
 
@@ -404,11 +410,12 @@ By eye, on contact sheets and close-ups:
 - 90 s of idle on contact sheets: glances, blinks, a brow, the locks, the fingers, a smile now and then;
   no pop.
 - The story at 130 px: see "Open".
+- The published `.riv` in the app, on the iOS simulator (a Release build, the real map, a minute
+  recorded and looked at frame by frame): she stands in the hollow of a bend at 132 x 99 pt, clear of
+  the steps and the screen's edge; she idles (glances, blinks, a smile), and the story played by itself
+  twice, about 22 s apart: the grip, the carry to e6, the rays, the wink, the trip back to c7.
 
-Not checked: a phone; whether the runtime's random picks differ from launch to launch there; the
-published `.riv` played back (the CLI opens a project, not a `.riv`: the file is there, 60 590 bytes, a
-Rive header, with the state machine and the view model's names in it, written from the same `scene.rml`
-the checks ran on).
+Not checked: a phone; whether the runtime's random picks differ from launch to launch there.
 
 ## Open
 
@@ -416,9 +423,9 @@ the checks ran on).
   knight's base. The square and the pieces are the designer's ("the layout of the pieces is decorative"),
   so nothing was moved. If it reads as one tall piece on the map, the fix is the designer's: another
   square for the pawn.
-- **It is not on the map.** Adding it is a line in `src/features/map/rive-figures.ts` (its crop and its
-  silhouette) and one in `rive-figure.tsx`, plus keeping it out of the Mona Lisa section. Whether the map
-  gets a fifth figure is not decided.
+- **On the map nobody can tap her.** The map lets touches through its figures, so a touch meant for a
+  step or for scrolling is never taken: `onTap` and "our little secret" play only where a screen gives
+  her the touch (`example/mona-lisa.tsx`). The same holds for the other four figures.
 - **At 100 to 150 px** the figure, the reach, the knight's trip and the rays read; the wink is a few
   pixels. The drawing is wider than tall (4 : 3), so at 132 pt wide she is 99 pt tall.
 
