@@ -27,7 +27,8 @@ import { useToast } from "@/components/toast";
 import { SaveAccountReminder } from "@/features/auth/save-account-reminder";
 import { decorationUrl } from "@/features/map/decoration-url";
 import { decorationsByBend } from "@/features/map/decorations";
-import { figureBox, figureDecorations, figuresByBend, skiesByBend, wallAroundFigure } from "@/features/map/figures";
+import { figureBox, figureDecorations, figuresByBend, sectionFigurePool, skiesByBend, wallAroundFigure } from "@/features/map/figures";
+import { riveFigureDecorations } from "@/features/map/rive-figures";
 import { FinalPainting, finalPaintingSize } from "@/features/map/final-painting";
 import { GateArt } from "@/features/map/gate-art";
 import { glideDuration } from "@/features/map/glide";
@@ -127,6 +128,7 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
   const currentId = currentChapterId(journey);
   const figurePool = useMemo(() => figureDecorations(journey.figures, decorationUrl), [journey.figures]);
   const skyPool = useMemo(() => figureDecorations(journey.skies, decorationUrl, true), [journey.skies]);
+  const riveFigurePool = useMemo(() => riveFigureDecorations(), []);
   const currentRow = rows.find((row) => row.key === currentId);
 
   const [viewportHeight, setViewportHeight] = useState(0);
@@ -387,8 +389,10 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
     const x = stepCenterX(row.slot, steps, width);
     const places = sidePlaces(steps, width);
     const decorations = decorationsByBend(section.decorations, places.length, decorationUrl);
-    // The figures fill the hollows the decorations leave empty, up to FIGURE_SHARE of them.
-    const figures = figuresByBend(section.section_id, places, decorations, figurePool);
+    // The figures fill the hollows the decorations leave empty, up to FIGURE_SHARE of them; the Rive
+    // figures only in a section the player has reached.
+    const pool = sectionFigurePool(section.status, figurePool, riveFigurePool, reduceMotion);
+    const figures = figuresByBend(section.section_id, places, decorations, pool);
     // Every hollow left gets a sky motif: no bare wall.
     const skies = skiesByBend(section.section_id, places, decorations, figures, skyPool);
     const buttonHeight = pathButtonHeight(STEP_SIZE);

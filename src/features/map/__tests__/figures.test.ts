@@ -1,7 +1,8 @@
 import { describe, expect, it } from "@jest/globals";
 
 import type { MapDecoration } from "@/features/map/decorations";
-import { figureBox, figuresByBend, skiesByBend } from "@/features/map/figures";
+import { figureBox, figuresByBend, sectionFigurePool, skiesByBend } from "@/features/map/figures";
+import { RIVE_ARTBOARD, RIVE_FIGURES, riveFigureDecorations } from "@/features/map/rive-figures";
 import { MAX_SKY, sidePlaces } from "@/features/map/map-rows";
 
 describe("figuresByBend", () => {
@@ -54,5 +55,52 @@ describe("skiesByBend", () => {
       const box = figureBox(16, 390, bend, 0.5, null, true)!;
       expect(Math.max(box.width, box.height)).toBeLessThanOrEqual(MAX_SKY);
     });
+  });
+});
+
+describe("sectionFigurePool", () => {
+  const cat: MapDecoration = { type: "image", uri: "cat", figure: true, side: "any", notIn: [] };
+  const rive = riveFigureDecorations();
+
+  it("adds the Rive figures only to sections the player has reached", () => {
+    expect(sectionFigurePool("active", [cat], rive, false)).toEqual([cat, ...rive]);
+    expect(sectionFigurePool("completed", [], rive, false)).toEqual(rive);
+    expect(sectionFigurePool("locked", [cat], rive, false)).toEqual([cat]);
+  });
+
+  it("leaves them out with Reduce Motion on", () => {
+    expect(sectionFigurePool("active", [cat], rive, true)).toEqual([cat]);
+  });
+
+  it("puts no Rive figure in a locked section", () => {
+    const places = sidePlaces(12, 390);
+    const empty = places.map(() => null);
+    const shown = figuresByBend("locked-one", places, empty, sectionFigurePool("locked", [], rive, false));
+    expect(shown.every((figure) => figure === null)).toBe(true);
+    const reached = figuresByBend("reached-one", places, empty, sectionFigurePool("active", [], rive, false));
+    expect(reached.some((figure) => figure?.type === "rive")).toBe(true);
+  });
+});
+
+describe("the Rive figures", () => {
+  it("each has a 16 × 16 silhouette and a crop inside its artboard", () => {
+    expect(RIVE_FIGURES.map((figure) => figure.id).sort()).toEqual(["elephant", "pawn-dream", "scream", "thinker"]);
+    for (const { crop, shape } of RIVE_FIGURES) {
+      const rows = shape.split("/");
+      expect(rows).toHaveLength(16);
+      expect(rows.every((row) => /^[01]{16}$/.test(row))).toBe(true);
+      expect(crop.x).toBeGreaterThanOrEqual(0);
+      expect(crop.y).toBeGreaterThanOrEqual(0);
+      expect(crop.x + crop.width).toBeLessThanOrEqual(RIVE_ARTBOARD);
+      expect(crop.y + crop.height).toBeLessThanOrEqual(RIVE_ARTBOARD);
+    }
+  });
+
+  it("keeps the Scream out of The Scream's section", () => {
+    const places = sidePlaces(12, 390);
+    const empty = places.map(() => null);
+    const screamSection = RIVE_FIGURES.find((figure) => figure.id === "scream")!.notIn[0]!;
+    const shown = figuresByBend(screamSection, places, empty, riveFigureDecorations());
+    expect(shown.some((figure) => figure?.rive === "scream")).toBe(false);
   });
 });

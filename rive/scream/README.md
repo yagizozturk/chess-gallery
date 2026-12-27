@@ -8,7 +8,7 @@ help, the king falls anyway, and he blames you for it. The same picture as `art/
 - Source: `scene.rml` in this folder (a Rive CLI project).
 - Output: `assets/rive/scream.riv` (68 KB). Artboard `Scream`, 1254x1254, transparent background.
 - State machine: `ScreamController`, driven through the view model `Scream`.
-- In the app: nowhere yet. It was made for the journey map; `example/scream.tsx` shows how to play it.
+- In the app: on the journey map, a Rive figure in sections the player has reached (`src/features/map/rive-figures.ts`, played by `src/features/map/rive-figure.tsx`).
 
 ![The story](preview/story.png)
 

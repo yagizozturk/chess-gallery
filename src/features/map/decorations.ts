@@ -1,4 +1,5 @@
 import type { FigureSide, SectionDecoration } from "@/api/types";
+import type { RiveFigureId } from "@/features/map/rive-figures";
 
 /** The public Storage bucket the decoration files live in (supabase/migrations/*_map_decorations.sql). */
 export const DECORATIONS_BUCKET = "decorations";
@@ -11,9 +12,11 @@ export const DECORATIONS_BUCKET = "decorations";
  * width) near the screen's edge, only in a hollow on its side, never in the sections of `notIn` (it looks
  * like their painting), and no stars of the wall around it (figures.ts). sky: a sky motif (also a
  * figure), in a hollow nothing else fills, smaller (MAX_SKY).
+ *   rive    a Rive figure bundled with the app (rive-figures.ts; `rive` names it, `uri` is only a key).
+ *           Always a figure, and only in sections the player has reached.
  * SVG files are not offered: the CSS and SMIL animations inside them do not play in React Native.
  */
-export type MapDecoration = { type: "lottie" | "image"; uri: string; figure?: boolean; side?: FigureSide; aspect?: number; shape?: string | null; notIn?: readonly string[]; sky?: boolean };
+export type MapDecoration = { type: "lottie" | "image" | "rive"; uri: string; rive?: RiveFigureId; figure?: boolean; side?: FigureSide; aspect?: number; shape?: string | null; notIn?: readonly string[]; sky?: boolean };
 
 /**
  * A section's decorations by bend, from the top down (the first on the right, the next on the left…),

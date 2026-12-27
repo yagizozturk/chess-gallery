@@ -6,10 +6,10 @@ a bulb lights over his head, and he goes back to being a statue. Touch him and h
 same picture as `art/Dusunen.svg`.
 
 - Source: `scene.rml` in this folder (a Rive CLI project).
-- Output: `assets/rive/thinker.riv`, **not published yet** (see "Change and publish"). Artboard `Thinker`,
+- Output: `assets/rive/thinker.riv`. Artboard `Thinker`,
   1254x1254, transparent background.
 - State machine: `ThinkerController`, driven through the view model `Thinker`.
-- In the app: nowhere yet. It was made for the journey map; `example/thinker.tsx` shows how to play it.
+- In the app: on the journey map, a Rive figure in sections the player has reached (`src/features/map/rive-figures.ts`, played by `src/features/map/rive-figure.tsx`).
 
 ![The story](preview/story.png)
 
@@ -245,8 +245,7 @@ rive rive/thinker --publish    # writes assets/rive/thinker.riv
 rive/thinker/tools/package.sh  # packs the source, the previews and the .riv into build/thinker.zip
 ```
 
-Publishing needs `rive login` (a sign-in in the browser), which is why `assets/rive/thinker.riv` is not
-there yet: run the two commands above once you are signed in. On the Free plan each publish counts
+Publishing needs `rive login` (a sign-in in the browser). On the Free plan each publish counts
 against 50 a month and the file is published with the Rive watermark.
 
 ## Checks

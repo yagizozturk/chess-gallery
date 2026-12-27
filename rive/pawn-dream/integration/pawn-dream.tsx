@@ -1,6 +1,6 @@
 import { Fit, RiveView, useRiveBoolean, useRiveFile, useRiveTrigger, useViewModelInstance } from "@rive-app/react-native";
 import { Image, type ImageSource } from "expo-image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppState, Pressable, StyleSheet, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 
@@ -67,10 +67,15 @@ function useForeground(): boolean {
 function MovingPawn({ onScreen, onFail }: { onScreen: boolean; onFail: () => void }) {
   const { riveFile } = useRiveFile(PAWN_FILE);
   const { instance } = useViewModelInstance(riveFile, { async: true });
-  const setActive = useRiveBoolean("isActive", instance).setValue;
+  // The setter changes with every value it sets: an effect keyed on it would run again on its own
+  // `setActive(false)` and never let the file's count to its story finish.
+  const { value: isActive, setValue: setActiveValue } = useRiveBoolean("isActive", instance);
+  const setActiveRef = useRef(setActiveValue);
+  setActiveRef.current = setActiveValue;
   const tap = useRiveTrigger("onTap", instance).trigger;
   const foreground = useForeground();
-  const ready = Boolean(riveFile && instance);
+  /** The value is undefined until the property is there: only then does a set reach the file. */
+  const ready = Boolean(riveFile && instance) && isActive !== undefined;
   const playing = onScreen && foreground;
 
   /** The file has had its time to draw: the still picture under it goes. */
@@ -86,12 +91,13 @@ function MovingPawn({ onScreen, onFail }: { onScreen: boolean; onFail: () => voi
   // while it is stopped is the first thing it sees when it draws again.
   useEffect(() => {
     if (!ready) return;
+    const setActive = (on: boolean) => setActiveRef.current(on);
     setActive(false);
     if (!playing) return;
     const wait = ACTIVE_AFTER_MS.min + Math.random() * (ACTIVE_AFTER_MS.max - ACTIVE_AFTER_MS.min);
     const timer = setTimeout(() => setActive(true), wait);
     return () => clearTimeout(timer);
-  }, [ready, playing, setActive]);
+  }, [ready, playing]);
 
   return (
     // The file answers a tap with its 1.8 s reaction and ignores a second one until that is over, so

@@ -1,4 +1,4 @@
-import type { MapFigure } from "@/api/types";
+import type { JourneySectionStatus, MapFigure } from "@/api/types";
 import type { MapDecoration } from "@/features/map/decorations";
 import { fitsSide, MIN_FIGURE_SIZE, placeFigures, seededRandom } from "@/features/map/figure-places";
 import { shapeRows } from "@/features/map/figure-shape";
@@ -25,6 +25,20 @@ export function figureDecorations(figures: readonly MapFigure[] | undefined, pub
     shape: figure.shape ?? null,
     notIn: figure.not_in_sections ?? [],
   }));
+}
+
+/**
+ * The figures a section may get: the cloud's everywhere, the Rive figures (rive-figures.ts) only in a
+ * section the player has reached (not locked), and not with Reduce Motion on (they would stand still,
+ * and there are no still pictures of them yet).
+ */
+export function sectionFigurePool(
+  status: JourneySectionStatus,
+  figures: readonly MapDecoration[],
+  riveFigures: readonly MapDecoration[],
+  reduceMotion: boolean,
+): readonly MapDecoration[] {
+  return status === "locked" || reduceMotion || riveFigures.length === 0 ? figures : [...figures, ...riveFigures];
 }
 
 /** No star of the wall this close to a figure's drawn part: it is wiped out whole. */

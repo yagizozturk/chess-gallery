@@ -7,7 +7,7 @@ it jump. The artwork is the designer's, part for part (`art/`, from `assets/anim
 - Source: `scene.rml` in this folder (a Rive CLI project), written by hand.
 - Output: `assets/rive/pawn-dream.riv`. Artboard `PawnDream`, 1254x1254, transparent background.
 - State machine: `PawnDreamController`, driven by the view model `PawnDream`.
-- In the app: not placed yet. `integration/pawn-dream.tsx` is the component that goes with it.
+- In the app: on the journey map, a Rive figure in sections the player has reached (`src/features/map/rive-figures.ts`, played by `src/features/map/rive-figure.tsx`).
 
 ![The story](preview/story.png)
 

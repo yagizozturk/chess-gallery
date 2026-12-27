@@ -6,7 +6,7 @@ import {
   useRiveTrigger,
   useViewModelInstance,
 } from "@rive-app/react-native";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppState, StyleSheet, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 
@@ -74,6 +74,10 @@ export function Scream({
   /** The values are undefined until the instance is there. */
   const ready = isActive !== undefined;
   const [paused, setPaused] = useState(false);
+  // The setter changes with every value it sets: an effect keyed on it would run again on its own
+  // `setActive(false)` and never let the file's count to its story finish.
+  const setActiveRef = useRef(setActive);
+  setActiveRef.current = setActive;
 
   // Asleep: `isActive` false brings it back to the pose at rest and stops the file's own count to
   // the next story; once it is there the view stops drawing. Awake: the view draws again and, after
@@ -81,6 +85,7 @@ export function Scream({
   // so it never opens with the story. No timer outlives the effect.
   useEffect(() => {
     if (!ready) return;
+    const setActive = (on: boolean) => setActiveRef.current(on);
     setActive(false);
     if (!awake) {
       const timer = setTimeout(() => setPaused(true), SETTLE_MS);
@@ -89,7 +94,7 @@ export function Scream({
     setPaused(false);
     const timer = setTimeout(() => setActive(true), SETTLE_MS + Math.random() * WAKE_JITTER_MS);
     return () => clearTimeout(timer);
-  }, [ready, awake, setActive]);
+  }, [ready, awake]);
 
   useEffect(() => {
     if (showGround !== undefined && showGround !== ground) setGround(ground);

@@ -6,6 +6,7 @@ import { View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 
 import type { MapDecoration } from "@/features/map/decorations";
+import { RiveFigure } from "@/features/map/rive-figure";
 import { useLottieSource } from "@/features/offline/lottie-cache";
 
 /** A decoration in its box (left, top: in its row): a square place, or a figure's own box. Touches go through it. */
@@ -26,7 +27,9 @@ export function SideDecoration({
       importantForAccessibility="no-hide-descendants"
       style={{ position: "absolute", left, top, width, height }}
     >
-      {decoration.type === "lottie" ? (
+      {decoration.type === "rive" && decoration.rive ? (
+        <RiveFigure id={decoration.rive} width={width} height={height} />
+      ) : decoration.type === "lottie" ? (
         <LoopingLottie uri={decoration.uri} width={width} height={height} />
       ) : (
         <Image source={{ uri: decoration.uri }} contentFit="contain" cachePolicy="disk" style={{ width, height }} />

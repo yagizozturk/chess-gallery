@@ -7,7 +7,7 @@ settles. The same picture as `art/Fil.svg`.
 - Source: `scene.rml` in this folder (a Rive CLI project).
 - Output: `assets/rive/elephant.riv`. Artboard `Elephant`, 1254x1254, transparent background.
 - State machine: `ElephantController`, driven through the view model `Elephant`.
-- In the app: nowhere yet. It was made for the journey map; `example/elephant.tsx` shows how to play it.
+- In the app: on the journey map, a Rive figure in sections the player has reached (`src/features/map/rive-figures.ts`, played by `src/features/map/rive-figure.tsx`).
 
 ![The story](preview/story.png)
 
