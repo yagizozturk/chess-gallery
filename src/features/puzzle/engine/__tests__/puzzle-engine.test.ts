@@ -175,6 +175,19 @@ describe("hints", () => {
     expect(next!.state.hintCount).toBe(2);
   });
 
+  it("without a limit on the puzzle, gives two on every move", () => {
+    let state = applySetup(createPuzzle(FORK, null));
+    for (let i = 0; i < 2; i++) state = requestHint(state)!.state;
+    expect(hintsLeft(state)).toBe(0);
+    expect(requestHint(state)).toBeNull();
+    const move = playMove(state, expectedMove(state)!);
+    state = applyReply(move.state);
+    expect(hintsLeft(state)).toBe(2);
+    for (let i = 0; i < 2; i++) state = requestHint(state)!.state;
+    expect(requestHint(state)).toBeNull();
+    expect(state.hintCount).toBe(4);
+  });
+
   it("gives no hint outside the player's turn", () => {
     expect(requestHint(createPuzzle(FORK))).toBeNull(); // before the setup move
     const correct = playMove(started(FORK), "c6e7");

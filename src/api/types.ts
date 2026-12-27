@@ -113,7 +113,7 @@ export type JourneySection = {
   gate: SectionGate | null;
   /** The section's own name in the player's language ("The Grand Gallery"), not the painting's; null without one. */
   name: string | null;
-  /** Chests and wheels beside the route (specs/034-bonus-games). Missing before 2026-12-27: none. */
+  /** Chests and wheels on the route (specs/034-bonus-games). Missing before 2026-12-27: none. */
   bonuses?: SectionBonus[];
 };
 
@@ -156,7 +156,7 @@ export type Journey = {
 export type BonusKind = PublicSchema["Enums"]["bonus_placement_kind"];
 export type BonusGameType = PublicSchema["Enums"]["bonus_game_type"];
 
-/** A bonus on the map: beside the step `after_step` (chapters.order_index), open once that step is solved. */
+/** A bonus on the map: right after the step `after_step` (chapters.order_index), open once that step is solved. */
 export type SectionBonus = {
   placement_id: string;
   after_step: number;
@@ -174,7 +174,14 @@ export type BonusInfo = {
   /** Won before: playing again pays nothing. */
   won: boolean;
   /** What the first win pays. */
-  reward: { coins: number; boost_minutes: number; multiplier: number };
+  reward: {
+    coins: number;
+    boost_minutes: number;
+    multiplier: number;
+    /** famous_game: what each hint takes off the coins, and the least that is left. */
+    hint_cost: number;
+    min_coins: number;
+  };
   /** null: a wheel not spun yet. */
   game: {
     type: BonusGameType;

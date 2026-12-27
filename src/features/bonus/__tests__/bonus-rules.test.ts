@@ -1,9 +1,12 @@
 import { describe, expect, it } from "@jest/globals";
 
+import type { JourneySection } from "@/api/types";
+import { BLAST_MS, blastDelay, blastTotal } from "@/features/bonus/blast";
 import { boostLeftMs, formatCountdown } from "@/features/bonus/boost";
 import { type FamousGameEntry, famousGamePuzzle } from "@/features/bonus/famous-game";
+import { prizeAfterHints } from "@/features/bonus/hint-prize";
 import { WHEEL_GAMES, wheelStop } from "@/features/bonus/wheel";
-import { BONUS_SIZE, bonusCenterX, figureSpot, MAX_FIGURE, sidePlaces, STEP_SIZE, stepCenterX } from "@/features/map/map-rows";
+import { BONUS_SIZE, buildMapRows, STEP_HEIGHT, STEP_SIZE } from "@/features/map/map-rows";
 import { createPuzzle } from "@/features/puzzle/engine/puzzle-engine";
 
 import famousGames from "../../../../assets/bonus/famous-games.json";
@@ -42,50 +45,60 @@ describe("the wheel", () => {
 });
 
 describe("a bonus on the map", () => {
-  const widths = [320, 375, 393, 430];
-  const grids = [9, 12, 16];
+  // Only what the layout reads.
+  const section = (steps: number, bonuses: [string, number][]) =>
+    ({
+      section_id: "s",
+      gate: null,
+      chapters: Array.from({ length: steps }, (_, i) => ({ chapter_id: `c${i + 1}`, order_index: i + 1 })),
+      bonuses: bonuses.map(([placement_id, after_step]) => ({ placement_id, after_step, kind: "chest", status: "open" })),
+    }) as unknown as JourneySection;
+  const keys = (bonuses: [string, number][]) => buildMapRows([section(4, bonuses)], 393).map((row) => row.key);
 
-  it("stays on the screen and clear of its step", () => {
-    for (const width of widths) {
-      for (const steps of grids) {
-        for (let slot = 1; slot < steps; slot++) {
-          const x = bonusCenterX(slot, steps, width)!;
-          expect(x - BONUS_SIZE / 2).toBeGreaterThanOrEqual(4);
-          expect(x + BONUS_SIZE / 2).toBeLessThanOrEqual(width - 4);
-          expect(Math.abs(x - stepCenterX(slot, steps, width))).toBeGreaterThanOrEqual((STEP_SIZE + BONUS_SIZE) / 2 + 8);
-        }
-      }
-    }
+  it("is a point of the route of its own, right above the step that opens it", () => {
+    const rows = buildMapRows([section(4, [["chest", 2]])], 393);
+    expect(rows.map((row) => row.key)).toEqual(["c4", "c3", "chest", "c2", "c1", "s:divider"]);
+    const points = rows.flatMap((row) => (row.type === "step" || row.type === "bonus" ? [row] : []));
+    expect(points.map((row) => row.slot)).toEqual([0, 1, 2, 3, 4]);
+    expect(points.every((row) => row.points === 5)).toBe(true);
+    // It leaves the steps their numbers.
+    expect(points.flatMap((row) => (row.type === "step" ? [row.stepIndex] : []))).toEqual([3, 2, 1, 0]);
   });
 
-  it("has none beside the final painting", () => {
-    expect(bonusCenterX(0, 9, 393)).toBeNull();
+  it("a section may have several", () => {
+    expect(keys([["chest", 1], ["wheel", 3]])).toEqual(["c4", "wheel", "c3", "c2", "chest", "c1", "s:divider"]);
   });
 
-  it("never stands on a figure where the script puts it", () => {
-    // after_step as in scripts/generate-bonus-games.ts (placesIn).
-    for (const width of widths) {
-      for (const steps of grids) {
-        for (const afterStep of [Math.round(steps * 0.4), Math.round(steps * 0.8)]) {
-          const slot = steps - afterStep;
-          const x = bonusCenterX(slot, steps, width)!;
-          sidePlaces(steps, width).forEach((_, bend) => {
-            const spot = figureSpot(steps, width, bend, 1, undefined, MAX_FIGURE);
-            if (!spot) return;
-            // From the top of the section: a step row is 96 high, the final one 176 (map-rows.ts).
-            const rowTop = (s: number) => (s === 0 ? 0 : 176 + (s - 1) * 96);
-            const top = rowTop(spot.slot) + spot.top;
-            const y = rowTop(slot) + 48;
-            const apart =
-              x + BONUS_SIZE / 2 <= spot.left ||
-              x - BONUS_SIZE / 2 >= spot.left + spot.width ||
-              y + BONUS_SIZE / 2 <= top ||
-              y - BONUS_SIZE / 2 >= top + spot.height;
-            expect({ width, steps, slot, bend, apart }).toEqual({ width, steps, slot, bend, apart: true });
-          });
-        }
-      }
-    }
+  it("never stands above the final painting", () => {
+    expect(keys([["chest", 4]])).toEqual(["c4", "c3", "c2", "c1", "s:divider"]);
+  });
+
+  it("is clear of the steps above and below it", () => {
+    expect(BONUS_SIZE / 2 + STEP_SIZE / 2 + 12).toBeLessThanOrEqual(STEP_HEIGHT);
+  });
+});
+
+describe("the bombs going off", () => {
+  it("one after the other, all of them before the result", () => {
+    expect(blastDelay(1)).toBeGreaterThan(blastDelay(0));
+    for (const bombs of [1, 3, 7]) expect(blastTotal(bombs, false)).toBeGreaterThan(blastDelay(bombs - 1) + BLAST_MS);
+    expect(blastTotal(7, false)).toBeLessThan(3000);
+  });
+
+  it("take no time without bombs or with Reduce Motion on", () => {
+    expect(blastTotal(0, false)).toBe(blastTotal(5, true));
+  });
+});
+
+describe("hints of a famous game", () => {
+  const reward = { coins: 25, boost_minutes: 0, multiplier: 2, hint_cost: 3, min_coins: 5 };
+
+  it("take a little off the prize, down to a floor", () => {
+    expect([0, 1, 2, 7, 20].map((hints) => prizeAfterHints(reward, hints))).toEqual([25, 22, 19, 5, 5]);
+  });
+
+  it("never raise a small prize to the floor", () => {
+    expect(prizeAfterHints({ ...reward, coins: 3 }, 4)).toBe(3);
   });
 });
 

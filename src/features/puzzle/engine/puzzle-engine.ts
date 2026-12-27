@@ -7,7 +7,8 @@ import { parseMoveList, parseUci, toUci, type Uci } from "@/features/puzzle/engi
 // Adapted from ChessVolt's move-sequence controller (features/move-sequence/hooks/
 // use-move-sequence-controller.ts): moves alternate player, opponent, player…; the player's move is
 // compared to the expected one in UCI; the opponent's reply follows; two hint levels per move.
-// Changed here: at most two hints in the whole puzzle (ChessVolt allows two per move).
+// Changed here: at most two hints in the whole puzzle (ChessVolt allows two per move; so do the bonus
+// map's famous games, maxHints null).
 // Added here: the setup move (the opponent's move played before the player's turn) and, on the
 // player's last move, any other checkmate is accepted too (as Lichess does).
 // =================================================================================================
@@ -47,7 +48,9 @@ export type PuzzleState = {
   readonly lastMove: LastMove | null;
   readonly correctMoveCount: number;
   readonly wrongMoveCount: number;
-  /** Hints taken in the whole puzzle (at most MAX_HINTS_PER_PUZZLE). */
+  /** Hints allowed in the whole puzzle; null: only the two of each move count. */
+  readonly maxHints: number | null;
+  /** Hints taken in the whole puzzle (at most maxHints). */
   readonly hintCount: number;
   /** Hints shown for the current move (0, 1 = piece, 2 = target square). */
   readonly hintLevel: HintLevel;
@@ -91,7 +94,7 @@ function play(fen: string, uci: Uci): { fen: string; lastMove: LastMove; checkma
 }
 
 /** The starting state, before the setup move. Throws when the puzzle data is not playable. */
-export function createPuzzle(spec: PuzzleSpec): PuzzleState {
+export function createPuzzle(spec: PuzzleSpec, maxHints: number | null = MAX_HINTS_PER_PUZZLE): PuzzleState {
   const moves = typeof spec.moves === "string" ? parseMoveList(spec.moves) : spec.moves.map((m) => m.toLowerCase());
   if (moves.length === 0 || moves.length % 2 === 0) {
     throw new Error("A puzzle has an odd number of moves, ending on the player's move");
@@ -118,6 +121,7 @@ export function createPuzzle(spec: PuzzleSpec): PuzzleState {
     lastMove: null,
     correctMoveCount: 0,
     wrongMoveCount: 0,
+    maxHints,
     hintCount: 0,
     hintLevel: 0,
     streak: 0,
@@ -195,9 +199,9 @@ export function applyReply(state: PuzzleState): PuzzleState {
   return { ...state, fen: next.fen, lastMove: next.lastMove, ply: state.ply + 1, phase: "player", hintLevel: 0 };
 }
 
-/** Hints the player can still take in this puzzle. */
+/** Hints the player can still take in this puzzle; without a limit on the puzzle, on this move. */
 export function hintsLeft(state: PuzzleState): number {
-  return Math.max(0, MAX_HINTS_PER_PUZZLE - state.hintCount);
+  return Math.max(0, state.maxHints === null ? MAX_HINTS_PER_MOVE - state.hintLevel : state.maxHints - state.hintCount);
 }
 
 /**

@@ -280,6 +280,35 @@ insert into t values ('tenth', public.start_bonus_game('21000000-0000-4000-8000-
 insert into t select 'tenth_won', public.submit_bonus_answer((v ->> 'attempt_id')::uuid, '{e8,d8}') from t where k = 'tenth';
 select is((select v -> 'reward' -> 'achievements' from t where k = 'tenth_won'), '["bonus_check_bombs_10"]'::jsonb, 'the 10th win gives its badge');
 
+-- ---- Hints of a famous game (another player, the chests of steps 1 and 2) ------------------------
+reset role;
+insert into public.bonus_games (id, type, source_key, move_sequence_id, start_fen, title_en, title_tr, description_en, description_tr, white_player, black_player, year) values
+  ('21000000-0000-4000-8000-000000000014', 'famous_game', 'test:famous', '21000000-0000-4000-8000-000000000001', '6k1/p4ppp/8/8/8/8/8/3RR1K1 b - - 0 1', 'Famous', 'Ünlü', 'd', 'd', 'White', 'Black', 1900);
+update public.bonus_placements set game_id = '21000000-0000-4000-8000-000000000014'
+where id in ('21000000-0000-4000-8000-0000000000a1', '21000000-0000-4000-8000-0000000000a2');
+set local role authenticated;
+select pg_temp.as_player('21212121-2121-4021-8021-212121212122');
+select public.complete_onboarding('medium');
+do $$ begin for i in 1..2 loop perform pg_temp.solve(pg_temp.first_chapter(i)); end loop; end $$;
+select is(
+  public.get_bonus('21000000-0000-4000-8000-0000000000a1') -> 'reward', '{"coins": 25, "boost_minutes": 0, "multiplier": 2, "hint_cost": 3, "min_coins": 5}'::jsonb,
+  'the player is told what a hint costs'
+);
+insert into t values ('famous_1', public.start_bonus_game('21000000-0000-4000-8000-0000000000a1'));
+select throws_ok(
+  format('select public.submit_bonus_answer(%L, null, 1, 0, 3)', (select v ->> 'attempt_id' from t where k = 'famous_1')),
+  '22023', 'invalid_attempt_counters', 'two hints a move at the most'
+);
+insert into t select 'famous_1_won', public.submit_bonus_answer((v ->> 'attempt_id')::uuid, null, 1, 0, 2) from t where k = 'famous_1';
+select is((select (v -> 'reward' ->> 'coins')::int from t where k = 'famous_1_won'), 19, 'each hint takes 3 off');
+
+reset role;
+update public.app_config set value = '22' where key = 'bonus_min_coins';
+set local role authenticated;
+insert into t values ('famous_2', public.start_bonus_game('21000000-0000-4000-8000-0000000000a2'));
+insert into t select 'famous_2_won', public.submit_bonus_answer((v ->> 'attempt_id')::uuid, null, 1, 0, 2) from t where k = 'famous_2';
+select is((select (v -> 'reward' ->> 'coins')::int from t where k = 'famous_2_won'), 22, 'but never below the floor');
+
 reset role;
 select * from finish();
 rollback;

@@ -5,8 +5,10 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import type { BonusAnswer, PuzzleAssignment } from "@/api/types";
 import { AppText } from "@/components/app-text";
+import { GamePlayers } from "@/features/bonus/games/game-players";
 import { BOARD_FRAME, BOARD_RADIUS, GameLayout, SendFailed, useBonusAnswer, useBonusBoardSize } from "@/features/bonus/games/parts";
 import type { BonusGameProps } from "@/features/bonus/games/types";
+import { prizeAfterHints } from "@/features/bonus/hint-prize";
 import { matedKing } from "@/features/puzzle/board/board-rules";
 import { BoardOverEffects, BoardUnderEffects } from "@/features/puzzle/board/effects/board-layers";
 import { BoardStage } from "@/features/puzzle/board/effects/board-stage";
@@ -17,25 +19,27 @@ import { PuzzleButton } from "@/features/puzzle/puzzle-ui";
 import { usePuzzlePlayer } from "@/features/puzzle/use-puzzle-player";
 import { useBoardEffects } from "@/features/settings/board-effects-setting";
 import { useCoordinatesShown } from "@/features/settings/coordinates-setting";
-import { puzzleColors } from "@/theme";
+import { puzzleColors, spacing } from "@/theme";
 
 /**
  * Finish Like a Master and the famous games: a line to find, on the puzzle player with its hints, sounds
  * and effects (use-puzzle-player.ts, `bonus`). As with a step, a wrong move may be tried again: solved is won.
+ * A famous game names its players under the board and gives two hints on every move, each for a few brushes.
  */
-export function BonusPuzzleGame({ start, onDone }: BonusGameProps) {
+export function BonusPuzzleGame({ start, info, onDone }: BonusGameProps) {
   const { t } = useTranslation();
   const size = useBonusBoardSize();
   const effectsOn = useBoardEffects();
   const coordinates = useCoordinatesShown();
   const { send, retry, failed } = useBonusAnswer(start.attempt_id);
   const [answer, setAnswer] = useState<BonusAnswer | null>(null);
+  const famous = start.type === "famous_game";
 
   const assignment = useMemo(
     (): PuzzleAssignment => ({
       attempt_id: start.attempt_id,
       puzzle_id: start.attempt_id,
-      puzzle_type: start.type === "famous_game" ? "famous_game" : "tactic",
+      puzzle_type: famous ? "famous_game" : "tactic",
       puzzle_rating: 0,
       start_fen: start.start_fen,
       setup_move: start.puzzle?.setup_move ?? "",
@@ -46,12 +50,13 @@ export function BonusPuzzleGame({ start, onDone }: BonusGameProps) {
       theme_slug: null,
       theme_title: null,
     }),
-    [start],
+    [start, famous],
   );
   const player = usePuzzlePlayer(undefined, {
     effects: effectsOn,
     bonus: {
       assignment,
+      hintsPerMove: famous,
       onSolved: ({ correctMoveCount, wrongMoveCount, hintCount }) => send({ correctMoveCount, wrongMoveCount, hintCount }, setAnswer),
     },
   });
@@ -139,7 +144,13 @@ export function BonusPuzzleGame({ start, onDone }: BonusGameProps) {
         <SendFailed onRetry={retry} />
       ) : (
         <>
-          <AppText style={styles.moves}>{t("puzzle.moves", { found: player.movesFound, total: player.movesTotal })}</AppText>
+          {famous && info.game ? <GamePlayers game={info.game} side={side} /> : null}
+          <View style={styles.meta}>
+            <AppText style={styles.moves}>{t("puzzle.moves", { found: player.movesFound, total: player.movesTotal })}</AppText>
+            {famous && !info.won ? (
+              <AppText style={styles.moves}>{t("bonus.prizeNow", { count: prizeAfterHints(info.reward, engine?.hintCount ?? 0) })}</AppText>
+            ) : null}
+          </View>
           <PuzzleButton
             title={player.hintsLeft > 0 ? `${t("puzzle.hint")} · ${t("puzzle.hintsLeft", { count: player.hintsLeft })}` : t("puzzle.noHints")}
             disabled={!player.canHint}
@@ -162,5 +173,6 @@ export function BonusPuzzleGame({ start, onDone }: BonusGameProps) {
 const styles = StyleSheet.create({
   stage: { zIndex: 1 },
   placeholder: { alignItems: "center", justifyContent: "center" },
+  meta: { flexDirection: "row", justifyContent: "center", gap: spacing.lg },
   moves: { textAlign: "center", color: puzzleColors.meta },
 });

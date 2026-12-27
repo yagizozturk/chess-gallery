@@ -39,7 +39,7 @@ import { announcesGuess } from "@/features/map/guess-notice";
 import { MapBackdrop } from "@/features/map/map-backdrop";
 import {
   BONUS_SIZE,
-  bonusCenterX,
+  type BonusRow,
   buildMapRows,
   currentChapterId,
   focusOffset,
@@ -392,22 +392,14 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
     return id === stepAnim.nextId && stepAnim.phase === "glow" ? "glow" : undefined;
   };
 
+  /** A step's button, or the final painting with the button in front of it. */
   const renderStep = (row: StepRow) => {
     const section = sections[row.sectionIndex]!;
     const theme = sectionTheme(row.sectionIndex);
     const chapter = section.chapters[row.stepIndex]!;
-    const steps = section.chapters.length;
     const state = stepLook(chapter, stepState(chapter, section, currentId));
     const entrance = stepEntrance(chapter.chapter_id);
-    const x = stepCenterX(row.slot, steps, width);
-    const places = sidePlaces(steps, width);
-    const decorations = decorationsByBend(section.decorations, places.length, decorationUrl);
-    // The figures fill the hollows the decorations leave empty, up to FIGURE_SHARE of them; the Rive
-    // figures only in a section the player has reached.
-    const pool = sectionFigurePool(section.status, figurePool, riveFigurePool, reduceMotion);
-    const figures = figuresByBend(section.section_id, places, decorations, pool);
-    // Every hollow left gets a sky motif: no bare wall.
-    const skies = skiesByBend(section.section_id, places, decorations, figures, skyPool);
+    const x = stepCenterX(row.slot, row.points, width);
     const buttonHeight = pathButtonHeight(STEP_SIZE);
     /** The step's button centred on (centerX, centerY) of the row, and where its popup points. */
     const at = (centerX: number, centerY: number) => {
@@ -415,13 +407,12 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
       return { left: centerX - STEP_SIZE / 2, top, anchor: { x: centerX, top: row.offset + top, bottom: row.offset + top + buttonHeight } };
     };
 
-    let node;
     if (row.slot === 0) {
       const frame = finalPaintingSize(section);
       const playable = state === "current" || state === "open";
       // In front of the painting's lower left corner.
       const place = at(x - frame.width / 2 + 4, row.centerY + frame.height / 2 - 6);
-      node = (
+      return (
         <>
           <View style={[styles.place, { left: x - frame.width / 2, top: row.centerY - frame.height / 2 }]}>
             <FinalPainting section={section} onPress={() => openPainting(section.section_id)} onUrlExpired={onUrlExpired} />
@@ -441,25 +432,43 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
           ) : null}
         </>
       );
-    } else {
-      const place = at(x, row.centerY);
-      node = (
-        <View style={[styles.place, { left: place.left, top: place.top }]}>
-          <StepNode
-            number={chapter.order_index}
-            type={chapter.type}
-            state={state}
-            theme={theme}
-            entrance={entrance}
-            onPress={() => onStepPress(section, row, stepState(chapter, section, currentId), place.anchor)}
-          />
-        </View>
-      );
     }
+    const place = at(x, row.centerY);
+    return (
+      <View style={[styles.place, { left: place.left, top: place.top }]}>
+        <StepNode
+          number={chapter.order_index}
+          type={chapter.type}
+          state={state}
+          theme={theme}
+          entrance={entrance}
+          onPress={() => onStepPress(section, row, stepState(chapter, section, currentId), place.anchor)}
+        />
+      </View>
+    );
+  };
 
-    const bonus = section.bonuses?.find((b) => b.after_step === chapter.order_index);
-    const bonusX = bonus ? bonusCenterX(row.slot, steps, width) : null;
+  /** A chest or a wheel, standing where a step would. */
+  const renderBonus = (row: BonusRow) => {
+    const x = stepCenterX(row.slot, row.points, width);
+    return (
+      <View style={[styles.place, { left: x - BONUS_SIZE / 2, top: row.centerY - BONUS_SIZE / 2 }]}>
+        <BonusNode bonus={row.bonus} online={online} onPress={() => onBonusPress(row.bonus)} />
+      </View>
+    );
+  };
 
+  /** A point of the route, with what stands beside it. */
+  const renderPoint = (row: StepRow | BonusRow) => {
+    const section = sections[row.sectionIndex]!;
+    const places = sidePlaces(row.points, width);
+    const decorations = decorationsByBend(section.decorations, places.length, decorationUrl);
+    // The figures fill the hollows the decorations leave empty, up to FIGURE_SHARE of them; the Rive
+    // figures only in a section the player has reached.
+    const pool = sectionFigurePool(section.status, figurePool, riveFigurePool, reduceMotion);
+    const figures = figuresByBend(section.section_id, places, decorations, pool);
+    // Every hollow left gets a sky motif: no bare wall.
+    const skies = skiesByBend(section.section_id, places, decorations, figures, skyPool);
     return (
       <View style={{ height: row.height }}>
         {/* Under the steps: the wall wiped around a figure must not hide a button. */}
@@ -467,7 +476,7 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
           const decoration = decorations[bend] ?? figures[bend] ?? skies[bend];
           if (!decoration) return null;
           if (!decoration.figure) return place.slot === row.slot ? <SideDecoration key={bend} decoration={decoration} place={place} /> : null;
-          const box = figureBox(steps, width, bend, decoration.aspect, decoration.shape, figureMax(decoration));
+          const box = figureBox(row.points, width, bend, decoration.aspect, decoration.shape, figureMax(decoration));
           if (box?.slot !== row.slot) return null;
           return (
             <Fragment key={bend}>
@@ -482,18 +491,13 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
             </Fragment>
           );
         })}
-        {node}
-        {bonus && bonusX !== null ? (
-          <View style={[styles.place, { left: bonusX - BONUS_SIZE / 2, top: row.centerY - BONUS_SIZE / 2 }]}>
-            <BonusNode bonus={bonus} online={online} onPress={() => onBonusPress(bonus)} />
-          </View>
-        ) : null}
+        {row.type === "step" ? renderStep(row) : renderBonus(row)}
       </View>
     );
   };
 
   const renderRow = ({ item: row }: { item: MapRow }) => {
-    if (row.type === "step") return renderStep(row);
+    if (row.type === "step" || row.type === "bonus") return renderPoint(row);
     const section = sections[row.sectionIndex]!;
     if (row.type === "divider") {
       return <SectionDivider number={row.sectionIndex + 1} name={section.name} theme={sectionTheme(row.sectionIndex)} height={row.height} />;

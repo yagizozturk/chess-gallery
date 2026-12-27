@@ -317,6 +317,9 @@ export const bonusColors = {
   bomb: "#23263F",
   bombShine: "#8A90B8",
   fuse: "#FFB02E",
+  blast: "#FF8A2A", // a bomb going off
+  blastCore: "#FFF3C4",
+  blastEdge: "#FFD43B",
   life: "#FF7A7A",
   lifeLost: "#3A3D54",
   timer: "#6EE7A0",

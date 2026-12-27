@@ -10,10 +10,10 @@ import { StepPulse } from "@/features/map/step-pulse";
 import { withButtonSound } from "@/features/sound/button-sound";
 import { bonusColors, darkMapColors } from "@/theme";
 
-const TICK = 22;
+const TICK = 26;
 
 /**
- * A bonus beside the route (specs/034-bonus-games), in a box of BONUS_SIZE: a chest or a wheel. Grey while
+ * A bonus on the route (specs/034-bonus-games), in a box of BONUS_SIZE: a chest or a wheel. Grey while
  * locked (and offline, whatever its state), glowing while it waits to be played (StepPulse, still with
  * Reduce Motion on), with a green tick once won.
  */
@@ -40,7 +40,7 @@ export function BonusNode({ bonus, online, onPress }: { bonus: SectionBonus; onl
       </Animated.View>
       {look === "won" ? (
         <View style={styles.tick}>
-          <SymbolView name={{ ios: "checkmark", android: "check" }} size={12} weight="heavy" tintColor="#FFFFFF" />
+          <SymbolView name={{ ios: "checkmark", android: "check" }} size={14} weight="heavy" tintColor="#FFFFFF" />
         </View>
       ) : null}
     </Pressable>
@@ -51,8 +51,8 @@ const styles = StyleSheet.create({
   box: { width: BONUS_SIZE, height: BONUS_SIZE },
   tick: {
     position: "absolute",
-    right: -5,
-    bottom: -4,
+    right: 0,
+    bottom: 0,
     width: TICK,
     height: TICK,
     borderRadius: TICK / 2,

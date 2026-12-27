@@ -1,10 +1,11 @@
-import type { Journey, JourneySection, SectionChapter } from "@/api/types";
+import type { Journey, JourneySection, SectionBonus, SectionChapter } from "@/api/types";
 import { FULL_SHAPE, type ShapeRow } from "@/features/map/figure-shape";
 
 // The map as one flat list, in the order it is seen from the top: the last section first. A section is
 // climbed from the bottom: its first step is its lowest row, its final step (the painting) its highest,
 // under the first step stands its gate (most sections have none), and under that the line where the
-// section starts, with its number and name. Every row's height is known up front, so the list can jump
+// section starts, with its number and name. A bonus (specs/034-bonus-games) is a point of the route of
+// its own, right above the step that opens it. Every row's height is known up front, so the list can jump
 // straight to any step.
 
 /** Distance between two steps: close, like Duolingo's path, a short gap between two buttons. */
@@ -18,6 +19,8 @@ export const DIVIDER_HEIGHT = 136;
 
 /** Width of a step's button. */
 export const STEP_SIZE = 68;
+/** The box of a bonus, a chest or a wheel: its drawing, which leaves some of it empty, is as wide as a step. */
+export const BONUS_SIZE = 76;
 /** The painting on the final step: the largest canvas, and the frame around it. */
 export const FINAL_CANVAS = { maxWidth: 96, maxHeight: 112, frame: 8 };
 /** Half the height of the painting with its frame at the most, for the decorations to keep clear of. */
@@ -25,11 +28,17 @@ const FINAL_REACH = FINAL_CANVAS.maxHeight / 2 + FINAL_CANVAS.frame;
 
 /** centerY: middle of the step, from the top of the row. */
 type RowPlace = { key: string; sectionIndex: number; offset: number; height: number; centerY: number };
-/** slot: the step's place in its section counted from the top (0: the final step). */
-export type StepRow = RowPlace & { type: "step"; stepIndex: number; slot: number };
+/**
+ * A point of the route. slot: its place in its section counted from the top (0: the final step); points:
+ * how many the section has, its steps and its bonuses: what the route's S is made of.
+ */
+type RoutePlace = RowPlace & { slot: number; points: number };
+export type StepRow = RoutePlace & { type: "step"; stepIndex: number };
+/** A chest or a wheel. */
+export type BonusRow = RoutePlace & { type: "bonus"; bonus: SectionBonus };
 export type GateRow = RowPlace & { type: "gate" };
 export type DividerRow = RowPlace & { type: "divider" };
-export type MapRow = StepRow | GateRow | DividerRow;
+export type MapRow = StepRow | BonusRow | GateRow | DividerRow;
 
 /** The gate's height on a screen this wide. */
 export function gateHeight(aspect: number, width: number): number {
@@ -39,22 +48,30 @@ export function gateHeight(aspect: number, width: number): number {
 export function buildMapRows(sections: JourneySection[], width: number): MapRow[] {
   const rows: MapRow[] = [];
   let offset = 0;
-  const push = (row: Omit<StepRow, "offset"> | Omit<GateRow, "offset"> | Omit<DividerRow, "offset">) => {
+  const push = (row: Omit<StepRow, "offset"> | Omit<BonusRow, "offset"> | Omit<GateRow, "offset"> | Omit<DividerRow, "offset">) => {
     rows.push({ ...row, offset } as MapRow);
     offset += row.height;
   };
   for (let sectionIndex = sections.length - 1; sectionIndex >= 0; sectionIndex--) {
     const section = sections[sectionIndex]!;
     const steps = section.chapters.length;
-    for (let slot = 0; slot < steps; slot++) {
-      const stepIndex = steps - 1 - slot;
+    // Nothing stands above the final painting: a bonus after it has no place.
+    const bonuses = (section.bonuses ?? []).filter((bonus) => bonus.after_step >= 1 && bonus.after_step < steps);
+    const points = steps + bonuses.length;
+    let slot = 0;
+    for (let stepIndex = steps - 1; stepIndex >= 0; stepIndex--) {
+      for (const bonus of bonuses) {
+        if (bonus.after_step !== stepIndex + 1) continue;
+        push({ type: "bonus", key: bonus.placement_id, sectionIndex, bonus, slot: slot++, points, height: STEP_HEIGHT, centerY: STEP_HEIGHT / 2 });
+      }
       const final = slot === 0;
       push({
         type: "step",
         key: section.chapters[stepIndex]!.chapter_id,
         sectionIndex,
         stepIndex,
-        slot,
+        slot: slot++,
+        points,
         height: final ? FINAL_HEIGHT : STEP_HEIGHT,
         centerY: final ? FINAL_CENTER : STEP_HEIGHT / 2,
       });
@@ -129,7 +146,8 @@ export function focusOffset(rows: MapRow[], row: MapRow, visibleHeight: number, 
 // The route: a gentle S, like Duolingo's path, the first bend (from the top) to the left. Every section
 // starts and ends in the middle, and a bend takes four steps: out to the side, furthest out, back in, the
 // middle again (0, 0.71, 1, 0.71 of its depth: half a sine wave). When the steps do not split into fours,
-// the bends share them as evenly as they can, the longer ones at the top.
+// the bends share them as evenly as they can, the longer ones at the top. A bonus on the route takes a
+// place like a step: `steps` below counts both (StepRow.points).
 
 /** Steps a bend takes, when the section's steps allow. */
 const STEPS_PER_BEND = 4;
@@ -245,24 +263,6 @@ export function sidePlaces(steps: number, width: number): SidePlace[] {
       top: centerY - size / 2 - slotTop(slot),
     };
   });
-}
-
-/** Width of a bonus on the map, a chest or a wheel (specs/034-bonus-games): smaller than a step. */
-export const BONUS_SIZE = 58;
-/** Between a step and the bonus beside it. */
-const BONUS_GAP = 12;
-
-/**
- * Where the bonus of a step stands: beside the step, on the outer side of the S (the side it leans to,
- * across from the hollow with its figure), so it takes no step's and no figure's place. A step in the
- * middle has it on the left. `centerX` from the screen's left; it is level with the step. null beside
- * the final painting.
- */
-export function bonusCenterX(slot: number, steps: number, width: number): number | null {
-  if (slot <= 0 || slot >= steps) return null;
-  const x = stepCenterX(slot, steps, width);
-  const reach = STEP_SIZE / 2 + BONUS_GAP + BONUS_SIZE / 2;
-  return x > width / 2 + 1 ? x + reach : x - reach;
 }
 
 // A figure beside the route (figures.ts) takes its own shape, not a square place: in the hollow of its

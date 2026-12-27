@@ -28,7 +28,7 @@ const { values: args } = parseArgs({
 
 const MIN_BOMBS = 3;
 const MAX_BOMBS = 7;
-const BOMBS_SECONDS = 45;
+const BOMBS_SECONDS = 10;
 /** find_blunder: hard enough to think about, easy enough to see why. */
 const BLUNDER_RATING = { min: 700, max: 1800 };
 /** Puzzles read at most (the best liked first). */

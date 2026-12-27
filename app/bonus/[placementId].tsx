@@ -77,7 +77,7 @@ export default function BonusScreen() {
     }
     if (round) {
       const Game = BONUS_GAMES[round.type];
-      return <Game key={round.attempt_id} start={round} onDone={onDone} />;
+      return <Game key={round.attempt_id} start={round} info={info} onDone={onDone} />;
     }
     if (!game) return <WheelView placementId={placementId} onDone={(spun) => queryClient.setQueryData(queryKeys.bonus(placementId), spun)} />;
     return <BonusIntro info={info} game={game} loading={start.isPending} failed={start.isError} onStart={onStart} />;

@@ -93,7 +93,12 @@ function hintMarks(state: PuzzleState | null): BoardMark[] {
  * steps: already started by its own RPC, no move reports, no idle restart, no queue. Its end goes to
  * onSolved (called again by retrySave) in place of save_puzzle_attempt.
  */
-export type BonusPlay = { assignment: PuzzleAssignment; onSolved: (counters: ReturnType<typeof attemptCounters>) => void };
+export type BonusPlay = {
+  assignment: PuzzleAssignment;
+  /** Two hints on every move, in place of two in the whole puzzle. */
+  hintsPerMove?: boolean;
+  onSolved: (counters: ReturnType<typeof attemptCounters>) => void;
+};
 
 type OfflinePlay = { pack: OfflinePack; step: OfflinePackStep };
 
@@ -187,7 +192,10 @@ export function usePuzzlePlayer(
       if (!bonusRef.current) track("puzzle_started", { puzzle_rating: started.puzzle_rating, theme: started.theme_slug, restart: restartingRef.current, offline });
       restartingRef.current = false;
       try {
-        const state = createPuzzle({ startFen: started.start_fen, setupMove: started.setup_move, moves: started.moves });
+        const state = createPuzzle(
+          { startFen: started.start_fen, setupMove: started.setup_move, moves: started.moves },
+          bonusRef.current?.hintsPerMove ? null : undefined,
+        );
         startedAtRef.current = Date.now();
         lastMoveAtRef.current = Date.now();
         moveOffsetsRef.current = [];
@@ -533,7 +541,7 @@ export function usePuzzlePlayer(
     interactive: status === "playing" && !busy && engine?.phase === "player",
     lastFeedback,
     restarted,
-    /** Hints left in this puzzle (two in all). */
+    /** Hints left in this puzzle (two in all; hintsPerMove: on this move). */
     hintsLeft: engine ? hintsLeft(engine) : 0,
     canHint: status === "playing" && !busy && engine !== null && requestHint(engine) !== null,
     movesFound: engine?.correctMoveCount ?? 0,

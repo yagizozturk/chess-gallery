@@ -49,6 +49,9 @@ export function BonusIntro({ info, game, loading, failed, onStart }: BonusIntroP
           <>
             <AppText variant="label">{t("bonus.prize")}</AppText>
             <RewardLines coins={info.reward.coins} minutes={info.reward.boost_minutes} multiplier={info.reward.multiplier} />
+            {game.type === "famous_game" && info.reward.hint_cost > 0 ? (
+              <AppText style={styles.place}>{t("bonus.hintCost", { count: info.reward.hint_cost })}</AppText>
+            ) : null}
           </>
         )}
       </Card>
