@@ -1,0 +1,33 @@
+VAN GOGH VE YARAMAZ KEDİ • Chess Gallery
+
+1254 × 1254 px • Saydam zemin • Koordinatlar sol üstten ölçülür.
+
+StarryKitten.svg — Referans pozu. 77 görünür grup var. Kapalı gözler için 74 ve 77, gülümseme için 80 numaralı SVG'yi ekle. Alternatif olarak Parts klasöründeki 80 SVG'yi numara sırasıyla arkadan öne yerleştir. Saydam kenarları kırpma. Ortak koordinatları koru.
+StarryKitten-Parts.svg — Parçaları karşılaştırma kataloğu. Parçalar burada farklı ölçeklerde gösterilir.
+StarryKitten-Motion.svg — Tarayıcıda oynayan 8 saniyelik örnek. Rive zaman çizelgesini ve kemik bağlantılarını ayrıca kur.
+Pivots.csv — Dosya adı, önerilen üst grup, dönüş noktaları ve durağan çizimde görünürlük. L ve R izleyicinin solunu ve sağını gösterir.
+
+KATMANLAR
+01       Mavi zemin çizgisi. Bağımsız olarak gizlenebilir.
+02–22    Van Gogh ve fırçası. Örnekte sabit tutuldu.
+23–45    Şövale ve tablo. 38–42 yıldızlar, 43 pati izi.
+46–48    Kuyruk. Birbirine bindirilmiş taban, orta bölüm ve uç.
+49–56    Ayaklar ve gövde. 54 numaralı turuncu lekeyi gövdeye bağla.
+57–59    Boya kabı ve boya yüzeyi.
+60–63    Uzanan kol, pati ve sarı boya.
+64–65    Kabın ön yüzü ve damla. Pati boyaya girerken önde tut.
+66–67    Göğüste duran kol ve pati.
+68–80    Kafa, kulaklar ve yüz. Kafa grubunun dönüş merkezi (984,727).
+
+HAREKET
+Başlangıçta 43 ve 63 gizli. Ayakları yere sabitle. Kolun omuz, dirsek ve pati bağlantılarını birlikte hareket ettir. Rive'da kolu iki kemikle veya eğri uçlarını hareket ettirerek kur. Patinin görsel merkezi (864,704). Boya yüzeyi (848,894). Tuvaldeki iz (783,679).
+2,08 sn   Pati kabın içine girer. Ön yüz pati ucunu örter.
+2,40 sn   Sarı boya görünür.
+3,04 sn   Kedi patisini inceler.
+4,40 sn   Pati tuvale değer. Ardından iz belirir.
+4,88 sn   Pati geri çekilir. İz tuvalde sabit kalır.
+6,08 sn   72, 73, 75, 76 ve 79 yerine 74, 77 ve 80 görünür.
+7,12–8,00 sn   Pati izi kaybolur. Kedi ilk poza döner.
+
+CLAUDE İÇİN EK NOT
+Use these 80 vector assets directly. Skip vector reconstruction. Use Pivots.csv, the assembled reference and the original layer order. Treat StarryKitten-Motion.svg as a timing demonstration. Keep Painter static. Hide Paw_Print and Paint_Coat at the beginning of the story. Follow the supplied animation brief for the interactive behavior.
