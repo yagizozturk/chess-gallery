@@ -1,6 +1,6 @@
 # Plan: Bonus oyunlar
 
-## Veri (supabase/migrations/20261227120000, 20261227120100)
+## Veri (supabase/migrations/20261227120000, 20261227120100, 20261227120200)
 | Tablo | İçerik |
 |---|---|
 | `bonus_games` | tip, `source_key` (script tekrar çalışınca aynı satır), `move_sequence_id`, `start_fen`, `answer_squares`, `time_limit_seconds`, tr/en başlık ve açıklama, ünlü maçta oyuncular, yıl, turnuva, `is_active` |
@@ -27,7 +27,8 @@ src/features/bonus/square-hunt.ts    kare seçme kuralları
 src/features/bonus/boost.ts, wheel.ts, famous-game.ts   saf kurallar
 src/features/bonus/bonus-art.tsx     bütün geçici çizimler
 src/features/bonus/games/            oyunlar; index.ts tip → ekran
-src/features/map/map-rows.ts         bonusCenterX: S'nin dış yanında, figürlerin karşısında
+src/features/bonus/blast.ts, hint-prize.ts   patlama zamanlaması, ipuculu ödül
+src/features/map/map-rows.ts         BonusRow: yolun kendi noktası, `points` = adım + bonus
 ```
 
 ## İçerik

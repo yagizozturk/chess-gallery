@@ -22,9 +22,9 @@ import { bonusColors } from "@/theme";
 // the other (blast.ts has the timing): each swells, bursts into a flash, a ring and sparks, and leaves
 // its square scorched. With Reduce Motion on they only turn into the scorch marks.
 
-const SPARKS = 8;
+const SPARKS = 10;
 /** Where in the blast the bomb is gone and the burst starts. */
-const BURST_AT = 0.28;
+const BURST_AT = 0.2;
 
 type BombProps = { size: number; /** Its place in the row of explosions; null while the game goes on. */ blast: number | null };
 
@@ -36,7 +36,7 @@ export function Bomb({ size, blast }: BombProps) {
   useEffect(() => {
     if (blast === null) return;
     const delay = still ? 0 : blastDelay(blast);
-    progress.set(withDelay(delay, withTiming(1, { duration: still ? 0 : BLAST_MS, easing: Easing.out(Easing.quad) })));
+    progress.set(withDelay(delay, withTiming(1, { duration: still ? 0 : BLAST_MS, easing: Easing.linear })));
     const timer = setTimeout(
       () => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => undefined),
       delay + (still ? 0 : BLAST_MS * BURST_AT * 0.5),
@@ -49,14 +49,14 @@ export function Bomb({ size, blast }: BombProps) {
     transform: [{ scale: interpolate(progress.value, [0, BURST_AT], [1, 1.35], "clamp") }],
   }));
   const flash = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [BURST_AT - 0.01, BURST_AT, 0.75], [0, 1, 0], "clamp"),
-    transform: [{ scale: interpolate(progress.value, [BURST_AT, 0.75], [0.4, 1.5], "clamp") }],
+    opacity: interpolate(progress.value, [BURST_AT - 0.01, BURST_AT, 0.45, 0.8], [0, 1, 0.95, 0], "clamp"),
+    transform: [{ scale: interpolate(progress.value, [BURST_AT, 0.4, 0.8], [0.5, 1.6, 1.85], "clamp") }],
   }));
   const ring = useAnimatedStyle(() => ({
     opacity: interpolate(progress.value, [BURST_AT - 0.01, BURST_AT, 1], [0, 0.9, 0], "clamp"),
-    transform: [{ scale: interpolate(progress.value, [BURST_AT, 1], [0.4, 2.1], "clamp") }],
+    transform: [{ scale: interpolate(progress.value, [BURST_AT, 0.5, 1], [0.5, 2, 2.6], "clamp") }],
   }));
-  const scorch = useAnimatedStyle(() => ({ opacity: interpolate(progress.value, [BURST_AT, 0.6], [0, 0.42], "clamp") }));
+  const scorch = useAnimatedStyle(() => ({ opacity: interpolate(progress.value, [0.4, 0.7], [0, 0.42], "clamp") }));
 
   const disc = { width: size, height: size, borderRadius: size / 2 };
   return (
@@ -69,7 +69,7 @@ export function Bomb({ size, blast }: BombProps) {
             <View style={[styles.core, { width: size * 0.55, height: size * 0.55, borderRadius: size * 0.275 }]} />
           </Animated.View>
           {Array.from({ length: SPARKS }, (_, i) => (
-            <Spark key={i} progress={progress} angle={(i / SPARKS) * 2 * Math.PI + 0.3} reach={size * (i % 2 ? 1.15 : 0.85)} size={size} />
+            <Spark key={i} progress={progress} angle={(i / SPARKS) * 2 * Math.PI + 0.3} reach={size * (i % 2 ? 1.7 : 1.25)} size={size} />
           ))}
         </>
       ) : null}
@@ -81,9 +81,9 @@ export function Bomb({ size, blast }: BombProps) {
 }
 
 function Spark({ progress, angle, reach, size }: { progress: SharedValue<number>; angle: number; reach: number; size: number }) {
-  const width = size * 0.15;
+  const width = size * 0.18;
   const style = useAnimatedStyle(() => {
-    const out = interpolate(progress.value, [BURST_AT, 1], [0.15, 1], "clamp") * reach;
+    const out = interpolate(progress.value, [BURST_AT, 0.5, 1], [0.2, 0.85, 1.1], "clamp") * reach;
     return {
       opacity: interpolate(progress.value, [BURST_AT - 0.01, BURST_AT, 0.7, 1], [0, 1, 1, 0], "clamp"),
       transform: [{ translateX: Math.cos(angle) * out }, { translateY: Math.sin(angle) * out }],
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   box: { alignItems: "center", justifyContent: "center" },
   layer: { position: "absolute" },
   scorch: { backgroundColor: bonusColors.bomb },
-  ring: { borderWidth: 3, borderColor: bonusColors.blastEdge },
+  ring: { borderWidth: 4, borderColor: bonusColors.blastEdge },
   flash: { alignItems: "center", justifyContent: "center", backgroundColor: bonusColors.blast },
   core: { backgroundColor: bonusColors.blastCore },
   spark: { backgroundColor: bonusColors.fuse },

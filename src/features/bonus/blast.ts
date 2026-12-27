@@ -6,7 +6,7 @@ const FUSE_MS = 350;
 /** Between two explosions. */
 const STAGGER_MS = 170;
 /** One explosion, from the swelling bomb to the last spark. */
-export const BLAST_MS = 620;
+export const BLAST_MS = 760;
 /** The scorched board stays this long before the result. */
 const REST_MS = 450;
 /** With no bomb to go off (or Reduce Motion on), the end of the game stays this long. */

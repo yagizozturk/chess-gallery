@@ -34,6 +34,8 @@ export function BonusPuzzleGame({ start, info, onDone }: BonusGameProps) {
   const { send, retry, failed } = useBonusAnswer(start.attempt_id);
   const [answer, setAnswer] = useState<BonusAnswer | null>(null);
   const famous = start.type === "famous_game";
+  // As it was when the try began: the win refreshes `info` while the board still celebrates.
+  const [wonBefore] = useState(info.won);
 
   const assignment = useMemo(
     (): PuzzleAssignment => ({
@@ -147,7 +149,7 @@ export function BonusPuzzleGame({ start, info, onDone }: BonusGameProps) {
           {famous && info.game ? <GamePlayers game={info.game} side={side} /> : null}
           <View style={styles.meta}>
             <AppText style={styles.moves}>{t("puzzle.moves", { found: player.movesFound, total: player.movesTotal })}</AppText>
-            {famous && !info.won ? (
+            {famous && !wonBefore ? (
               <AppText style={styles.moves}>{t("bonus.prizeNow", { count: prizeAfterHints(info.reward, engine?.hintCount ?? 0) })}</AppText>
             ) : null}
           </View>
