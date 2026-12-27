@@ -1,0 +1,6 @@
+BURUN BURUNA • Chess Gallery
+Claude'a PonyKnight-Rive.zip dosyasını yükle ve Claude-Prompt.txt içeriğini gönder.
+PonyKnight.svg saydam, 35 görünür gruptan oluşan birleşik çizimdir. Alternatifler 22 Blink, 23 Happy_Eye, 27 Surprise ve 34 Knight_Wink. Bunları ayrıca ekle veya Parts klasöründeki 39 dosyayı numara sırasıyla aynı tuvalde birleştir. Ortak boşlukları kırpma.
+PonyKnight-Parts.svg parça kataloğudur. Katalogdaki boyutlar temsilidir.
+PonyKnight-Motion.svg tarayıcıda altı saniyelik örneği sürekli oynatır. Otomatik bekleme ve dokunma tepkisi Claude için yazılan uygulama talebindedir. Pakette .riv yoktur.
+Pivots.csv koordinatları sol üst köşeden ölçülür. Çalışma alanı 1254 × 1254. visible sütunu durağan çizimdeki görünürlüğü gösterir. Oyunda bekleme pozuna geçerken Flash_L ve Flash_R katmanlarını gizle. Head grubunun dönüş merkezi (415,637). Tail_Lock katmanını Tail_Root altına bağla. Başın ve yelenin birleşimini, toynakların zemine temasını kontrol et.

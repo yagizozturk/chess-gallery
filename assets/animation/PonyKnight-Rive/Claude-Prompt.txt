@@ -1,0 +1,32 @@
+Create a production-quality interactive vector animation for Chess Gallery, a casual React Native mobile chess game. Use the attached PonyKnight-Rive.zip. Implement and test the animation, then deliver working files. Keep the existing artwork, colors, proportions and transparent background. No new illustration, text, music, sound, camera motion or raster assets.
+
+THE JOKE
+A curious chestnut pony meets a chess knight that looks almost like him. The pony sniffs the ivory nose, then blinks. After an awkward pause the carved knight secretly blinks back. The pony recoils, realizes it has made a friend and smiles. Keep the stone-still knight completely rigid except for its single eye. That tiny change should be the funniest moment. Make the reaction legible at 100–150 px on a navy map.
+
+ASSETS
+Inspect PonyKnight.svg, the assembled illustration. Use the 39 individual SVGs in Parts/ directly, keeping the 1254 by 1254 shared artboard and transparent margins. Do not crop, auto-center or trace. The file numbers indicate draw order, back to front. Pivots.csv supplies parent groups, rest visibility and suggested pivot coordinates from the upper left. PonyKnight-Parts.svg is a catalog only. PonyKnight-Motion.svg demonstrates timing in a browser. Use its visual beats as a reference and refine with easing, follow-through and interaction.
+
+RIG
+01 Ground is optional and fixed. 02 Tail_Root pivots at (263,750); parent 03 Tail_Lock to it at (184,727). Animate the tip with a slight delay. 04–13 are the legs, hooves, body and neck. Keep every hoof planted. Give Barrel a subtle breath, at most 0.8%, with the feet and ground unaffected. 14 Mane remains behind Head. Group 15–27 as Head with pivot (415,637). Let Forelock settle 90 ms after a nod. Ear pivots at (395,523). Maintain the head-to-neck overlap.
+Use Eye and Pupil together. For a blink hide both and show Blink. Use Happy_Eye for the delighted expression. Smile and Surprise are mutually exclusive. Keep Pupil inside Eye, particularly on the right edge. There is only one visible eye per character.
+28–37 form Knight. Keep the entire chess piece fixed to its base at (866,981). Swap 33 Knight_Eye with 34 Knight_Wink at (804,520). Never show both. Keep the original eye clearly visible before and after the wink. 38 Flash_L and 39 Flash_R are reaction accents, hidden in idle.
+
+SIX-SECOND ONE-SHOT STORY
+0.00–0.90  The pony notices the matching silhouette. Its pupil shifts from the muzzle to the carved eye. One ear flicks forward. The head follows slightly later.
+0.90–1.86  Lean in with two delicate sniffs. Animate Nostril by 10–20%. Start with a head translation of up to +6 px in X and a rotation near −2 degrees. Adjust by inspecting the contours. Leave a sliver of space between the two noses. Do not push through the knight.
+1.86–2.40  Ease back. The pony closes its eye at 2.22 s and opens it at 2.40 s.
+2.40–3.12  Hold eye contact. Leave the pause quiet. Do not anticipate the joke with flashes.
+3.12–3.36  The knight alone winks back. The pony must have its eye open to witness this. No head or base movement on the knight.
+3.36–4.20  After a brief delay lift the pony eyebrow about 16 px, switch Smile to Surprise and draw the head back about 22 px with a −7 degree tilt. Stagger the two golden flashes by 70 ms, each scaling from 0 to 116% and settling at 100%. Let the ear react after the head.
+4.20–5.05  Relax into Smile, show Happy_Eye briefly and swish the tail. Fade the flashes.
+5.05–6.00  Settle into the exact idle position. Keep the knight perfectly still.
+
+IDLE AND TAP
+First enter AmbientIdle. Randomize pony blinks every 3–7 s, ear flicks every 5–10 s and occasional tail swishes. Keep these independent. The knight never blinks in idle. After a random 12–20 s of visible idle time play the story once. Start a fresh delay only when the previous action finishes. Do not continuously loop the story on the map.
+
+On tap, play a 2.2 s alternate joke called WhoBlinked. The pony briefly looks toward the viewer. While the pony looks away, the knight winks at the player. It opens its eye just before the pony looks back. The pony raises an eyebrow, checks the knight and then gives the viewer a suspicious sideways glance. This time only the player saw the wink. Return smoothly to idle. On a tap during the main story, blend safely from the current pose, cancel conflicting tracks and ignore repeated taps until the reaction finishes. Never leave both eye states on screen.
+
+IMPLEMENTATION AND DELIVERY
+Check which Rive tools can actually author and export a file. If supported, create a valid PonyKnight.riv with PonyKnightController, isActive boolean, playStory and onTap triggers. Implement scheduling in React Native if needed. Use one scheduler, pause offscreen and on app backgrounding, cancel timers on unmount and do not fire overdue stories on resume. Include editable sources and a React Native example. If Rive export is unavailable, state the limitation and deliver a standalone interactive HTML/SVG version and source instead. Never rename another format to .riv.
+
+Provide a browser preview with the actual idle and tap behaviors, plus a way to replay the story immediately for review outside the artwork. Check each expression, nose separation, tail attachment, hoof contact and the return to idle at full size and at 120 px. Test tapping during playback and repeated visibility changes. Fix defects before delivering a ZIP. Summarize the delivered files and any untested behavior in Turkish.
