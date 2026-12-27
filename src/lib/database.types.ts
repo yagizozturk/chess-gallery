@@ -33,6 +33,84 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"bonus_attempts": {
+                  Row: {
+                    "finished_at": string | null,"game_id": string,"hint_count": number,"id": string,"placement_id": string,"reward": Json | null,"squares": (string)[],"started_at": string,"status": Database["public"]['Enums']["bonus_attempt_status"],"user_id": string,"wrong_count": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "finished_at"?: string | null,"game_id": string,"hint_count"?: number,"id"?: string,"placement_id": string,"reward"?: Json | null,"squares"?: (string)[],"started_at"?: string,"status"?: Database["public"]['Enums']["bonus_attempt_status"],"user_id": string,"wrong_count"?: number
+                  }
+                  Update: {
+                    "finished_at"?: string | null,"game_id"?: string,"hint_count"?: number,"id"?: string,"placement_id"?: string,"reward"?: Json | null,"squares"?: (string)[],"started_at"?: string,"status"?: Database["public"]['Enums']["bonus_attempt_status"],"user_id"?: string,"wrong_count"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bonus_attempts_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "bonus_games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bonus_attempts_placement_id_fkey"
+      columns: ["placement_id"]
+isOneToOne: false
+      referencedRelation: "bonus_placements"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bonus_attempts_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bonus_games": {
+                  Row: {
+                    "answer_squares": (string)[],"black_player": string | null,"created_at": string,"description_en": string,"description_tr": string,"event": string | null,"id": string,"is_active": boolean,"move_sequence_id": string | null,"source_key": string,"start_fen": string,"time_limit_seconds": number | null,"title_en": string,"title_tr": string,"type": Database["public"]['Enums']["bonus_game_type"],"white_player": string | null,"year": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answer_squares"?: (string)[],"black_player"?: string | null,"created_at"?: string,"description_en": string,"description_tr": string,"event"?: string | null,"id"?: string,"is_active"?: boolean,"move_sequence_id"?: string | null,"source_key": string,"start_fen": string,"time_limit_seconds"?: number | null,"title_en": string,"title_tr": string,"type": Database["public"]['Enums']["bonus_game_type"],"white_player"?: string | null,"year"?: number | null
+                  }
+                  Update: {
+                    "answer_squares"?: (string)[],"black_player"?: string | null,"created_at"?: string,"description_en"?: string,"description_tr"?: string,"event"?: string | null,"id"?: string,"is_active"?: boolean,"move_sequence_id"?: string | null,"source_key"?: string,"start_fen"?: string,"time_limit_seconds"?: number | null,"title_en"?: string,"title_tr"?: string,"type"?: Database["public"]['Enums']["bonus_game_type"],"white_player"?: string | null,"year"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bonus_games_move_sequence_id_fkey"
+      columns: ["move_sequence_id"]
+isOneToOne: false
+      referencedRelation: "move_sequences"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bonus_placements": {
+                  Row: {
+                    "after_step": number,"created_at": string,"game_id": string | null,"id": string,"kind": Database["public"]['Enums']["bonus_placement_kind"],"section_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "after_step": number,"created_at"?: string,"game_id"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["bonus_placement_kind"],"section_id": string
+                  }
+                  Update: {
+                    "after_step"?: number,"created_at"?: string,"game_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["bonus_placement_kind"],"section_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bonus_placements_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "bonus_games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bonus_placements_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: false
+      referencedRelation: "sections"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"chapters": {
                   Row: {
                     "created_at": string,"id": string,"is_final": boolean,"order_index": number,"section_id": string,"type": Database["public"]['Enums']["puzzle_type"]
@@ -55,14 +133,14 @@ isOneToOne: false
                   ]
                 },"currency_ledger": {
                   Row: {
-                    "amount": number,"attempt_id": string | null,"created_at": string,"guess_attempt_id": string | null,"id": number,"reason": Database["public"]['Enums']["currency_reason"],"section_id": string | null,"user_id": string
+                    "amount": number,"attempt_id": string | null,"bonus_placement_id": string | null,"created_at": string,"guess_attempt_id": string | null,"id": number,"reason": Database["public"]['Enums']["currency_reason"],"section_id": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"attempt_id"?: string | null,"created_at"?: string,"guess_attempt_id"?: string | null,"id"?: never,"reason": Database["public"]['Enums']["currency_reason"],"section_id"?: string | null,"user_id": string
+                    "amount": number,"attempt_id"?: string | null,"bonus_placement_id"?: string | null,"created_at"?: string,"guess_attempt_id"?: string | null,"id"?: never,"reason": Database["public"]['Enums']["currency_reason"],"section_id"?: string | null,"user_id": string
                   }
                   Update: {
-                    "amount"?: number,"attempt_id"?: string | null,"created_at"?: string,"guess_attempt_id"?: string | null,"id"?: never,"reason"?: Database["public"]['Enums']["currency_reason"],"section_id"?: string | null,"user_id"?: string
+                    "amount"?: number,"attempt_id"?: string | null,"bonus_placement_id"?: string | null,"created_at"?: string,"guess_attempt_id"?: string | null,"id"?: never,"reason"?: Database["public"]['Enums']["currency_reason"],"section_id"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -70,6 +148,12 @@ isOneToOne: false
       columns: ["attempt_id"]
 isOneToOne: false
       referencedRelation: "puzzle_attempts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "currency_ledger_bonus_placement_id_fkey"
+      columns: ["bonus_placement_id"]
+isOneToOne: false
+      referencedRelation: "bonus_placements"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "currency_ledger_guess_attempt_id_fkey"
@@ -119,14 +203,14 @@ isOneToOne: false
                   ]
                 },"map_figures": {
                   Row: {
-                    "created_at": string,"kind": Database["public"]['Enums']["decoration_kind"],"storage_path": string
+                    "aspect": number,"created_at": string,"kind": Database["public"]['Enums']["decoration_kind"],"not_with_paintings": (string)[],"role": string,"shape": string | null,"side": string,"storage_path": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"kind": Database["public"]['Enums']["decoration_kind"],"storage_path": string
+                    "aspect"?: number,"created_at"?: string,"kind": Database["public"]['Enums']["decoration_kind"],"not_with_paintings"?: (string)[],"role"?: string,"shape"?: string | null,"side"?: string,"storage_path": string
                   }
                   Update: {
-                    "created_at"?: string,"kind"?: Database["public"]['Enums']["decoration_kind"],"storage_path"?: string
+                    "aspect"?: number,"created_at"?: string,"kind"?: Database["public"]['Enums']["decoration_kind"],"not_with_paintings"?: (string)[],"role"?: string,"shape"?: string | null,"side"?: string,"storage_path"?: string
                   }
                   Relationships: [
                     
@@ -313,6 +397,84 @@ isOneToOne: false
       foreignKeyName: "player_achievements_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"player_bonus_rewards": {
+                  Row: {
+                    "boost_minutes": number,"coins": number,"game_type": Database["public"]['Enums']["bonus_game_type"],"placement_id": string,"user_id": string,"won_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "boost_minutes"?: number,"coins": number,"game_type": Database["public"]['Enums']["bonus_game_type"],"placement_id": string,"user_id": string,"won_at"?: string
+                  }
+                  Update: {
+                    "boost_minutes"?: number,"coins"?: number,"game_type"?: Database["public"]['Enums']["bonus_game_type"],"placement_id"?: string,"user_id"?: string,"won_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "player_bonus_rewards_placement_id_fkey"
+      columns: ["placement_id"]
+isOneToOne: false
+      referencedRelation: "bonus_placements"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "player_bonus_rewards_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"player_bonus_spins": {
+                  Row: {
+                    "created_at": string,"game_id": string,"placement_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"game_id": string,"placement_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"game_id"?: string,"placement_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "player_bonus_spins_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "bonus_games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "player_bonus_spins_placement_id_fkey"
+      columns: ["placement_id"]
+isOneToOne: false
+      referencedRelation: "bonus_placements"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "player_bonus_spins_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"player_boosts": {
+                  Row: {
+                    "ends_at": string,"multiplier": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ends_at": string,"multiplier": number,"user_id": string
+                  }
+                  Update: {
+                    "ends_at"?: string,"multiplier"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "player_boosts_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
@@ -647,6 +809,9 @@ isOneToOne: false
 "configure_storage_signing":
 { Args: { "p_service_role_key": string,"p_storage_internal_url"?: string,"p_storage_url": string }; Returns: undefined
                            },
+"get_bonus":
+{ Args: { "p_locale"?: string,"p_placement_id": string }; Returns: Json
+                           },
 "get_chapter_preview":
 { Args: { "p_chapter_id": string }; Returns: {
               "puzzle_rating": number,"theme_slug": string,"theme_title": string
@@ -678,17 +843,26 @@ isOneToOne: false
 "set_display_name":
 { Args: { "p_display_name": string }; Returns: Json
                            },
+"spin_bonus_wheel":
+{ Args: { "p_locale"?: string,"p_placement_id": string }; Returns: Json
+                           },
+"start_bonus_game":
+{ Args: { "p_placement_id": string }; Returns: Json
+                           },
 "start_puzzle_attempt":
 { Args: { "p_chapter_id": string }; Returns: {
               "already_completed": boolean,"attempt_id": string,"is_final": boolean,"moves": string,"puzzle_id": string,"puzzle_rating": number,"puzzle_type": Database["public"]['Enums']["puzzle_type"],"setup_move": string,"start_fen": string,"started_at": string,"theme_slug": string,"theme_title": string
             }[]
+                           },
+"submit_bonus_answer":
+{ Args: { "p_attempt_id": string,"p_correct_move_count"?: number,"p_hint_count"?: number,"p_squares"?: (string)[],"p_wrong_move_count"?: number }; Returns: Json
                            },
 "sync_offline_attempts":
 { Args: { "p_attempts": Json }; Returns: Json
                            }
           }
           Enums: {
-            "attempt_status": "started"|"completed"|"failed"|"abandoned"|"expired","currency_reason": "puzzle"|"final_bonus"|"achievement"|"guess_bonus"|"full_collection","decoration_kind": "lottie"|"image","puzzle_type": "tactic"|"opening"|"famous_game","start_level": "beginner"|"easy"|"medium"|"hard"|"expert"
+            "attempt_status": "started"|"completed"|"failed"|"abandoned"|"expired","bonus_attempt_status": "started"|"won"|"lost"|"abandoned","bonus_game_type": "check_bombs"|"find_blunder"|"finish_like_master"|"famous_game","bonus_placement_kind": "chest"|"wheel","currency_reason": "puzzle"|"final_bonus"|"achievement"|"guess_bonus"|"full_collection"|"bonus","decoration_kind": "lottie"|"image","puzzle_type": "tactic"|"opening"|"famous_game","start_level": "beginner"|"easy"|"medium"|"hard"|"expert"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -804,7 +978,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "attempt_status": ["started", "completed", "failed", "abandoned", "expired"],"currency_reason": ["puzzle", "final_bonus", "achievement", "guess_bonus", "full_collection"],"decoration_kind": ["lottie", "image"],"puzzle_type": ["tactic", "opening", "famous_game"],"start_level": ["beginner", "easy", "medium", "hard", "expert"]
+            "attempt_status": ["started", "completed", "failed", "abandoned", "expired"],"bonus_attempt_status": ["started", "won", "lost", "abandoned"],"bonus_game_type": ["check_bombs", "find_blunder", "finish_like_master", "famous_game"],"bonus_placement_kind": ["chest", "wheel"],"currency_reason": ["puzzle", "final_bonus", "achievement", "guess_bonus", "full_collection", "bonus"],"decoration_kind": ["lottie", "image"],"puzzle_type": ["tactic", "opening", "famous_game"],"start_level": ["beginner", "easy", "medium", "hard", "expert"]
           }
         }
 } as const
