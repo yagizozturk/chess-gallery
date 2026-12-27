@@ -11,7 +11,7 @@ mkdir -p build
 rm -f build/pony-knight.zip
 zip -q -r build/pony-knight.zip README.md rive.yaml scene.rml art tools example \
     preview/record.sh preview/story.mp4 preview/story.png preview/tap.mp4 preview/tap.png preview/idle.mp4 \
-    preview/small.png \
+    preview/small.png preview/map.png \
     -x '*.DS_Store' -x '*__pycache__*'
 
 if [ -f ../../assets/rive/pony-knight.riv ]; then
