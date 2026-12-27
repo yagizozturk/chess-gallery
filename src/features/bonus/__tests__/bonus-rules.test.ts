@@ -90,7 +90,7 @@ describe("the bombs going off", () => {
   });
 });
 
-describe("hints of a famous game", () => {
+describe("hints of a puzzle game", () => {
   const reward = { coins: 25, boost_minutes: 0, multiplier: 2, hint_cost: 3, min_coins: 5 };
 
   it("take a little off the prize, down to a floor", () => {

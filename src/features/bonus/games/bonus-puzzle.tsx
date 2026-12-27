@@ -24,7 +24,7 @@ import { puzzleColors, spacing } from "@/theme";
 /**
  * Finish Like a Master and the famous games: a line to find, on the puzzle player with its hints, sounds
  * and effects (use-puzzle-player.ts, `bonus`). As with a step, a wrong move may be tried again: solved is won.
- * A famous game names its players under the board and gives two hints on every move, each for a few brushes.
+ * Two hints on every move, each for a few brushes of the prize. A famous game names its players under the board.
  */
 export function BonusPuzzleGame({ start, info, onDone }: BonusGameProps) {
   const { t } = useTranslation();
@@ -58,7 +58,6 @@ export function BonusPuzzleGame({ start, info, onDone }: BonusGameProps) {
     effects: effectsOn,
     bonus: {
       assignment,
-      hintsPerMove: famous,
       onSolved: ({ correctMoveCount, wrongMoveCount, hintCount }) => send({ correctMoveCount, wrongMoveCount, hintCount }, setAnswer),
     },
   });
@@ -149,7 +148,7 @@ export function BonusPuzzleGame({ start, info, onDone }: BonusGameProps) {
           {famous && info.game ? <GamePlayers game={info.game} side={side} /> : null}
           <View style={styles.meta}>
             <AppText style={styles.moves}>{t("puzzle.moves", { found: player.movesFound, total: player.movesTotal })}</AppText>
-            {famous && !wonBefore ? (
+            {!wonBefore ? (
               <AppText style={styles.moves}>{t("bonus.prizeNow", { count: prizeAfterHints(info.reward, engine?.hintCount ?? 0) })}</AppText>
             ) : null}
           </View>

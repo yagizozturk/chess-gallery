@@ -90,13 +90,12 @@ function hintMarks(state: PuzzleState | null): BoardMark[] {
 
 /**
  * A bonus game's puzzle (specs/034-bonus-games), played with the same engine and board but apart from the
- * steps: already started by its own RPC, no move reports, no idle restart, no queue. Its end goes to
- * onSolved (called again by retrySave) in place of save_puzzle_attempt.
+ * steps: two hints on every move (not two in all), already started by its own RPC, no move reports, no
+ * idle restart, no queue. Its end goes to onSolved (called again by retrySave) in place of
+ * save_puzzle_attempt.
  */
 export type BonusPlay = {
   assignment: PuzzleAssignment;
-  /** Two hints on every move, in place of two in the whole puzzle. */
-  hintsPerMove?: boolean;
   onSolved: (counters: ReturnType<typeof attemptCounters>) => void;
 };
 
@@ -194,7 +193,7 @@ export function usePuzzlePlayer(
       try {
         const state = createPuzzle(
           { startFen: started.start_fen, setupMove: started.setup_move, moves: started.moves },
-          bonusRef.current?.hintsPerMove ? null : undefined,
+          bonusRef.current ? null : undefined,
         );
         startedAtRef.current = Date.now();
         lastMoveAtRef.current = Date.now();
@@ -541,7 +540,7 @@ export function usePuzzlePlayer(
     interactive: status === "playing" && !busy && engine?.phase === "player",
     lastFeedback,
     restarted,
-    /** Hints left in this puzzle (two in all; hintsPerMove: on this move). */
+    /** Hints left in this puzzle (two in all; a bonus: on this move). */
     hintsLeft: engine ? hintsLeft(engine) : 0,
     canHint: status === "playing" && !busy && engine !== null && requestHint(engine) !== null,
     movesFound: engine?.correctMoveCount ?? 0,

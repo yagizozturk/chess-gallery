@@ -8,7 +8,7 @@ import { parseMoveList, parseUci, toUci, type Uci } from "@/features/puzzle/engi
 // use-move-sequence-controller.ts): moves alternate player, opponent, player…; the player's move is
 // compared to the expected one in UCI; the opponent's reply follows; two hint levels per move.
 // Changed here: at most two hints in the whole puzzle (ChessVolt allows two per move; so do the bonus
-// map's famous games, maxHints null).
+// games, maxHints null).
 // Added here: the setup move (the opponent's move played before the player's turn) and, on the
 // player's last move, any other checkmate is accepted too (as Lichess does).
 // =================================================================================================

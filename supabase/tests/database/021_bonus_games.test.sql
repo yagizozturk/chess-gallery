@@ -100,7 +100,7 @@ set local role authenticated;
 -- ---- check_bombs --------------------------------------------------------------------------------
 insert into t values ('bombs_info', public.get_bonus('21000000-0000-4000-8000-0000000000a1', 'tr'));
 select is((select v -> 'game' ->> 'title' from t where k = 'bombs_info'), 'Bombalar', 'the title in the player''s language');
-select ok((select v::text !~ 'd8|start_fen|answer' from t where k = 'bombs_info'), 'the info has no position and no answer');
+select ok((select v::text !~ '"d8"|start_fen|answer' from t where k = 'bombs_info'), 'the info has no position and no answer');
 select is((select (v -> 'reward' ->> 'coins')::int from t where k = 'bombs_info'), 25, 'a chest is worth 25');
 
 insert into t values ('bombs_1', public.start_bonus_game('21000000-0000-4000-8000-0000000000a1'));
@@ -109,7 +109,7 @@ select is((select (v ->> 'time_limit_seconds')::int from t where k = 'bombs_1'),
 
 insert into t select 'bombs_miss', public.submit_bonus_answer((v ->> 'attempt_id')::uuid, '{d8}') from t where k = 'bombs_1';
 select is((select v ->> 'status' from t where k = 'bombs_miss'), 'lost', 'a missed square loses');
-select ok((select v::text !~ 'e8' from t where k = 'bombs_miss'), 'a loss does not give the missed square away');
+select ok((select v::text !~ '"e8"' from t where k = 'bombs_miss'), 'a loss does not give the missed square away');
 
 insert into t values ('bombs_2', public.start_bonus_game('21000000-0000-4000-8000-0000000000a1'));
 insert into t select 'bombs_wrong', public.submit_bonus_answer((v ->> 'attempt_id')::uuid, '{a1,b1,d8,c1,e8}') from t where k = 'bombs_2';
@@ -202,6 +202,7 @@ select throws_ok(
 );
 insert into t select 'wheel_2_won', public.submit_bonus_answer((v ->> 'attempt_id')::uuid, null, 1, 2, 1) from t where k = 'wheel_2';
 select is((select v ->> 'status' from t where k = 'wheel_2_won'), 'won', 'solved, with mistakes and a hint too');
+select is((select (v -> 'reward' ->> 'coins')::int from t where k = 'wheel_2_won'), 12, 'its hint takes 3 off the 15');
 select is(
   (select (public.get_journey('en') -> 'boost' ->> 'ends_at')::timestamptz), now() + interval '30 minutes', 'a second x2 adds its time'
 );
@@ -280,7 +281,7 @@ insert into t values ('tenth', public.start_bonus_game('21000000-0000-4000-8000-
 insert into t select 'tenth_won', public.submit_bonus_answer((v ->> 'attempt_id')::uuid, '{e8,d8}') from t where k = 'tenth';
 select is((select v -> 'reward' -> 'achievements' from t where k = 'tenth_won'), '["bonus_check_bombs_10"]'::jsonb, 'the 10th win gives its badge');
 
--- ---- Hints of a famous game (another player, the chests of steps 1 and 2) ------------------------
+-- ---- Hints of a puzzle game (another player, the chests of steps 1 and 2) ------------------------
 reset role;
 insert into public.bonus_games (id, type, source_key, move_sequence_id, start_fen, title_en, title_tr, description_en, description_tr, white_player, black_player, year) values
   ('21000000-0000-4000-8000-000000000014', 'famous_game', 'test:famous', '21000000-0000-4000-8000-000000000001', '6k1/p4ppp/8/8/8/8/8/3RR1K1 b - - 0 1', 'Famous', 'Ünlü', 'd', 'd', 'White', 'Black', 1900);

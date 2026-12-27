@@ -178,7 +178,7 @@ export type BonusInfo = {
     coins: number;
     boost_minutes: number;
     multiplier: number;
-    /** famous_game: what each hint takes off the coins, and the least that is left. */
+    /** finish_like_master, famous_game: what each hint takes off the coins, and the least that is left. */
     hint_cost: number;
     min_coins: number;
   };

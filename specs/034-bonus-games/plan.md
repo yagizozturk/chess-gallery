@@ -1,6 +1,6 @@
 # Plan: Bonus oyunlar
 
-## Veri (supabase/migrations/20261227120000, 20261227120100, 20261227120200)
+## Veri (supabase/migrations/20261227120000, 20261227120100, 20261227120200, 20261227120300)
 | Tablo | İçerik |
 |---|---|
 | `bonus_games` | tip, `source_key` (script tekrar çalışınca aynı satır), `move_sequence_id`, `start_fen`, `answer_squares`, `time_limit_seconds`, tr/en başlık ve açıklama, ünlü maçta oyuncular, yıl, turnuva, `is_active` |
