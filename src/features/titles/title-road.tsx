@@ -5,6 +5,7 @@ import { StyleSheet, View } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 
 import { AppText } from "@/components/app-text";
+import { HeadingGlyphs } from "@/components/heading-glyphs";
 import { type BrushRules, roadRowOf, type RoadStep, type TitlePlace, titleRoad } from "@/features/titles/title-rules";
 import { useTitleText } from "@/features/titles/use-title-text";
 import { colors, playFonts, radius, spacing } from "@/theme";
@@ -76,7 +77,7 @@ function Row({ step, height, left, progress }: RowProps) {
         )}
       </Animated.View>
       <AppText style={styles.name} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-        {step.exact ? text.full(step.place) : text.name(step.place)}
+        <HeadingGlyphs>{text.full(step.place)}</HeadingGlyphs>
       </AppText>
       <AppText style={[styles.from, state === "current" && styles.fromNow]} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
         {step.place.from.toLocaleString(i18n.language)}

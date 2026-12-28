@@ -76,7 +76,7 @@ describe("titleRoad", () => {
   const road = (total: number) => titleRoad(placeAt(total, RULES), RULES);
 
   it("opens the player's title into its levels and keeps the others to where they begin", () => {
-    // 501 brushes: Journeyman I, 149 from Journeyman II at 650.
+    // 501 brushes: Journeyman, 149 from Colorist at 650.
     expect(road(501).map((step) => [step.place.slug, step.place.from, step.exact, step.state])).toEqual([
       ["legend", 12000, false, "ahead"],
       ["maestro", 5800, false, "ahead"],
@@ -106,7 +106,7 @@ describe("titleRoad", () => {
 
   it("finds the row a climb starts on: the level's own, or the title's before", () => {
     expect(roadRowOf(placeAt(460, RULES).level, road(660))).toBe(6);
-    // Apprentice III to Journeyman I: from the apprentice's one row.
+    // Illustrator (Apprentice's third) to Journeyman: from the apprentice's one row.
     expect(roadRowOf(placeAt(440, RULES).level, road(455))).toBe(7);
     // Two titles in one go (a big bonus).
     expect(roadRowOf(placeAt(10, RULES).level, road(455))).toBe(8);

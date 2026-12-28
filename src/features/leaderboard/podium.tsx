@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 
 import type { LeaderboardEntry } from "@/api/types";
 import { AppText } from "@/components/app-text";
+import { HeadingGlyphs } from "@/components/heading-glyphs";
 import { formatCoins } from "@/features/leaderboard/format";
 import { colors, playFonts } from "@/theme";
 
@@ -27,7 +28,7 @@ const MAX_FONT_SCALE = 1.1;
  * The top three on the stage (assets/leaderboard/leader-stage.png): the portraits, crown and rank badges
  * are part of the image; the names and coin counts are laid on its three purple fronts.
  */
-export function Podium({ entries, titleOf, width }: { entries: LeaderboardEntry[]; /** "Apprentice II"; null from an older server. */ titleOf: (entry: LeaderboardEntry) => string | null; width: number }) {
+export function Podium({ entries, titleOf, width }: { entries: LeaderboardEntry[]; /** "Sketcher"; null from an older server. */ titleOf: (entry: LeaderboardEntry) => string | null; width: number }) {
   const scale = width / STAGE_WIDTH;
   return (
     <View style={{ width, height: STAGE_HEIGHT * scale }}>
@@ -80,7 +81,7 @@ function Place({ entry, titleOf, scale, face }: PlaceProps) {
             adjustsFontSizeToFit
             maxFontSizeMultiplier={MAX_FONT_SCALE}
           >
-            {title}
+            <HeadingGlyphs>{title}</HeadingGlyphs>
           </AppText>
         </View>
       ) : null}

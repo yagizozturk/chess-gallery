@@ -18,7 +18,7 @@ const MAX_FONT_SCALE = 1.3;
  * One player under the podium: rank, avatar piece, name over their title, coins. variant "me" is the player's own row
  * pinned above the tab bar: "You" on a raised violet bar.
  */
-export function LeaderboardRow({ entry, title, variant = "list" }: { entry: LeaderboardEntry; /** "Apprentice II"; null from an older server. */ title: string | null; variant?: "list" | "me" }) {
+export function LeaderboardRow({ entry, title, variant = "list" }: { entry: LeaderboardEntry; /** "Sketcher"; null from an older server. */ title: string | null; variant?: "list" | "me" }) {
   const { t, i18n } = useTranslation();
   const me = variant === "me";
   const name = me ? t("leaderboard.you") : (entry.display_name ?? t("leaderboard.unnamed"));

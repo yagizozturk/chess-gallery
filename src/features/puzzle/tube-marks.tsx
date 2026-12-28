@@ -45,7 +45,7 @@ export function CountText({ value, format, style, fit = false }: CountTextProps)
   );
 }
 
-/** "Journeyman II · 650 ›" over the tube: a tap there opens the whole road. Placed by its parent. */
+/** "Colorist · 650 ›" over the tube: a tap there opens the whole road. Placed by its parent. */
 export function NextMark({ total, rules }: { total: SharedValue<number>; rules: BrushRules }) {
   const { i18n } = useTranslation();
   const text = useTitleText();

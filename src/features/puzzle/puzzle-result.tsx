@@ -408,7 +408,7 @@ function Result({ result, accuracy, hints, mistakes, section, rules, coins, onUr
         <Animated.View pointerEvents="none" style={[styles.words, wordsStyle]}>
           {title ? (
             <AppText style={styles.title} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
-              {title}
+              <HeadingGlyphs>{title}</HeadingGlyphs>
             </AppText>
           ) : null}
           {solve ? (

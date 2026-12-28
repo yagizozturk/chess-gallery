@@ -93,7 +93,7 @@ export function fillLegs(before: number, after: number, rules: BrushRules): Fill
 }
 
 /** One step of the road: a title still far off or long passed, or one level around the player. */
-export type RoadStep = { place: TitlePlace; /** The row says the level ("Journeyman II"), not only the title. */ exact: boolean; state: "passed" | "current" | "ahead" };
+export type RoadStep = { place: TitlePlace; /** One of the levels around the player, not a whole title by its first. */ exact: boolean; state: "passed" | "current" | "ahead" };
 
 /**
  * The whole road, the end on top like the map: the player's own title as its three levels, every other title

@@ -423,14 +423,15 @@ export const tr: Translation = {
   },
   // Unvanlar (specs/035-title-bar): fırçalar unvan barını doldurur.
   titles: {
+    // Her unvanın üç kademesi: ilki unvanın kendi adı.
     names: {
-      visitor: "Ziyaretçi",
-      apprentice: "Çırak",
-      journeyman: "Kalfa",
-      painter: "Ressam",
-      master: "Usta",
-      maestro: "Büyük Usta",
-      legend: "Efsane",
+      visitor: { t1: "Ziyaretçi", t2: "Sanatsever", t3: "Öğrenci" },
+      apprentice: { t1: "Çırak", t2: "Eskizci", t3: "Çizer" },
+      journeyman: { t1: "Kalfa", t2: "Renkçi", t3: "Restoratör" },
+      painter: { t1: "Ressam", t2: "Portreci", t3: "Freskçi" },
+      master: { t1: "Usta", t2: "Virtüöz", t3: "Saray Ressamı" },
+      maestro: { t1: "Büyük Usta", t2: "Vizyoner", t3: "Dâhi" },
+      legend: { t1: "Efsane", t2: "İkon", t3: "Ölümsüz" },
     },
     heading: "Unvanın",
     toNext_one: "{{title}} için {{count}} fırça",

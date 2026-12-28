@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 
 import { AppText } from "@/components/app-text";
+import { HeadingGlyphs } from "@/components/heading-glyphs";
 import { type BrushRules, fillAt, placeAt } from "@/features/titles/title-rules";
 import { useTitleText } from "@/features/titles/use-title-text";
 import { colors, playFonts, tubeColors } from "@/theme";
@@ -24,7 +25,7 @@ export function TitleBar({ total, rules }: { total: number; rules: BrushRules })
   return (
     <View style={styles.bar} accessible accessibilityLabel={`${title}. ${next}`}>
       <AppText style={styles.title} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
-        {title}
+        <HeadingGlyphs>{title}</HeadingGlyphs>
       </AppText>
       <FlatTube level={place.level} fill={fillAt(total, place)} />
       <AppText style={styles.next} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>

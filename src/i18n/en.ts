@@ -427,14 +427,15 @@ export const en = {
   },
   // Titles (specs/035-title-bar): the brushes fill the title bar.
   titles: {
+    // The three tiers of each title, every one a name of its own; the first is the title's.
     names: {
-      visitor: "Visitor",
-      apprentice: "Apprentice",
-      journeyman: "Journeyman",
-      painter: "Painter",
-      master: "Master",
-      maestro: "Maestro",
-      legend: "Legend",
+      visitor: { t1: "Visitor", t2: "Art Lover", t3: "Student" },
+      apprentice: { t1: "Apprentice", t2: "Sketcher", t3: "Illustrator" },
+      journeyman: { t1: "Journeyman", t2: "Colorist", t3: "Restorer" },
+      painter: { t1: "Painter", t2: "Portraitist", t3: "Muralist" },
+      master: { t1: "Master", t2: "Virtuoso", t3: "Court Painter" },
+      maestro: { t1: "Maestro", t2: "Visionary", t3: "Genius" },
+      legend: { t1: "Legend", t2: "Icon", t3: "Immortal" },
     },
     heading: "Your title",
     toNext_one: "{{count}} brush to {{title}}",
