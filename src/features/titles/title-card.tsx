@@ -17,7 +17,7 @@ export function TitleCard({ total, rules }: { total: number; rules: BrushRules }
   return (
     <Card style={styles.card}>
       <AppText variant="label">{t("titles.heading")}</AppText>
-      <TitleBar total={total} rules={rules} size="large" />
+      <TitleBar total={total} rules={rules} />
       <View style={styles.list}>
         {rules.titles.map((title, index) => {
           const now = index === place.title;

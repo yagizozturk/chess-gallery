@@ -21,7 +21,7 @@ const COIN_ICON: ImageSource = require("../../../assets/icons/icon-art-pen.png")
 type TopBarProps = {
   coins: number;
   cleanStreak: number;
-  /** On the left: the title over the map, the back button over the puzzle. */
+  /** On the left: a tab's title, the back button over the puzzle. */
   leading?: ReactNode;
   /** Offline solves wait for the sync (specs/030-offline-play): the numbers are not final, a clock says so. */
   pending?: boolean;

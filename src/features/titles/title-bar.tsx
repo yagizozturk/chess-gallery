@@ -7,32 +7,27 @@ import { type BrushRules, fillAt, placeAt } from "@/features/titles/title-rules"
 import { useTitleText } from "@/features/titles/use-title-text";
 import { colors, playFonts, tubeColors } from "@/theme";
 
-// The title over the map and on the profile (specs/035-title-bar): its name and tier, the paint tube lying
-// down, thin, and what is left to the next level.
+// The title on the profile (specs/035-title-bar): its name and tier, the paint tube lying down, and what is
+// left to the next level.
 
 const MAX_FONT_SCALE = 1.2;
 
-const SIZES = {
-  // Fits the top bar's height.
-  small: { tube: 12, bowl: 18, frame: 2, title: { fontSize: 16, lineHeight: 19 }, next: { fontSize: 12, lineHeight: 15 }, gap: 2 },
-  large: { tube: 18, bowl: 30, frame: 3, title: { fontSize: 28, lineHeight: 34 }, next: { fontSize: 16, lineHeight: 22 }, gap: 6 },
-} as const;
+const TUBE = 18;
+const BOWL = 30;
+const FRAME = 3;
 
-type TitleBarProps = { total: number; rules: BrushRules; size?: keyof typeof SIZES };
-
-export function TitleBar({ total, rules, size = "small" }: TitleBarProps) {
+export function TitleBar({ total, rules }: { total: number; rules: BrushRules }) {
   const text = useTitleText();
   const place = placeAt(total, rules);
-  const look = SIZES[size];
   const title = text.full(place);
   const next = text.next(total, place);
   return (
-    <View style={[styles.bar, { gap: look.gap }]} accessible accessibilityLabel={`${title}. ${next}`}>
-      <AppText style={[styles.title, look.title]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
+    <View style={styles.bar} accessible accessibilityLabel={`${title}. ${next}`}>
+      <AppText style={styles.title} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
         {title}
       </AppText>
-      <FlatTube level={place.level} fill={fillAt(total, place)} look={look} />
-      <AppText style={[styles.next, look.next]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
+      <FlatTube level={place.level} fill={fillAt(total, place)} />
+      <AppText style={styles.next} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
         {next}
       </AppText>
     </View>
@@ -40,10 +35,9 @@ export function TitleBar({ total, rules, size = "small" }: TitleBarProps) {
 }
 
 /** The tube on its side: the bowl on the left, the paint running to the right. */
-function FlatTube({ level, fill, look }: { level: number; fill: number; look: (typeof SIZES)[keyof typeof SIZES] }) {
+function FlatTube({ level, fill }: { level: number; fill: number }) {
   const still = useReducedMotion();
   const shown = useSharedValue(fill);
-  const { tube, bowl, frame } = look;
 
   useEffect(() => {
     shown.value = still ? fill : withTiming(fill, { duration: 600 });
@@ -52,25 +46,42 @@ function FlatTube({ level, fill, look }: { level: number; fill: number; look: (t
   const paint = useAnimatedStyle(() => ({ width: `${shown.value * 100}%` }));
 
   return (
-    <View style={{ height: bowl, justifyContent: "center" }}>
-      <View
-        style={[styles.stem, { height: tube, borderWidth: frame, borderRadius: tube / 2, marginLeft: bowl / 2, paddingLeft: bowl / 2 - frame }]}
-      >
+    <View style={styles.tube}>
+      <View style={styles.stem}>
         <View style={styles.inside}>
-          <Animated.View style={[styles.paint, { borderTopRightRadius: tube / 2, borderBottomRightRadius: tube / 2 }, paint]} />
+          <Animated.View style={[styles.paint, paint]} />
         </View>
       </View>
-      <View style={[styles.bowl, { width: bowl, height: bowl, borderRadius: bowl / 2, borderWidth: frame }]} />
+      <View style={styles.bowl} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { alignSelf: "stretch" },
-  title: { fontFamily: playFonts.heading, color: colors.text },
-  next: { fontFamily: playFonts.bodyBold, color: colors.accent },
-  stem: { overflow: "hidden", borderColor: tubeColors.frame, backgroundColor: tubeColors.empty },
+  bar: { alignSelf: "stretch", gap: 6 },
+  title: { fontFamily: playFonts.heading, fontSize: 28, lineHeight: 34, color: colors.text },
+  next: { fontFamily: playFonts.bodyBold, fontSize: 16, lineHeight: 22, color: colors.accent },
+  tube: { height: BOWL, justifyContent: "center" },
+  stem: {
+    height: TUBE,
+    marginLeft: BOWL / 2,
+    paddingLeft: BOWL / 2 - FRAME,
+    borderWidth: FRAME,
+    borderRadius: TUBE / 2,
+    overflow: "hidden",
+    borderColor: tubeColors.frame,
+    backgroundColor: tubeColors.empty,
+  },
   inside: { flex: 1 },
-  paint: { height: "100%", backgroundColor: tubeColors.paintTop },
-  bowl: { position: "absolute", left: 0, borderColor: tubeColors.frame, backgroundColor: tubeColors.paintBottom },
+  paint: { height: "100%", borderTopRightRadius: TUBE / 2, borderBottomRightRadius: TUBE / 2, backgroundColor: tubeColors.paintTop },
+  bowl: {
+    position: "absolute",
+    left: 0,
+    width: BOWL,
+    height: BOWL,
+    borderRadius: BOWL / 2,
+    borderWidth: FRAME,
+    borderColor: tubeColors.frame,
+    backgroundColor: tubeColors.paintBottom,
+  },
 });

@@ -67,7 +67,6 @@ import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
 import { takePendingReveal, usePendingReveal } from "@/features/puzzle/pending-reveal";
 import { dropReviewRequest, requestReview, useReviewPrompt } from "@/features/review/review";
 import type { ShareMoment } from "@/features/share/use-share-painting";
-import { TitleBar } from "@/features/titles/title-bar";
 import { TitleCelebration } from "@/features/titles/title-celebration";
 import { placeAt } from "@/features/titles/title-rules";
 import { titleSeen, useTitleDue } from "@/features/titles/title-seen";
@@ -518,7 +517,6 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
       <TopBar
         coins={total}
         cleanStreak={journey.player.clean_streak}
-        leading={rules ? <TitleBar total={total} rules={rules} /> : null}
         pending={pendingSync}
       />
       <SectionBand

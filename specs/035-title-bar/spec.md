@@ -25,7 +25,7 @@ Her çözümde net bir ödül hissi. Tek görünen sayı fırça (kodda coins); 
 - FR-013 Durumlar: kazanç "Bulmaca çözüldü!" +N; iki ipucu "İpucuyla çözüldü" 0; yanlışla "Zor oldu ama çözdün!" −N; bırakma "Bu sefer olmadı", tablo yok, tüple başlar. Eşikteyse −N yok. Bonus tek net sayıda, yanında "tablo bonusu". Kademe: boya üste vurur, tüp parlar, boşalır, artan dolar.
 - FR-014 Yeni unvan: Devam'a basınca tam ekran kutlama (konfeti sadece burada, usta, balonda metin), sonra seri ekranları. Tahmin bonusu ya da senkronla gelen yeni unvan haritada kutlanır.
 - FR-015 Devam baştan çalışır; ekrana dokunmak son hale atlar; "Hareketi azalt"ta önce açılmış tablo, sonra doğrudan son hal; iPhone SE'de kaydırmadan sığar.
-- FR-016 Harita üst barında unvan, kademe, ince yatay tüp, "Sonraki kademeye N fırça". Profilde aynı bar ve 7 unvan (ulaşılmamışlar soluk). Sıralamada ismin altında unvan ve yıldız.
+- FR-016 Harita üst barında bar yok (2026-12-28'de kaldırıldı, kafa karıştırdı). Profilde unvan, kademe, yatay tüp, "Sonraki kademeye N fırça" ve 7 unvan (ulaşılmamışlar soluk). Sıralamada ismin altında unvan ve yıldız.
 - FR-017 Rating kalktı: sonuç ekranı, Profil, adım popup'ı, bulmaca ekranı.
 
 ## Teknik
