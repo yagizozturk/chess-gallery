@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 
 import { RULES } from "@/features/titles/__tests__/rules-fixture";
-import { brushesLeft, estimateLoss, fillAt, fillLegs, hintFactor, placeAt, placeOfLevel } from "@/features/titles/title-rules";
+import { brushesLeft, estimateLoss, fillAt, fillLegs, hintFactor, placeAt, placeOfLevel, roadRowOf, titleRoad } from "@/features/titles/title-rules";
 
 const THRESHOLDS = RULES.titles.flatMap((title) => title.thresholds);
 
@@ -69,5 +69,46 @@ describe("estimateLoss", () => {
 describe("hintFactor", () => {
   it("is half after the first hint, nothing after the second", () => {
     expect([hintFactor(0, RULES), hintFactor(1, RULES), hintFactor(2, RULES), hintFactor(0, undefined)]).toEqual([0.5, 0, null, null]);
+  });
+});
+
+describe("titleRoad", () => {
+  const road = (total: number) => titleRoad(placeAt(total, RULES), RULES);
+
+  it("opens the player's title into its levels and keeps the others to where they begin", () => {
+    // 501 brushes: Journeyman I, 149 from Journeyman II at 650.
+    expect(road(501).map((step) => [step.place.slug, step.place.from, step.exact, step.state])).toEqual([
+      ["legend", 12000, false, "ahead"],
+      ["maestro", 5800, false, "ahead"],
+      ["master", 2700, false, "ahead"],
+      ["painter", 1200, false, "ahead"],
+      ["journeyman", 900, true, "ahead"],
+      ["journeyman", 650, true, "ahead"],
+      ["journeyman", 450, true, "current"],
+      ["apprentice", 120, false, "passed"],
+      ["visitor", 0, false, "passed"],
+    ]);
+  });
+
+  it("always has nine rows, one of them the player's, and one ahead", () => {
+    for (const total of [0, 60, 300, 2100, 12000, 15000, 19000, 22000, 60000]) {
+      const steps = road(total);
+      expect(steps).toHaveLength(9);
+      expect(steps.filter((step) => step.state === "current")).toHaveLength(1);
+      expect(steps[0]!.state).toBe("ahead");
+    }
+  });
+
+  it("goes on with the stars after the last tier", () => {
+    expect(road(19500).slice(0, 3).map((step) => step.place.from)).toEqual([22000, 19000, 15000]);
+    expect(road(25100).slice(0, 3).map((step) => step.place.stars)).toEqual([3, 2, 1]);
+  });
+
+  it("finds the row a climb starts on: the level's own, or the title's before", () => {
+    expect(roadRowOf(placeAt(460, RULES).level, road(660))).toBe(6);
+    // Apprentice III to Journeyman I: from the apprentice's one row.
+    expect(roadRowOf(placeAt(440, RULES).level, road(455))).toBe(7);
+    // Two titles in one go (a big bonus).
+    expect(roadRowOf(placeAt(10, RULES).level, road(455))).toBe(8);
   });
 });

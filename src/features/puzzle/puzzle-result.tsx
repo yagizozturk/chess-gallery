@@ -31,6 +31,7 @@ import { useSoundEnabled } from "@/features/settings/sound-setting";
 import { withButtonSound } from "@/features/sound/button-sound";
 import { EDGE, PaintTube } from "@/features/titles/paint-tube";
 import { tubeShape } from "@/features/titles/tube-path";
+import { ROAD_ROWS, TitleRoad } from "@/features/titles/title-road";
 import { type BrushRules, fillLegs, placeAt, placeOfLevel } from "@/features/titles/title-rules";
 import { useTitleText } from "@/features/titles/use-title-text";
 import { colors, darkMapColors, playFonts, spacing } from "@/theme";
@@ -39,7 +40,9 @@ import { colors, darkMapColors, playFonts, spacing } from "@/theme";
 // board's celebration is over). One thing at a time: the painting, large, its new tile opening; it is lifted
 // away and the paint tube takes its place, the number counting in its bowl while the paint and the line with
 // the player's brushes rise or sink; then the title and three thin bars, what was done fully and what was not.
-// All three full is a masterpiece: a seal, and the tube's frame in gold. A tap jumps to the end. The clock is
+// All three full is a masterpiece: a seal, and the tube's frame in gold. When a level was passed the tube then
+// draws back and the whole road of the titles shows, the player's mark climbing; later a tap on the tube opens
+// and closes it. A tap before the end jumps to it. The clock is
 // in result-timing.ts. No confetti here: that is for a new title (title-celebration.tsx).
 
 const REWARD = require("../../../assets/audio/combo_x3.wav");
@@ -54,6 +57,9 @@ const LIFT = 70;
 const MAX_TUBE = 320;
 const MIN_TUBE = 130;
 const BONUS_HEIGHT = 28;
+const MAX_ROAD_ROW = 40;
+/** How much larger the road begins: the view draws back to all of it. */
+const ROAD_ZOOM = 1.3;
 // The heights are fixed so everything fits an iPhone SE, so the text may only grow so much.
 const MAX_FONT_SCALE = 1.2;
 
@@ -118,6 +124,8 @@ function Result({ result, accuracy, hints, mistakes, section, rules, coins, onUr
   const tubeX = contentWidth / 2;
   const tubeY = Math.max(0, (room - NEXT_HEIGHT - tubeHeight - EDGE) / 2) + NEXT_HEIGHT;
 
+  const roadRow = Math.min(MAX_ROAD_ROW, Math.floor(room / ROAD_ROWS));
+
   const [done, setDone] = useState(false);
   /** The painting has left the stage. */
   const [gone, setGone] = useState(false);
@@ -132,6 +140,37 @@ function Result({ result, accuracy, hints, mistakes, section, rules, coins, onUr
   const words = useSharedValue(0);
   const marks = useSharedValue(0);
   const seal = useSharedValue(0);
+
+  // The road of the titles: by itself once, when this result passed a level.
+  const place = useMemo(() => (rules ? placeAt(after, rules) : null), [after, rules]);
+  const fromLevel = rules ? placeAt(before, rules).level : 0;
+  const passedLevel = !pending && place !== null && place.level > fromLevel;
+  const [road, setRoad] = useState<"unseen" | "open" | "closed">("unseen");
+  const roadOpen = road === "open";
+  const roadIn = useSharedValue(0);
+  const climb = useSharedValue(passedLevel ? 0 : 1);
+  const openRoad = () => {
+    setRoad("open");
+    if (still) {
+      roadIn.value = 1;
+      climb.value = 1;
+      return;
+    }
+    const T = RESULT_TIMING;
+    roadIn.value = withTiming(1, { duration: T.roadMs, easing: Easing.inOut(Easing.cubic) });
+    if (road === "unseen" && passedLevel) {
+      climb.value = withDelay(T.roadMs + T.climbWaitMs, withTiming(1, { duration: T.climbMs, easing: Easing.inOut(Easing.cubic) }));
+    }
+  };
+  const toggleRoad = () => {
+    if (!roadOpen) {
+      openRoad();
+      return;
+    }
+    setRoad("closed");
+    climb.value = 1;
+    roadIn.value = still ? 0 : withTiming(0, { duration: RESULT_TIMING.roadMs, easing: Easing.inOut(Easing.cubic) });
+  };
 
   const net = view.net ?? 0;
 
@@ -228,18 +267,38 @@ function Result({ result, accuracy, hints, mistakes, section, rules, coins, onUr
     // Once per showing, as soon as the stage is laid out.
   }, [ready]);
 
+  const unseen = road === "unseen";
+  useEffect(() => {
+    if (!done || !passedLevel || !unseen) return;
+    const timer = setTimeout(openRoad, RESULT_TIMING.roadHoldMs);
+    return () => clearTimeout(timer);
+    // Once, unless the player opened it first.
+  }, [done, passedLevel, unseen]);
+  // The mark arrives: a light touch, no sound (the reward had its own).
+  useEffect(() => {
+    if (still || !roadOpen || !passedLevel || climb.value === 1) return;
+    const T = RESULT_TIMING;
+    const timer = setTimeout(() => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined), T.roadMs + T.climbWaitMs + T.climbMs);
+    return () => clearTimeout(timer);
+  }, [still, roadOpen, passedLevel, climb]);
+
   const paintingStyle = useAnimatedStyle(() => ({
     opacity: 1 - leave.value,
     transform: [{ translateY: -LIFT * leave.value }, { scale: 1 - 0.08 * leave.value }],
   }));
   const tubeStyle = useAnimatedStyle(() => ({ opacity: tube.value, transform: [{ scale: 0.85 + 0.15 * tube.value }] }));
   const besideStyle = useAnimatedStyle(() => ({ opacity: tube.value }));
+  // The tube and all beside it draw back as one; the road comes in larger and settles.
+  const tubeSideStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - 2 * roadIn.value), transform: [{ scale: 1 - 0.5 * roadIn.value }] }));
+  const roadStyle = useAnimatedStyle(() => ({
+    opacity: Math.max(0, 2 * roadIn.value - 1),
+    transform: [{ scale: ROAD_ZOOM - (ROAD_ZOOM - 1) * roadIn.value }],
+  }));
   const bonusStyle = useAnimatedStyle(() => ({ opacity: words.value }));
   const wordsStyle = useAnimatedStyle(() => ({ opacity: words.value }));
 
-  const place = rules ? placeAt(after, rules) : null;
   const title = place ? titleText.full(place) : null;
-  const toNext = place ? titleText.next(after, place) : null;
+  const toNext = place && rules ? titleText.next(after, place, rules) : null;
   const time = formatSolveTime(result.duration_ms / 1000);
   const timeText = "minutes" in time ? `${time.minutes}:${String(time.seconds).padStart(2, "0")}` : t("puzzle.result.seconds", { count: time.seconds });
   const shownAccuracy = Math.round(result.coins.breakdown?.accuracy ?? accuracy);
@@ -266,7 +325,7 @@ function Result({ result, accuracy, hints, mistakes, section, rules, coins, onUr
           <HeadingGlyphs>{t(`puzzle.result.headings.${view.heading}`)}</HeadingGlyphs>
         </AppText>
 
-        <View pointerEvents="none" style={styles.stage} onLayout={(event) => setRoom(Math.round(event.nativeEvent.layout.height))}>
+        <View pointerEvents={done ? "box-none" : "none"} style={styles.stage} onLayout={(event) => setRoom(Math.round(event.nativeEvent.layout.height))}>
           {ready && painting && section && !gone ? (
             <Animated.View
               style={[styles.painting, { top: (room - painting.outerHeight) / 2 }, paintingStyle]}
@@ -293,7 +352,7 @@ function Result({ result, accuracy, hints, mistakes, section, rules, coins, onUr
             </Animated.View>
           ) : null}
           {ready && legs && rules ? (
-            <>
+            <Animated.View style={[StyleSheet.absoluteFill, tubeSideStyle]} accessibilityElementsHidden={roadOpen} importantForAccessibility={roadOpen ? "no-hide-descendants" : "auto"}>
               <Animated.View style={[styles.next, { top: tubeY - NEXT_HEIGHT }, besideStyle]}>
                 <NextMark total={total} rules={rules} />
               </Animated.View>
@@ -325,7 +384,24 @@ function Result({ result, accuracy, hints, mistakes, section, rules, coins, onUr
                   <MasterpieceSeal progress={seal} />
                 </View>
               ) : null}
-            </>
+            </Animated.View>
+          ) : null}
+          {ready && place && rules && !unseen ? (
+            <Animated.View
+              style={[styles.road, { top: (room - ROAD_ROWS * roadRow) / 2 }, roadStyle]}
+              accessibilityElementsHidden={!roadOpen}
+              importantForAccessibility={roadOpen ? "auto" : "no-hide-descendants"}
+            >
+              <TitleRoad place={place} rules={rules} rowHeight={roadRow} climb={passedLevel ? { from: fromLevel, progress: climb } : undefined} />
+            </Animated.View>
+          ) : null}
+          {done && place ? (
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              onPress={withButtonSound(toggleRoad)}
+              accessibilityRole="button"
+              accessibilityLabel={t(roadOpen ? "titles.hideRoad" : "titles.showRoad")}
+            />
           ) : null}
         </View>
 
@@ -405,6 +481,7 @@ const styles = StyleSheet.create({
   canvas: { backgroundColor: "#1B1712" },
   next: { position: "absolute", left: 0, right: 0, height: NEXT_HEIGHT, alignItems: "center" },
   tube: { position: "absolute", left: 0, right: 0, alignItems: "center" },
+  road: { position: "absolute", left: 0, right: 0 },
   seal: { position: "absolute" },
   net: { fontFamily: playFonts.heading, fontSize: 34, lineHeight: 42, color: colors.text, textAlign: "center", fontVariant: ["tabular-nums"] },
   bonusPlace: { position: "absolute", height: BONUS_HEIGHT },

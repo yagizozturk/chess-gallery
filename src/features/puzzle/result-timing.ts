@@ -1,7 +1,7 @@
 import type { FillLeg } from "@/features/titles/title-rules";
 
 // The result screen's clock (specs/035-title-bar): every duration is here, in ms. One thing at a time:
-// the painting, then the tube, then the three marks. A tap jumps to the end; with Reduce Motion the painting
+// the painting, then the tube, then the three marks; after a level passed, the road of the titles. A tap jumps to the end; with Reduce Motion the painting
 // stands for its time and the end follows at once.
 
 export const RESULT_TIMING = {
@@ -27,6 +27,12 @@ export const RESULT_TIMING = {
   markMs: 320,
   /** All three full: the seal is stamped and the tube's frame turns gold. */
   sealMs: 260,
+  /** A level was passed: the end stands for a moment, then the tube draws back and the whole road shows. */
+  roadHoldMs: 800,
+  roadMs: 450,
+  /** The player's mark waits on the old level, then climbs to the new one. */
+  climbWaitMs: 250,
+  climbMs: 650,
 } as const;
 
 /** How far past its mark the paint runs (a share of the tube). */

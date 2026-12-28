@@ -91,3 +91,35 @@ export function fillLegs(before: number, after: number, rules: BrushRules): Fill
   legs.push({ level: end.level, from: 0, to: fillAt(after, end) });
   return legs;
 }
+
+/** One step of the road: a title still far off or long passed, or one level around the player. */
+export type RoadStep = { place: TitlePlace; /** The row says the level ("Journeyman II"), not only the title. */ exact: boolean; state: "passed" | "current" | "ahead" };
+
+/**
+ * The whole road, the end on top like the map: the player's own title as its three levels, every other title
+ * as one row where it begins. From the last tier on, the three are the level before, the player's and the next
+ * star, so there is always something ahead. Always nine rows.
+ */
+export function titleRoad(place: TitlePlace, rules: BrushRules): RoadStep[] {
+  const step = (level: number, exact: boolean): RoadStep => ({
+    place: placeOfLevel(level, rules),
+    exact,
+    state: level === place.level ? "current" : level < place.level ? "passed" : "ahead",
+  });
+  const tiers = steps(rules).length;
+  const road: RoadStep[] = [];
+  let first = 1;
+  rules.titles.forEach((title, index) => {
+    if (index !== place.title) road.push(step(first, false));
+    else if (place.level >= tiers) road.push(...[-1, 0, 1].map((by) => step(place.level + by, true)));
+    else road.push(...title.thresholds.map((_, tier) => step(first + tier, true)));
+    first += title.thresholds.length;
+  });
+  return road.reverse();
+}
+
+/** The row a level stands on, from the top: its own, or that of the last step before it. */
+export function roadRowOf(level: number, road: RoadStep[]): number {
+  const index = road.findIndex((step) => step.place.level <= level);
+  return index === -1 ? road.length - 1 : index;
+}

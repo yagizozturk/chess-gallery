@@ -1,4 +1,5 @@
 import { Image, type ImageSource } from "expo-image";
+import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, type StyleProp, type TextStyle, View } from "react-native";
@@ -44,15 +45,18 @@ export function CountText({ value, format, style, fit = false }: CountTextProps)
   );
 }
 
-/** "Journeyman II · 650" over the tube. Placed by its parent. */
+/** "Journeyman II · 650 ›" over the tube: a tap there opens the whole road. Placed by its parent. */
 export function NextMark({ total, rules }: { total: SharedValue<number>; rules: BrushRules }) {
   const { i18n } = useTranslation();
   const text = useTitleText();
   const place = placeAt(useWhole(total), rules);
   return (
-    <AppText style={styles.next} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-      {`${text.full(placeOfLevel(place.level + 1, rules))} · ${place.to.toLocaleString(i18n.language)}`}
-    </AppText>
+    <View style={styles.nextRow}>
+      <AppText style={styles.next} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+        {`${text.full(placeOfLevel(place.level + 1, rules))} · ${place.to.toLocaleString(i18n.language)}`}
+      </AppText>
+      <SymbolView name={{ ios: "chevron.right", android: "chevron_right" }} size={12} weight="bold" tintColor={colors.accent} />
+    </View>
   );
 }
 
@@ -73,6 +77,7 @@ export function TotalMark({ shape, fill, total, x, y }: TotalMarkProps) {
 }
 
 const styles = StyleSheet.create({
+  nextRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   next: { fontFamily: playFonts.bodyBold, fontSize: 16, lineHeight: 22, color: colors.accent, textAlign: "center" },
   total: { position: "absolute", height: LABEL, flexDirection: "row", alignItems: "center" },
   line: { height: LINE, borderRadius: LINE / 2, backgroundColor: tubeColors.level },

@@ -20,7 +20,7 @@ export function TitleBar({ total, rules }: { total: number; rules: BrushRules })
   const text = useTitleText();
   const place = placeAt(total, rules);
   const title = text.full(place);
-  const next = text.next(total, place);
+  const next = text.next(total, place, rules);
   return (
     <View style={styles.bar} accessible accessibilityLabel={`${title}. ${next}`}>
       <AppText style={styles.title} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
