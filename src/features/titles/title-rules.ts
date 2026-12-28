@@ -91,3 +91,23 @@ export function fillLegs(before: number, after: number, rules: BrushRules): Fill
   legs.push({ level: end.level, from: 0, to: fillAt(after, end) });
   return legs;
 }
+
+export type LevelNotch = "passed" | "current" | "ahead";
+
+/**
+ * Every tier of every title, for the strip under the tube: one group a title, one notch a tier. Past the last
+ * tier (stars) all of them are passed.
+ */
+export function levelStrip(place: TitlePlace, rules: BrushRules): LevelNotch[][] {
+  let index = 0;
+  return rules.titles.map((title) =>
+    title.thresholds.map(() => {
+      index += 1;
+      if (place.stars > 0 || index < place.level) return "passed";
+      return index === place.level ? "current" : "ahead";
+    }),
+  );
+}
+
+/** How many tiers there are before the stars. */
+export const levelCount = (rules: BrushRules): number => rules.titles.reduce((sum, title) => sum + title.thresholds.length, 0);

@@ -4,7 +4,7 @@ import { StyleSheet, View } from "react-native";
 import Animated, { interpolateColor, type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 
 import { AppText } from "@/components/app-text";
-import { type SolveMark, type SolveMarks, STREAK_FULL } from "@/features/puzzle/result-notes";
+import { type QuietSolve, type SolveMark, type SolveMarks, STREAK_FULL } from "@/features/puzzle/result-notes";
 import { colors, playFonts, spacing, tubeColors } from "@/theme";
 
 // Under the tube (specs/035-title-bar): what the player did fully and what was left, as three thin bars and no
@@ -44,18 +44,50 @@ export function SolveMarksView({ solve, progress, hints, mistakes, time }: Solve
   return (
     <View style={[styles.marks, solve.dim && styles.dim]}>
       {solve.marks.map((mark, index) => (
-        <Row key={mark.kind} mark={mark} index={index} progress={progress} label={t(`puzzle.result.marks.${mark.kind}`)} note={note(mark)} />
+        <Row key={mark.kind} fill={mark.fill} index={index} progress={progress} label={t(`puzzle.result.marks.${mark.kind}`)} note={note(mark)} />
       ))}
     </View>
   );
 }
 
-type RowProps = { mark: SolveMark; index: number; progress: SharedValue<number>; label: string; note: string };
-
-function Row({ mark, index, progress, label, note }: RowProps) {
+/**
+ * A replay (or a puzzle that already cost brushes) solved: the accuracy as a bar, the time, and a line saying
+ * it earns nothing, in the room of the three bars.
+ */
+export function QuietMarksView({ quiet, progress, time }: { quiet: QuietSolve; progress: SharedValue<number>; time: string }) {
   const { t } = useTranslation();
-  const full = mark.fill === 1;
-  const { fill } = mark;
+  return (
+    <View style={styles.marks}>
+      <Row
+        fill={quiet.accuracy}
+        index={0}
+        progress={progress}
+        label={t("puzzle.result.marks.accuracy")}
+        note={t("puzzle.result.marks.percent", { value: Math.round(quiet.accuracy * 100) })}
+      />
+      <View style={styles.row} accessible accessibilityLabel={`${t("puzzle.result.marks.time")}: ${time}`}>
+        <AppText style={styles.label} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
+          {t("puzzle.result.marks.time")}
+        </AppText>
+        <View style={styles.middle} />
+        <AppText style={styles.note} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
+          {time}
+        </AppText>
+      </View>
+      <View style={styles.row}>
+        <AppText style={styles.nothing} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
+          {t(`puzzle.result.marks.${quiet.reason}`)}
+        </AppText>
+      </View>
+    </View>
+  );
+}
+
+type RowProps = { fill: number; index: number; progress: SharedValue<number>; label: string; note: string };
+
+function Row({ fill, index, progress, label, note }: RowProps) {
+  const { t } = useTranslation();
+  const full = fill === 1;
   const bar = useAnimatedStyle(() => {
     const turn = Math.min(1, Math.max(0, progress.value - index));
     return {
@@ -112,4 +144,5 @@ const styles = StyleSheet.create({
   },
   note: { width: 78, fontFamily: playFonts.bodyBold, fontSize: 16, lineHeight: 22, color: colors.textMuted, textAlign: "right", fontVariant: ["tabular-nums"] },
   noteFull: { color: tubeColors.gold },
+  nothing: { flex: 1, fontFamily: playFonts.bodyBold, fontSize: 16, lineHeight: 22, color: colors.accent, textAlign: "center" },
 });

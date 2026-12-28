@@ -23,9 +23,9 @@ import { HeadingGlyphs } from "@/components/heading-glyphs";
 import { TileMosaic } from "@/features/map/tile-mosaic";
 import { MasterpieceSeal, SEAL_WIDTH } from "@/features/puzzle/masterpiece-seal";
 import { PuzzleButton } from "@/features/puzzle/puzzle-ui";
-import { formatNet, formatSolveTime, resultView, solveMarks } from "@/features/puzzle/result-notes";
+import { formatNet, formatSolveTime, quietSolve, resultView, solveMarks } from "@/features/puzzle/result-notes";
 import { fillPlan, RESULT_TIMING } from "@/features/puzzle/result-timing";
-import { MARKS_HEIGHT, SolveMarksView } from "@/features/puzzle/solve-marks";
+import { MARKS_HEIGHT, QuietMarksView, SolveMarksView } from "@/features/puzzle/solve-marks";
 import { CountText, NEXT_HEIGHT, NextMark, TotalMark } from "@/features/puzzle/tube-marks";
 import { useSoundEnabled } from "@/features/settings/sound-setting";
 import { withButtonSound } from "@/features/sound/button-sound";
@@ -99,6 +99,7 @@ function Result({ result, accuracy, hints, mistakes, section, rules, coins, onUr
   const view = resultView(result);
   const pending = result.pending === true;
   const solve = useMemo(() => solveMarks(result), [result]);
+  const quiet = useMemo(() => (solve ? null : quietSolve(result, accuracy)), [solve, result, accuracy]);
   const masterpiece = solve?.masterpiece === true;
   const before = result.balance?.before ?? coins;
   const after = result.balance?.after ?? coins;
@@ -336,8 +337,10 @@ function Result({ result, accuracy, hints, mistakes, section, rules, coins, onUr
           ) : null}
           {solve ? (
             <SolveMarksView solve={solve} progress={marks} hints={hints} mistakes={mistakes} time={timeText} />
+          ) : quiet ? (
+            <QuietMarksView quiet={quiet} progress={marks} time={timeText} />
           ) : (
-            // Nothing at stake, given up, or not known until the sync: no bars, a line or two in their room.
+            // Given up, or not known until the sync: no bars, a line or two in their room.
             <View style={styles.instead}>
               {pending ? (
                 <AppText style={styles.line} numberOfLines={2} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>

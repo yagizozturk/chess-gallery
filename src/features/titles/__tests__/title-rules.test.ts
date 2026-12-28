@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 
 import { RULES } from "@/features/titles/__tests__/rules-fixture";
-import { brushesLeft, estimateLoss, fillAt, fillLegs, hintFactor, placeAt, placeOfLevel } from "@/features/titles/title-rules";
+import { brushesLeft, estimateLoss, fillAt, fillLegs, hintFactor, levelCount, levelStrip, placeAt, placeOfLevel } from "@/features/titles/title-rules";
 
 const THRESHOLDS = RULES.titles.flatMap((title) => title.thresholds);
 
@@ -69,5 +69,27 @@ describe("estimateLoss", () => {
 describe("hintFactor", () => {
   it("is half after the first hint, nothing after the second", () => {
     expect([hintFactor(0, RULES), hintFactor(1, RULES), hintFactor(2, RULES), hintFactor(0, undefined)]).toEqual([0.5, 0, null, null]);
+  });
+});
+
+describe("levelStrip", () => {
+  it("has a group a title and a notch a tier", () => {
+    const strip = levelStrip(placeAt(0, RULES), RULES);
+    expect(strip).toHaveLength(7);
+    expect(strip.every((group) => group.length === 3)).toBe(true);
+    expect(levelCount(RULES)).toBe(21);
+  });
+
+  it("marks the tiers passed, the current one and the ones ahead", () => {
+    // Apprentice II: the fifth tier.
+    const strip = levelStrip(placeAt(250, RULES), RULES).flat();
+    expect(strip.slice(0, 4)).toEqual(["passed", "passed", "passed", "passed"]);
+    expect(strip[4]).toBe("current");
+    expect(strip.slice(5).every((notch) => notch === "ahead")).toBe(true);
+  });
+
+  it("is all passed once the stars begin", () => {
+    expect(levelStrip(placeAt(22000, RULES), RULES).flat().every((notch) => notch === "passed")).toBe(true);
+    expect(levelStrip(placeAt(19000, RULES), RULES).flat().at(-1)).toBe("current");
   });
 });

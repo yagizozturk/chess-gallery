@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 
 import type { SaveAttemptResult } from "@/api/types";
-import { formatNet, formatSolveTime, resultView, solveAccuracy, solveMarks } from "@/features/puzzle/result-notes";
+import { formatNet, formatSolveTime, quietSolve, resultView, solveAccuracy, solveMarks } from "@/features/puzzle/result-notes";
 
 const result = (coins: Partial<SaveAttemptResult["coins"]>, extra: Partial<SaveAttemptResult> = {}) =>
   ({
@@ -106,5 +106,18 @@ describe("formatSolveTime", () => {
     expect(formatSolveTime(24.4)).toEqual({ seconds: 24 });
     expect(formatSolveTime(59.6)).toEqual({ minutes: 1, seconds: 0 });
     expect(formatSolveTime(125)).toEqual({ minutes: 2, seconds: 5 });
+  });
+});
+
+describe("quietSolve", () => {
+  it("gives a replay its accuracy bar and the reason nothing is earned", () => {
+    expect(quietSolve(result({ outcome: "replay" }), 83.4)).toEqual({ reason: "replay", accuracy: 0.83 });
+    expect(quietSolve(result({ outcome: "spent" }), 100)).toEqual({ reason: "spent", accuracy: 1 });
+  });
+
+  it("is nothing for a solve at stake, one given up or one waiting for the sync", () => {
+    expect(quietSolve(result({ total: 14, outcome: "gain" }), 100)).toBeNull();
+    expect(quietSolve(result({ outcome: "replay" }, { quit: true }), 0)).toBeNull();
+    expect(quietSolve(result({ outcome: "replay" }, { pending: true }), 100)).toBeNull();
   });
 });

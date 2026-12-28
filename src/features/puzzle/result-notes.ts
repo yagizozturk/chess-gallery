@@ -81,6 +81,21 @@ export function solveMarks(result: SaveAttemptResult): SolveMarks | null {
   return { marks, streak, dim: false, masterpiece: marks.every((mark) => mark.fill === 1) };
 }
 
+/** A solve that could earn nothing: why, and the accuracy (0 to 1) for its one bar. */
+export type QuietSolve = { reason: "replay" | "spent"; accuracy: number };
+
+/**
+ * A replay, or a puzzle that already cost brushes, solved: no brush bars (the server sends no breakdown),
+ * only the accuracy as a bar, and a line saying nothing is earned. null otherwise.
+ */
+export function quietSolve(result: SaveAttemptResult, accuracy: number): QuietSolve | null {
+  if (result.pending || result.quit) return null;
+  const outcome = outcomeOf(result);
+  if (outcome !== "replay" && outcome !== "spent") return null;
+  const shown = result.coins.breakdown?.accuracy ?? accuracy;
+  return { reason: outcome, accuracy: Math.min(1, Math.max(0, Math.round(shown) / 100)) };
+}
+
 /** "+12", "−4", "0", with a real minus sign. */
 export const formatNet = (net: number): string => (net > 0 ? `+${net}` : net < 0 ? `−${Math.abs(net)}` : "0");
 
