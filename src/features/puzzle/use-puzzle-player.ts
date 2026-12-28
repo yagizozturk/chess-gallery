@@ -3,8 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
 import { RpcError } from "@/api/errors";
-import { recordPuzzleMove, useSavePuzzleAttempt, useStartPuzzleAttempt } from "@/api/puzzles";
-import type { Journey, PuzzleAssignment, SaveAttemptResult } from "@/api/types";
+import { recordPuzzleMove, recordWrongMove, useSavePuzzleAttempt, useStartPuzzleAttempt } from "@/api/puzzles";
+import type { BrushState, Journey, PuzzleAssignment, SaveAttemptResult } from "@/api/types";
 import { offlineAssignment, offlineResult, queuedAttempt } from "@/features/offline/offline-attempt";
 import { packStep, playMode } from "@/features/offline/pack-rules";
 import { offlineStore } from "@/features/offline/store";
@@ -28,6 +28,8 @@ import {
   type PuzzleState,
   requestHint,
 } from "@/features/puzzle/engine/puzzle-engine";
+import { puzzleMemory } from "@/features/puzzle/puzzle-memory";
+import { estimateLoss, hintFactor, placeAt } from "@/features/titles/title-rules";
 import { track } from "@/lib/analytics";
 import { isOnline } from "@/lib/network";
 
@@ -46,6 +48,9 @@ import { isOnline } from "@/lib/network";
 // waiting, the queue syncs first, and the step is played from the pack if some are left. A step the pack
 // does not hold cannot be played offline ("unavailable"). A save that fails because the connection went
 // mid-puzzle goes to the queue too, if the pack holds the step.
+// Brushes (specs/035-title-bar): a wrong move is reported as it is made (record_wrong_move) and kept on
+// the device, so closing the app does not undo it. A puzzle given up while it could still cost brushes
+// ends on the result screen like a solve; otherwise giving up just leaves.
 
 /** Pause before the setup move, so the player sees the position first. */
 const SETUP_DELAY_MS = 300;
@@ -92,7 +97,17 @@ type OfflinePlay = { pack: OfflinePack; step: OfflinePackStep };
 
 export function usePuzzlePlayer(
   chapterId: string | undefined,
-  { effects = false, journey }: { effects?: boolean; /** The map as the player sees it (with the offline queue). */ journey?: Journey } = {},
+  {
+    effects = false,
+    journey,
+    rating = null,
+  }: {
+    effects?: boolean;
+    /** The map as the player sees it (with the offline queue). */
+    journey?: Journey;
+    /** The player's rating, never shown: offline, the "give up?" question works out the loss from it. */
+    rating?: number | null;
+  } = {},
 ) {
   const start = useStartPuzzleAttempt();
   const save = useSavePuzzleAttempt();
@@ -135,6 +150,8 @@ export function usePuzzlePlayer(
   const restartingRef = useRef(false);
   /** The live attempt, so a late "expired" answer about an older one is ignored. */
   const attemptIdRef = useRef<string | null>(null);
+  /** What the puzzle can still do to the brushes, as it was when this visit started. */
+  const [stakes, setStakes] = useState<{ state: BrushState; hadMistake: boolean }>({ state: "open", hadMistake: false });
   const [marks, setMarks] = useState<BoardMark[]>([]);
   const [busy, setBusy] = useState(false);
   const [lastFeedback, setLastFeedback] = useState<MoveFeedback>(null);
@@ -171,14 +188,22 @@ export function usePuzzlePlayer(
       track("puzzle_started", { puzzle_rating: started.puzzle_rating, theme: started.theme_slug, restart: restartingRef.current, offline });
       restartingRef.current = false;
       try {
-        const state = createPuzzle({ startFen: started.start_fen, setupMove: started.setup_move, moves: started.moves });
+        const puzzle = createPuzzle({ startFen: started.start_fen, setupMove: started.setup_move, moves: started.moves });
         startedAtRef.current = Date.now();
         lastMoveAtRef.current = Date.now();
         moveOffsetsRef.current = [];
         attemptIdRef.current = started.attempt_id;
+        const remembered = puzzleMemory.get(offlineStore().get().userId, started.puzzle_id);
+        const state = started.brush_state ?? (remembered === "lost" ? "lost" : "open");
+        const hadMistake = started.had_mistake === true || remembered === "mistake";
+        setStakes({ state, hadMistake });
+        // A mistake the server never heard of (made offline, or the report was lost): told now.
+        if (!offline && state === "open" && remembered === "mistake" && started.had_mistake === false) {
+          recordWrongMove(started.attempt_id).catch(() => undefined);
+        }
         effectsRef.current = createPuzzleEffects(events, { theme: started.theme_slug });
         setAssignment(started);
-        setEngine(state);
+        setEngine(puzzle);
       } catch (error) {
         setSetupError(error instanceof Error ? error : new Error(String(error)));
       }
@@ -257,16 +282,18 @@ export function usePuzzlePlayer(
   }, [restart]);
 
   /** Reports a move; a refused one means the attempt expired. Other failures are ignored (the save decides). */
-  const reportMove = useCallback(() => {
+  const reportMove = useCallback((wrong: boolean) => {
     lastMoveAtRef.current = Date.now();
     if (startedAtRef.current !== null) moveOffsetsRef.current.push(Date.now() - startedAtRef.current);
     setRestarted(false);
-    if (!assignment || offlineRef.current) return;
+    if (!assignment) return;
+    if (wrong && stakes.state === "open") puzzleMemory.note(offlineStore().get().userId, assignment.puzzle_id, "mistake");
+    if (offlineRef.current) return;
     const attemptId = assignment.attempt_id;
-    recordPuzzleMove(attemptId).catch((error: unknown) => {
+    (wrong ? recordWrongMove : recordPuzzleMove)(attemptId).catch((error: unknown) => {
       if (isExpired(error)) restart(attemptId);
     });
-  }, [assignment, restart]);
+  }, [assignment, restart, stakes.state]);
 
   // The setup move, once the board is on screen.
   const onBoardReady = useCallback(() => {
@@ -295,6 +322,13 @@ export function usePuzzlePlayer(
       }
       const counters = attemptCounters(state);
       const startedAt = startedAtRef.current;
+      const { puzzle_id: puzzleId } = assignment;
+      /** The attempt has ended here: a solve leaves nothing to remember, giving up spends the puzzle. */
+      const remember = () => {
+        const { userId } = offlineStore().get();
+        if (status === "completed") puzzleMemory.forget(userId, puzzleId);
+        else if (stakes.state === "open") puzzleMemory.note(userId, puzzleId, "lost");
+      };
 
       /** To the offline queue; a solve shows what is known until the sync. */
       const queue = (play: OfflinePlay, clientAttemptId: string) => {
@@ -306,10 +340,12 @@ export function usePuzzlePlayer(
           finishedAt: new Date(now),
           moveOffsetsMs: moveOffsetsRef.current,
           ...counters,
+          mistakeBefore: stakes.hadMistake,
         });
         // The map before this one, for the tiles it opens.
         const before = journeyRef.current;
         offlineStore().enqueue(attempt);
+        remember();
         track("puzzle_finished", {
           result: status === "completed" ? "solved" : "abandoned",
           clean: counters.wrongMoveCount === 0 && counters.hintCount === 0,
@@ -320,9 +356,10 @@ export function usePuzzlePlayer(
           first_solve: status === "completed",
           offline: true,
         });
-        const solved = status === "completed" ? offlineResult(before, play.pack, attempt) : null;
-        if (solved) setResult(solved);
-        onDone?.(solved);
+        // Giving up shows a result only while it could cost brushes.
+        const ended = status === "completed" || stakes.state === "open" ? offlineResult(before, play.pack, attempt, stakes.state) : null;
+        if (ended) setResult(ended);
+        onDone?.(ended);
       };
 
       if (offlineRef.current) {
@@ -349,8 +386,16 @@ export function usePuzzlePlayer(
               first_solve: saved.chapter_completed ?? false,
               offline: false,
             });
-            if (status === "completed") setResult(saved);
-            onDone?.(saved);
+            remember();
+            const lost = saved.coins?.lost ?? 0;
+            if (lost > 0) {
+              const rules = journeyRef.current?.brush_rules;
+              track("brush_lost", { amount: lost, level: rules && saved.balance ? placeAt(saved.balance.after, rules).level : 0 });
+            }
+            const quit = status === "abandoned";
+            const shown = !quit || saved.coins?.outcome === "loss" ? { ...saved, quit } : null;
+            if (shown) setResult(shown);
+            onDone?.(shown);
           },
           onError: (error) => {
             if (isExpired(error) && status === "completed") {
@@ -358,10 +403,10 @@ export function usePuzzlePlayer(
               onDone?.(null);
               return;
             }
-            // The connection went mid-puzzle: the solve waits in the queue, if the pack holds the step.
+            // The connection went mid-puzzle: the attempt waits in the queue, if the pack holds the step.
             const { pack } = offlineStore().get();
             const step = chapterId ? packStep(pack, chapterId) : null;
-            if (status === "completed" && !isOnline() && pack && step && step.puzzle.puzzle_id === assignment.puzzle_id) {
+            if (!isOnline() && pack && step && step.puzzle.puzzle_id === assignment.puzzle_id) {
               save.reset();
               queue({ pack, step }, Crypto.randomUUID());
               return;
@@ -371,7 +416,7 @@ export function usePuzzlePlayer(
         },
       );
     },
-    [assignment, chapterId, restart, save],
+    [assignment, chapterId, restart, save, stakes],
   );
 
   const onMove = useCallback(
@@ -379,7 +424,7 @@ export function usePuzzlePlayer(
       const state = engineRef.current;
       if (!state) return;
       const outcome = playMove(state, move.uci);
-      if (outcome.kind !== "illegal") reportMove();
+      if (outcome.kind !== "illegal") reportMove(outcome.kind === "wrong");
 
       switch (outcome.kind) {
         case "illegal":
@@ -455,16 +500,18 @@ export function usePuzzlePlayer(
     feedback.hint();
   }, [feedback, setEngine]);
 
-  /** Records the attempt as abandoned (the caller confirms first). */
+  /** Records the attempt as abandoned (the caller confirms first). onLeave: there is no result to show. */
   const abandon = useCallback(
-    (onDone: () => void) => {
+    (onLeave: () => void) => {
       const state = engineRef.current;
       if (!state || result) {
-        onDone();
+        onLeave();
         return;
       }
       setBusy(true);
-      finish("abandoned", state, () => onDone());
+      finish("abandoned", state, (ended) => {
+        if (!ended) onLeave();
+      });
     },
     [finish, result],
   );
@@ -492,8 +539,23 @@ export function usePuzzlePlayer(
                 ? "intro"
                 : "playing";
 
+  // What the puzzle can still do to the brushes: the hint button's note, the "give up?" question.
+  const rules = journey?.brush_rules;
+  const mistaken = stakes.hadMistake || (engine?.wrongMoveCount ?? 0) > 0;
+  const hintKeeps = stakes.state === "open" && !mistaken && engine ? hintFactor(engine.hintCount, rules) : null;
+  const abandonLoss = (() => {
+    if (!assignment || stakes.state !== "open") return null;
+    if (assignment.brush_loss !== undefined) return { amount: assignment.brush_loss, about: false };
+    if (!rules || !journey || rating === null) return null;
+    return { amount: estimateLoss(journey.player.coins, rating, assignment.puzzle_rating, rules), about: true };
+  })();
+
   return {
     status,
+    /** The share of the brushes left after the next hint (0.5, 0); null: no note on the button. */
+    hintKeeps,
+    /** Brushes giving up takes (about: worked out offline); null when it takes none. */
+    abandonLoss: abandonLoss && abandonLoss.amount > 0 ? abandonLoss : null,
     /** Board events for the effects (published only while they are on). */
     events,
     error: start.error ?? setupError ?? save.error,

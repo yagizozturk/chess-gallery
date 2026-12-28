@@ -30,9 +30,9 @@ select is(round(private.time_factor(600000, 1200)::numeric, 6), 0.8, 'time: floo
 select is((private.puzzle_coins(1500, 1500, 3, 0, 0, 10000, 0) ->> 'coins')::int, 10, 'coins: base');
 select is((private.puzzle_coins(1500, 1500, 3, 0, 0, 10000, 5) ->> 'coins')::int, 15, 'coins: streak 5');
 select is((private.puzzle_coins(1500, 1500, 3, 0, 0, 10000, 9) ->> 'coins')::int, 15, 'coins: streak capped at 1.5');
-select is((private.puzzle_coins(1500, 1500, 2, 1, 0, 10000, 0) ->> 'coins')::int, 7, 'coins: accuracy 65 → 6.5 rounds up');
-select is((private.puzzle_coins(1500, 1500, 2, 0, 1, 10000, 0) ->> 'coins')::int, 8, 'coins: hint on half the moves → accuracy 75');
-select is((private.puzzle_coins(1500, 1500, 1, 5, 5, 10000, 0) ->> 'coins')::int, 0, 'coins: accuracy floor 0');
+select is((private.puzzle_coins(1500, 1500, 2, 1, 0, 10000, 0) ->> 'coins')::int, 0, 'coins: a wrong move earns nothing (specs/035)');
+select is((private.puzzle_coins(1500, 1500, 2, 0, 1, 10000, 0) ->> 'coins')::int, 5, 'coins: one hint halves them (specs/035)');
+select is((private.puzzle_coins(1500, 1500, 1, 5, 5, 10000, 0) ->> 'coins')::int, 0, 'coins: wrong moves and hints: 0');
 select is((private.puzzle_coins(2100, 1500, 3, 0, 0, 10000, 0) ->> 'coins')::int, 15, 'coins: difficulty capped at 1.5');
 select is((private.puzzle_coins(1100, 1500, 3, 0, 0, 10000, 0) ->> 'coins')::int, 5, 'coins: difficulty floor 0.5');
 select is((private.puzzle_coins(1200, 1200, 3, 0, 0, 120000, 0) ->> 'coins')::int, 8, 'coins: slow solve × 0.8');

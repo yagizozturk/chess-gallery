@@ -1,5 +1,7 @@
 # Feature Specification: Sonuç ekranı
 
+> Bu ekranın yerini specs/035-title-bar aldı.
+
 **Feature Branch**: `022-result-screen` | **Created**: 2026-12-17 | **Status**: Done
 
 ## Özet

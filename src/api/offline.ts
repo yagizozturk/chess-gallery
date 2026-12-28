@@ -26,6 +26,7 @@ export async function syncOfflineAttempts(attempts: QueuedAttempt[]): Promise<Sy
     wrong_move_count: attempt.wrongMoveCount,
     hint_count: attempt.hintCount,
     max_correct_streak: attempt.maxCorrectStreak,
+    mistake_before: attempt.mistakeBefore ?? false,
   }));
   return unwrap(await supabase.rpc("sync_offline_attempts", { p_attempts: payload as unknown as Json })) as unknown as SyncResponse;
 }

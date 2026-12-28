@@ -1,12 +1,16 @@
 import { journeyQuery } from "@/api/journey";
 import { queryKeys } from "@/api/keys";
+import type { Journey } from "@/api/types";
 import { SYNC_BATCH, syncOfflineAttempts } from "@/api/offline";
 import { currentChapterId } from "@/features/map/map-rows";
 import { downloadPack } from "@/features/offline/pack-download";
 import { shouldRefreshPack } from "@/features/offline/pack-rules";
 import { offlineStore } from "@/features/offline/store";
 import { applySyncResponse } from "@/features/offline/sync-results";
+import type { SyncResponse } from "@/features/offline/types";
+import { placeAt } from "@/features/titles/title-rules";
 import { currentLanguage } from "@/i18n";
+import { track } from "@/lib/analytics";
 import { flushErrors, reportProblem } from "@/lib/error-tracking";
 import { isOnline } from "@/lib/network";
 import { queryClient } from "@/lib/query-client";
@@ -43,6 +47,7 @@ async function runSync(): Promise<void> {
     const applied = applySyncResponse(batch, response);
     store.remove(applied.done);
     store.addPlayedElsewhere(applied.playedElsewhere);
+    trackLosses(response);
     for (const invalid of applied.invalid) reportProblem("offline attempt refused as invalid", invalid);
     if (applied.done.length === 0) break;
   }
@@ -56,6 +61,16 @@ async function runSync(): Promise<void> {
     flushErrors();
   }
   await refreshPackIfNeeded();
+}
+
+/** The brushes the queue's puzzles took, known only now (specs/035-title-bar). */
+function trackLosses(response: SyncResponse) {
+  const rules = queryClient.getQueryData<Journey>(queryKeys.journey(currentLanguage()))?.brush_rules;
+  for (const item of response.results) {
+    if (item.outcome !== "accepted" || !item.result.coins.lost) continue;
+    const level = rules && item.result.balance ? placeAt(item.result.balance.after, rules).level : 0;
+    track("brush_lost", { amount: item.result.coins.lost, level });
+  }
 }
 
 /**

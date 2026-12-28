@@ -1,47 +1,47 @@
-import type { SaveAttemptResult } from "@/api/types";
+import type { BrushOutcome, SaveAttemptResult } from "@/api/types";
 
-// What the solved popup says under the brushes. Plain data, so the tests read it without the popup.
+// What the result screen says (specs/035-title-bar). Plain data, so the tests read it without the screen.
 
-export type CoinsNote = "noCoins" | "coinsBoth" | "coinsFinal" | "coinsCollection";
+/** The title of the screen. solved: earned, a replay or an already lost puzzle; quit: given up. */
+export type ResultHeading = "solved" | "hinted" | "hard" | "quit";
 
-/**
- * The note under the brushes, or null when there is nothing to add. "Already earned" only on a replay:
- * the step was solved before, so this save did not complete it. A first solve with so much help that
- * it earns nothing says nothing.
- */
-export function coinsNote(result: Pick<SaveAttemptResult, "coins" | "chapter_completed">): CoinsNote | null {
+export type ResultView = {
+  heading: ResultHeading;
+  /** The number in the tube's bowl: what the total moved by, bonuses included. null: no number. */
+  net: number | null;
+  /** A painting or achievement bonus is part of the number. */
+  bonus: boolean;
+  /** The painting starts large, its new tile opening; else it stands small from the start. */
+  opensTile: boolean;
+};
+
+/** An older server says no outcome: whatever came is what was earned. */
+function outcomeOf(result: SaveAttemptResult): BrushOutcome {
+  return result.coins.outcome ?? (result.coins.total > 0 ? "gain" : "replay");
+}
+
+export function resultView(result: SaveAttemptResult): ResultView {
   const { coins } = result;
-  if (coins.total === 0) return result.chapter_completed ? null : "noCoins";
-  const finalBonus = coins.final_bonus > 0;
-  const collectionBonus = coins.full_collection > 0 || coins.achievements > 0;
-  if (finalBonus && collectionBonus) return "coinsBoth";
-  if (finalBonus) return "coinsFinal";
-  if (collectionBonus) return "coinsCollection";
-  // Brushes for the puzzle alone: nothing to say.
-  return null;
+  const outcome = outcomeOf(result);
+  const quit = result.quit === true;
+  const net = coins.total - (coins.lost ?? 0);
+  const bonus = coins.final_bonus + coins.full_collection + coins.achievements > 0;
+  // Two hints: "0" is the news. A loss that found the total on its threshold, a replay: no number.
+  const quiet = net === 0 && outcome !== "hints";
+  return {
+    heading: quit ? "quit" : outcome === "loss" ? "hard" : outcome === "hints" ? "hinted" : "solved",
+    net: result.pending || quiet ? null : net,
+    bonus: !result.pending && bonus,
+    opensTile: result.revealed_tile_index !== null,
+  };
 }
 
-/** "Above your level!" shows when the puzzle is rated at least this much above the player (first clean solve). */
-export const ABOVE_LEVEL_MIN = 100;
+/** "+12", "−4", "0", with a real minus sign. */
+export const formatNet = (net: number): string => (net > 0 ? `+${net}` : net < 0 ? `−${Math.abs(net)}` : "0");
 
 /**
- * How many points above the player's rating the solved puzzle was, or null when the result screen should
- * not say "Above your level!": a replay (unrated), a solve with a wrong move or a hint (the rating counts it
- * as a fail), or a puzzle less than ABOVE_LEVEL_MIN above the player.
- */
-export function aboveLevelBy(
-  result: Pick<SaveAttemptResult, "rated" | "clean" | "rating_before">,
-  puzzleRating: number | null,
-): number | null {
-  if (!result.rated || !result.clean || result.rating_before === null || puzzleRating === null) return null;
-  const by = Math.round(puzzleRating - result.rating_before);
-  return by >= ABOVE_LEVEL_MIN ? by : null;
-}
-
-/**
- * The solve's accuracy, 0–100, as private.puzzle_coins counts it for the brushes: each wrong move per
- * player move takes up to 70, each hint up to 50. The server's own figure comes with the brushes
- * (coins.breakdown.accuracy) and wins when there is one; a replay earns none, so the app works it out.
+ * The solve's accuracy, 0–100: each wrong move per player move takes up to 70, each hint up to 50 (the
+ * same figure as private.puzzle_coins puts in the breakdown). Shown only: the brushes do not follow it.
  */
 export function solveAccuracy(counts: { correctMoveCount: number; wrongMoveCount: number; hintCount: number }): number {
   const moves = Math.max(counts.correctMoveCount, 1);

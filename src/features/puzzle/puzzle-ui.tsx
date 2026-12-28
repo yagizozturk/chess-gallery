@@ -4,6 +4,7 @@ import Svg, { Path } from "react-native-svg";
 
 import { AppText } from "@/components/app-text";
 import { Chunky } from "@/components/chunky";
+import { HeadingGlyphs } from "@/components/heading-glyphs";
 import { withButtonSound } from "@/features/sound/button-sound";
 import { playFonts, puzzleColors } from "@/theme";
 
@@ -14,6 +15,8 @@ const MAX_FONT_SCALE = 1.3;
 
 type PuzzleButtonProps = {
   title: string;
+  /** A small line under the title: what the press costs. */
+  note?: string;
   onPress: () => void;
   icon?: ReactNode;
   disabled?: boolean;
@@ -24,7 +27,7 @@ type PuzzleButtonProps = {
 };
 
 /** The yellow button on an orange edge: Hint, Continue, Try again. Grey when disabled. */
-export function PuzzleButton({ title, onPress, icon, disabled, loading, accessibilityLabel, pressSound }: PuzzleButtonProps) {
+export function PuzzleButton({ title, note, onPress, icon, disabled, loading, accessibilityLabel, pressSound }: PuzzleButtonProps) {
   const inactive = disabled || loading;
   return (
     <Chunky
@@ -35,7 +38,7 @@ export function PuzzleButton({ title, onPress, icon, disabled, loading, accessib
       disabled={inactive}
       onPress={onPress}
       pressSound={pressSound}
-      accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityLabel={accessibilityLabel ?? (note ? `${title}, ${note}` : title)}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       faceStyle={styles.buttonFace}
     >
@@ -44,9 +47,20 @@ export function PuzzleButton({ title, onPress, icon, disabled, loading, accessib
       ) : (
         <View style={styles.buttonContent}>
           {icon}
-          <AppText style={[styles.buttonText, disabled && styles.buttonTextDisabled]} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-            {title}
-          </AppText>
+          <View>
+            <AppText
+              style={[styles.buttonText, note ? styles.buttonTextNoted : null, disabled && styles.buttonTextDisabled]}
+              numberOfLines={1}
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
+            >
+              <HeadingGlyphs>{title}</HeadingGlyphs>
+            </AppText>
+            {note ? (
+              <AppText style={[styles.note, disabled && styles.buttonTextDisabled]} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                {note}
+              </AppText>
+            ) : null}
+          </View>
         </View>
       )}
     </Chunky>
@@ -66,5 +80,8 @@ const styles = StyleSheet.create({
   buttonFace: { minHeight: 62, paddingHorizontal: 28, alignItems: "center", justifyContent: "center" },
   buttonContent: { flexDirection: "row", alignItems: "center", gap: 10 },
   buttonText: { fontFamily: playFonts.heading, fontSize: 24, lineHeight: 30, color: puzzleColors.hintText },
+  // Two lines in the same height: the button does not grow when the note goes.
+  buttonTextNoted: { fontSize: 22, lineHeight: 26, textAlign: "center" },
+  note: { fontFamily: playFonts.bodyBold, fontSize: 14, lineHeight: 18, color: puzzleColors.hintText, textAlign: "center" },
   buttonTextDisabled: { color: puzzleColors.disabledText },
 });

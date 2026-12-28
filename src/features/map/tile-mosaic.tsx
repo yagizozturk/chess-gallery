@@ -17,6 +17,7 @@ export type MosaicTile = { tile_index: number; url: string | null };
 
 /** How long a freshly opened tile's cloth holds before it lifts. */
 const LIFT_HOLD_MS = 700;
+const LIFT_MS = 750;
 
 type TileMosaicProps = {
   rows: number;
@@ -31,6 +32,9 @@ type TileMosaicProps = {
   onUrlExpired?: () => void;
   /** A tile that just opened: its cloth lifts off once (the solved popup). */
   liftTileIndex?: number | null;
+  /** How long that cloth holds before it lifts, and how long the lift takes. */
+  liftHoldMs?: number;
+  liftMs?: number;
 };
 
 /**
@@ -50,6 +54,8 @@ export function TileMosaic({
   revealed = false,
   onUrlExpired,
   liftTileIndex = null,
+  liftHoldMs = LIFT_HOLD_MS,
+  liftMs = LIFT_MS,
 }: TileMosaicProps) {
   const urls = new Map(tiles.map((tile) => [tile.tile_index, tile.url]));
   const showFull = revealed && !!fullImageUrl;
@@ -79,7 +85,7 @@ export function TileMosaic({
           />
         ) : null}
         {url && index === liftTileIndex ? (
-          <LiftingCover width={cellWidth} height={cellHeight} seed={index} />
+          <LiftingCover width={cellWidth} height={cellHeight} seed={index} holdMs={liftHoldMs} liftMs={liftMs} />
         ) : (
           <Cover width={cellWidth} height={cellHeight} seed={index} on={!url && !uncovered} />
         )}
@@ -133,12 +139,12 @@ function Cover({ width, height, seed, on }: { width: number; height: number; see
 }
 
 /** The cloth over a freshly opened tile: it holds while the popup settles, then lifts up and away. */
-function LiftingCover({ width, height, seed }: { width: number; height: number; seed: number }) {
+function LiftingCover({ width, height, seed, holdMs, liftMs }: { width: number; height: number; seed: number; holdMs: number; liftMs: number }) {
   const progress = useSharedValue(0);
 
   useEffect(() => {
-    progress.value = withDelay(LIFT_HOLD_MS, withTiming(1, { duration: 750, easing: Easing.in(Easing.cubic) }));
-  }, [progress]);
+    progress.value = withDelay(holdMs, withTiming(1, { duration: liftMs, easing: Easing.in(Easing.cubic) }));
+  }, [progress, holdMs, liftMs]);
 
   const animated = useAnimatedStyle(() => ({
     opacity: 1 - progress.value,

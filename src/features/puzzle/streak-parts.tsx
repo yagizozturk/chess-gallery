@@ -15,6 +15,7 @@ import Animated, {
 import Svg, { Defs, Ellipse, Path, RadialGradient, Stop } from "react-native-svg";
 
 import { AppText } from "@/components/app-text";
+import { HeadingGlyphs } from "@/components/heading-glyphs";
 import { KNIGHT_ASPECT, StreakKnight } from "@/features/puzzle/streak-knight";
 import { dayStreakColors, playFonts, spacing } from "@/theme";
 
@@ -137,7 +138,7 @@ export function Eyebrow({ title, width }: { title: string; width: number }) {
       <View style={styles.line} />
       <View style={styles.diamond} />
       <AppText style={styles.eyebrow} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE} accessibilityRole="header">
-        {title}
+        <HeadingGlyphs>{title}</HeadingGlyphs>
       </AppText>
       <View style={styles.diamond} />
       <View style={styles.line} />

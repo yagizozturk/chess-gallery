@@ -4,16 +4,21 @@ import type { Square } from "chess.js";
 import { act } from "react";
 import { createRoot, type Root } from "test-renderer";
 
+import type { Journey } from "@/api/types";
 import type { BoardEvent } from "@/features/puzzle/board/effects/events";
 import { CELEBRATION_MS } from "@/features/puzzle/board/effects/timing";
 import type { BoardMove } from "@/features/puzzle/board/gallery-board";
 import { usePuzzlePlayer } from "@/features/puzzle/use-puzzle-player";
+import { RULES } from "@/features/titles/__tests__/rules-fixture";
 
 // The puzzle player against a fake server that hands out attempts like private.assign_puzzle: the
 // chapter's started attempt if there is one, a new one otherwise. Checks how many attempts one visit
 // to a puzzle leaves behind.
 
 type Attempt = { id: string; status: string; started_at: string | null };
+/** What the server adds to an assignment and to a save (specs/035-title-bar); none by default, as an older server. */
+let stakes: Record<string, unknown>;
+let saved: Record<string, unknown>;
 
 const mockRpc = jest.fn<(name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>>();
 jest.mock("@/lib/supabase", () => ({
@@ -48,6 +53,8 @@ const SOLUTION: BoardMove = { from: "e1", to: "e8", uci: "e1e8", fenBefore: "6k1
 // Four quiet moves of the white king, the black king stepping back and forth: room for a combo.
 const LONG_PUZZLE = { start_fen: "6k1/8/8/8/8/8/8/K6R b - - 0 1", setup_move: "g8g7", moves: "a1b1 g7g8 b1c1 g8g7 c1d1 g7g8 d1e1" };
 
+const JOURNEY = { sections: [], player: { coins: 500, clean_streak: 0, day_streak: 0 }, brush_rules: RULES } as unknown as Journey;
+
 let puzzle: typeof PUZZLE;
 
 let attempts: Attempt[];
@@ -66,7 +73,7 @@ function assign(): Attempt {
 }
 
 function row(attempt: Attempt) {
-  return [{ attempt_id: attempt.id, puzzle_id: "puzzle-1", puzzle_type: "tactic", ...puzzle, started_at: attempt.started_at }];
+  return [{ attempt_id: attempt.id, puzzle_id: "puzzle-1", puzzle_type: "tactic", ...puzzle, started_at: attempt.started_at, ...stakes }];
 }
 
 function server(name: string, args: Record<string, unknown>): unknown {
@@ -82,7 +89,7 @@ function server(name: string, args: Record<string, unknown>): unknown {
     case "save_puzzle_attempt": {
       const attempt = attempts.find(({ id }) => id === args.p_attempt_id)!;
       attempt.status = String(args.p_status);
-      return { attempt_id: attempt.id, revealed_tile_index: 0 };
+      return { attempt_id: attempt.id, revealed_tile_index: 0, ...saved };
     }
     default:
       return null;
@@ -90,7 +97,7 @@ function server(name: string, args: Record<string, unknown>): unknown {
 }
 
 function Player() {
-  player = usePuzzlePlayer(CHAPTER, { effects: effectsOn });
+  player = usePuzzlePlayer(CHAPTER, { effects: effectsOn, journey: JOURNEY });
   return null;
 }
 
@@ -138,6 +145,8 @@ function savedCounters() {
 beforeEach(() => {
   jest.useFakeTimers();
   attempts = [];
+  stakes = {};
+  saved = {};
   effectsOn = false;
   puzzle = PUZZLE;
   mockSounds.length = 0;
@@ -208,6 +217,55 @@ describe("analytics", () => {
     await settle(1000);
 
     expect(mockTrack).toHaveBeenLastCalledWith("puzzle_finished", expect.objectContaining({ result: "abandoned", hint_count: 0 }));
+  });
+});
+
+describe("brushes at stake", () => {
+  const called = (name: string) => mockRpc.mock.calls.filter(([called]) => called === name).length;
+
+  it("reports a wrong move as it is made, a right one as before", async () => {
+    puzzle = LONG_PUZZLE;
+    await open();
+    await play("a1b1");
+    expect([called("record_puzzle_move"), called("record_wrong_move")]).toEqual([1, 0]);
+    await play("b1b2");
+    expect([called("record_puzzle_move"), called("record_wrong_move")]).toEqual([1, 1]);
+  });
+
+  it("the hint says what is left: half, then nothing, and no word after a wrong move", async () => {
+    puzzle = LONG_PUZZLE;
+    await open();
+    expect(player.hintKeeps).toBe(0.5);
+    await act(async () => player.hint());
+    expect(player.hintKeeps).toBe(0);
+    await play("a1a2");
+    expect(player.hintKeeps).toBeNull();
+  });
+
+  it("a mistake of an earlier visit is remembered", async () => {
+    stakes = { brush_state: "open", had_mistake: true, brush_loss: 5 };
+    await open();
+    expect(player.hintKeeps).toBeNull();
+    expect(player.abandonLoss).toEqual({ amount: 5, about: false });
+  });
+
+  it("nothing is at stake in a puzzle lost or solved before", async () => {
+    stakes = { brush_state: "lost", had_mistake: false, brush_loss: 0 };
+    await open();
+    expect([player.hintKeeps, player.abandonLoss]).toEqual([null, null]);
+  });
+
+  it("giving up shows its result when it cost brushes, and sends brush_lost", async () => {
+    saved = { revealed_tile_index: null, coins: { total: 0, puzzle: 0, lost: 5, outcome: "loss" }, balance: { before: 500, after: 495 } };
+    await open();
+    const left = jest.fn();
+    await act(async () => player.abandon(left));
+    await settle(5000);
+
+    expect(left).not.toHaveBeenCalled();
+    expect(player.status).toBe("result");
+    expect(player.result).toMatchObject({ quit: true });
+    expect(mockTrack).toHaveBeenCalledWith("brush_lost", { amount: 5, level: 7 });
   });
 });
 

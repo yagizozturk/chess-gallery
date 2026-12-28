@@ -39,8 +39,7 @@ type StepPopupProps = {
 
 /**
  * The popup a playable step opens on the map, as on Duolingo: in the section's colour, pointing at the
- * step, with the puzzle's main theme, the step's number, the puzzle's rating and a Start button. A tap
- * anywhere else closes it.
+ * step, with the puzzle's main theme, the step's number and a Start button. A tap anywhere else closes it.
  */
 export function StepPopup({ chapterId, number, total, theme, anchor, side, scrollY, onStart, onClose }: StepPopupProps) {
   const { t } = useTranslation();
@@ -106,13 +105,6 @@ export function StepPopup({ chapterId, number, total, theme, anchor, side, scrol
           <AppText style={styles.line} maxFontSizeMultiplier={MAX_FONT_SCALE}>
             {t("map.popup.step", { n: number, total })}
           </AppText>
-          {data ? (
-            <AppText style={styles.line} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-              {t("puzzle.rating", { rating: data.puzzle_rating })}
-            </AppText>
-          ) : preview.isError || unavailable ? null : (
-            <View style={[styles.placeholder, styles.linePlaceholder]} />
-          )}
           {unavailable ? (
             <AppText style={styles.line} maxFontSizeMultiplier={MAX_FONT_SCALE}>
               {t("offline.packEnd")}
@@ -154,7 +146,6 @@ const styles = StyleSheet.create({
   line: { fontFamily: playFonts.body, fontSize: 16, lineHeight: 22, color: "rgba(255, 255, 255, 0.9)" },
   placeholder: { borderRadius: 6, backgroundColor: "rgba(255, 255, 255, 0.28)" },
   titlePlaceholder: { width: "45%", height: 22, marginVertical: 4 },
-  linePlaceholder: { width: "30%", height: 14, marginVertical: 4 },
   button: { marginTop: spacing.md },
   buttonFace: { minHeight: 50, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.lg },
   buttonText: { fontFamily: playFonts.heading, fontSize: 20, letterSpacing: 1, textTransform: "uppercase" },

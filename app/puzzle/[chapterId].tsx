@@ -8,8 +8,10 @@ import { ActivityIndicator, Alert, BackHandler, StyleSheet, useWindowDimensions,
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { queryKeys } from "@/api/keys";
+import { useRating } from "@/api/profile";
 import { AppText } from "@/components/app-text";
 import { BackButton } from "@/components/back-button";
+import { useAuth } from "@/features/auth/auth-provider";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
 import { OfflineBanner } from "@/features/offline/offline-banner";
 import { usePlayJourney } from "@/features/offline/use-play-journey";
@@ -36,12 +38,16 @@ import { useBoardEffects } from "@/features/settings/board-effects-setting";
 import { useBoardTheme } from "@/features/settings/board-theme-setting";
 import { useCoordinatesShown } from "@/features/settings/coordinates-setting";
 import { withButtonSound } from "@/features/sound/button-sound";
+import { TitleCelebration } from "@/features/titles/title-celebration";
+import { placeAt, type TitlePlace } from "@/features/titles/title-rules";
+import { titleSeen } from "@/features/titles/title-seen";
 import { track } from "@/lib/analytics";
 import { playFonts, puzzleColors, spacing } from "@/theme";
 
 // The puzzle screen (specs/014-puzzle-screen): the map's dark wall, the stat pills, a violet board.
 // Over the board the mentor says the status and the game's texts in a bubble (specs/020-mentor-bubble);
-// under it, the theme, the rating and the moves. After the solve, the result opens as a popup over the board.
+// under it, the theme and the moves. After the solve the result opens over the whole screen
+// (specs/035-title-bar), then a new title's celebration, then a streak screen.
 // With the board effects on (specs/019-board-effects) the board stands on a stage that moves it, and
 // the effects draw under and over its pieces; off, the stage stands still and the layers are not there.
 
@@ -61,7 +67,11 @@ export default function PuzzleScreen() {
   const boardTheme = useBoardTheme();
   // The map as the player has it, with the offline solves on top (specs/030-offline-play).
   const { data: journey, pendingSync } = usePlayJourney();
-  const player = usePuzzlePlayer(chapterId, { effects: effectsOn, journey });
+  const auth = useAuth();
+  const userId = auth.status === "signed-in" ? auth.session.user.id : null;
+  // Never shown: offline, the "give up?" question works out the loss from it.
+  const rating = useRating(userId).data ?? null;
+  const player = usePuzzlePlayer(chapterId, { effects: effectsOn, journey, rating });
   const events = effectsOn ? player.events : null;
   useEffectHaptics(events);
   const coordinates = useCoordinatesShown();
@@ -78,7 +88,9 @@ export default function PuzzleScreen() {
       router.back();
       return;
     }
-    Alert.alert(t("puzzle.abandonTitle"), t("puzzle.abandonBody"), [
+    const loss = player.abandonLoss;
+    const cost = loss ? `${t(loss.about ? "puzzle.abandonCostAbout" : "puzzle.abandonCost", { count: loss.amount })} ` : "";
+    Alert.alert(t("puzzle.abandonTitle"), cost + t("puzzle.abandonBody"), [
       { text: t("puzzle.keepPlaying"), style: "cancel" },
       {
         text: t("puzzle.abandonConfirm"),
@@ -129,7 +141,36 @@ export default function PuzzleScreen() {
     if (result.clean && result.rated && !result.pending && isStreakMilestone(result.streak.current)) return "puzzle";
     return null;
   };
+  /** A new title (specs/035-title-bar): its celebration comes after the result, before the streak screens. */
+  const [newTitle, setNewTitle] = useState<{ place: TitlePlace; then: "continue" | "again" } | null>(null);
+  const [titleShown, setTitleShown] = useState(false);
+  const titleReached = (): TitlePlace | null => {
+    const balance = player.result?.balance;
+    const rules = journey?.brush_rules;
+    if (!balance || !rules || titleShown || player.result?.pending) return null;
+    const place = placeAt(balance.after, rules);
+    return place.title > placeAt(balance.before, rules).title ? place : null;
+  };
+  const onTitleContinue = () => {
+    const then = newTitle?.then ?? "continue";
+    setNewTitle(null);
+    afterTitle(then);
+  };
   const afterResult = (then: "continue" | "again") => {
+    const place = titleReached();
+    if (!place) {
+      afterTitle(then);
+      return;
+    }
+    setTitleShown(true);
+    // The map must not celebrate it a second time.
+    if (userId) {
+      titleSeen.note(userId, place);
+      titleSeen.celebrated(userId, place);
+    }
+    setNewTitle({ place, then });
+  };
+  const afterTitle = (then: "continue" | "again") => {
     const kind = streakKind();
     if (kind) {
       setStreakSeen(true);
@@ -144,9 +185,10 @@ export default function PuzzleScreen() {
     else onContinue();
   };
 
-  /** The close button and Android back: Continue on the result (and the day streak), skip a celebration, otherwise ask first. */
+  /** The close button and Android back: Continue on the result (and the screens after it), skip a celebration, otherwise ask first. */
   const onBack = () => {
     if (streakScreen) onStreakContinue();
+    else if (newTitle) onTitleContinue();
     else if (player.status === "result") afterResult("continue");
     else if (player.status === "celebrating") player.skipCelebration();
     else confirmAbandon();
@@ -213,6 +255,17 @@ export default function PuzzleScreen() {
     }
   })();
   const boardWidth = boardSize + FRAME * 2;
+
+  // What the next hint leaves of the brushes; nothing after a wrong move, when hints cost no more.
+  const { hintKeeps } = player;
+  const hintNote =
+    hintKeeps === null || player.hintsLeft === 0
+      ? undefined
+      : hintKeeps === 0
+        ? t("puzzle.hintNone")
+        : hintKeeps === 0.5
+          ? t("puzzle.hintHalf")
+          : t("puzzle.hintShare", { percent: Math.round(hintKeeps * 100) });
 
   // What the Master over the board reacts to: the moves, the hints, the solve and its checkmate, and
   // the player's turn with nothing moving (he thinks then).
@@ -342,12 +395,6 @@ export default function PuzzleScreen() {
                       </AppText>
                     </View>
                   ) : null}
-                  <View style={styles.metaItem}>
-                    <SymbolView name={{ ios: "star.fill", android: "star" }} size={20} tintColor={puzzleColors.metaIcon} />
-                    <AppText style={styles.metaText} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                      {t("puzzle.rating", { rating: assignment.puzzle_rating })}
-                    </AppText>
-                  </View>
                 </View>
               ) : (
                 <View style={styles.metaItems} />
@@ -373,6 +420,7 @@ export default function PuzzleScreen() {
                   <View style={styles.hintButton}>
                     <PuzzleButton
                       title={player.hintsLeft > 0 ? `${t("puzzle.hint")} · ${t("puzzle.hintsLeft", { count: player.hintsLeft })}` : t("puzzle.noHints")}
+                      note={hintNote}
                       disabled={!player.canHint}
                       icon={
                         <SymbolView
@@ -395,14 +443,15 @@ export default function PuzzleScreen() {
       <PuzzleResult
         visible={player.status === "result"}
         result={player.result}
-        helped={(engine?.hintCount ?? 0) > 0}
         accuracy={engine ? solveAccuracy(engine) : 100}
-        puzzleRating={assignment?.puzzle_rating ?? null}
         section={section ?? null}
+        rules={journey?.brush_rules}
+        coins={journey?.player.coins ?? 0}
         onUrlExpired={() => void queryClient.invalidateQueries({ queryKey: queryKeys.journeyAll })}
         onContinue={() => afterResult("continue")}
         onPlayAgain={() => afterResult("again")}
       />
+      {newTitle ? <TitleCelebration place={newTitle.place} onContinue={onTitleContinue} /> : null}
       <DayStreakScreen visible={streakScreen?.kind === "day"} streak={dayStreak} onContinue={onStreakContinue} />
       <PuzzleStreakScreen visible={streakScreen?.kind === "puzzle"} streak={puzzleStreak} onContinue={onStreakContinue} />
     </View>
@@ -420,7 +469,6 @@ const styles = StyleSheet.create({
   // The character's hands rest on the board's frame, over it.
   mentor: { zIndex: 2, marginBottom: -spacing.md },
   meta: { minHeight: 36, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.xs },
-  // The theme over the rating.
   metaItems: { flex: 1, gap: 2 },
   metaItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   metaText: { flexShrink: 1, fontFamily: playFonts.bodyBold, fontSize: 18, lineHeight: 24, color: puzzleColors.meta },

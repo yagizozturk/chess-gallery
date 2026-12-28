@@ -1,51 +1,58 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { aboveLevelBy, coinsNote, formatSolveTime, solveAccuracy } from "@/features/puzzle/result-notes";
+import type { SaveAttemptResult } from "@/api/types";
+import { formatNet, formatSolveTime, resultView, solveAccuracy } from "@/features/puzzle/result-notes";
 
-const coins = (total: number, extra: Partial<{ final_bonus: number; full_collection: number; achievements: number }> = {}) => ({
-  total,
-  puzzle: total,
-  final_bonus: 0,
-  full_collection: 0,
-  achievements: 0,
-  breakdown: null,
-  ...extra,
+const result = (coins: Partial<SaveAttemptResult["coins"]>, extra: Partial<SaveAttemptResult> = {}) =>
+  ({
+    coins: { total: 0, puzzle: 0, lost: 0, final_bonus: 0, full_collection: 0, achievements: 0, breakdown: null, ...coins },
+    revealed_tile_index: 3,
+    ...extra,
+  }) as SaveAttemptResult;
+
+describe("resultView", () => {
+  it("shows what a clean solve earned", () => {
+    expect(resultView(result({ total: 14, puzzle: 14, outcome: "gain" }))).toEqual({ heading: "solved", net: 14, bonus: false, opensTile: true });
+  });
+
+  it("shows 0 after two hints", () => {
+    expect(resultView(result({ outcome: "hints" }))).toMatchObject({ heading: "hinted", net: 0 });
+  });
+
+  it("shows the loss, and nothing when the total was on its threshold", () => {
+    expect(resultView(result({ lost: 4, outcome: "loss" }))).toMatchObject({ heading: "hard", net: -4 });
+    expect(resultView(result({ outcome: "loss" }))).toMatchObject({ heading: "hard", net: null });
+  });
+
+  it("gives one net number with a bonus, up or down", () => {
+    expect(resultView(result({ total: 50, final_bonus: 50, lost: 4, outcome: "loss" }))).toMatchObject({ heading: "hard", net: 46, bonus: true });
+    expect(resultView(result({ total: 60, puzzle: 10, final_bonus: 50, outcome: "gain" }))).toMatchObject({ net: 60, bonus: true });
+  });
+
+  it("opens no tile for a puzzle given up", () => {
+    expect(resultView(result({ lost: 5, outcome: "loss" }, { quit: true, revealed_tile_index: null }))).toEqual({
+      heading: "quit",
+      net: -5,
+      bonus: false,
+      opensTile: false,
+    });
+  });
+
+  it("shows no number on a replay, an already lost puzzle, or before the sync", () => {
+    expect(resultView(result({ outcome: "replay" }, { revealed_tile_index: null }))).toMatchObject({ heading: "solved", net: null });
+    expect(resultView(result({ outcome: "spent" }))).toMatchObject({ heading: "solved", net: null, opensTile: true });
+    expect(resultView(result({ outcome: "loss" }, { pending: true }))).toMatchObject({ heading: "hard", net: null });
+  });
+
+  it("reads an older server's result, which has no outcome", () => {
+    expect(resultView(result({ total: 12, lost: undefined }))).toMatchObject({ heading: "solved", net: 12 });
+    expect(resultView(result({ lost: undefined }))).toMatchObject({ heading: "solved", net: null });
+  });
 });
 
-describe("coinsNote", () => {
-  it("says 'already earned' on a replay", () => {
-    expect(coinsNote({ coins: coins(0), chapter_completed: false })).toBe("noCoins");
-  });
-
-  it("says nothing on a first solve that earned no brushes", () => {
-    expect(coinsNote({ coins: coins(0), chapter_completed: true })).toBeNull();
-  });
-
-  it("says nothing for the puzzle's brushes alone", () => {
-    expect(coinsNote({ coins: coins(12), chapter_completed: true })).toBeNull();
-  });
-
-  it("names the bonuses", () => {
-    expect(coinsNote({ coins: coins(40, { final_bonus: 30 }), chapter_completed: true })).toBe("coinsFinal");
-    expect(coinsNote({ coins: coins(40, { full_collection: 30 }), chapter_completed: true })).toBe("coinsCollection");
-    expect(coinsNote({ coins: coins(70, { final_bonus: 30, achievements: 30 }), chapter_completed: true })).toBe("coinsBoth");
-  });
-});
-
-describe("aboveLevelBy", () => {
-  const result = { rated: true, clean: true, rating_before: 1400 };
-
-  it("gives the points from 100 above the player's rating", () => {
-    expect(aboveLevelBy(result, 1500)).toBe(100);
-    expect(aboveLevelBy(result, 1580.4)).toBe(180);
-    expect(aboveLevelBy(result, 1499)).toBeNull();
-  });
-
-  it("says nothing on a replay, a solve with help, or without a rating", () => {
-    expect(aboveLevelBy({ ...result, rated: false }, 1700)).toBeNull();
-    expect(aboveLevelBy({ ...result, clean: false }, 1700)).toBeNull();
-    expect(aboveLevelBy({ ...result, rating_before: null }, 1700)).toBeNull();
-    expect(aboveLevelBy(result, null)).toBeNull();
+describe("formatNet", () => {
+  it("signs the number", () => {
+    expect([12, -4, 0].map(formatNet)).toEqual(["+12", "−4", "0"]);
   });
 });
 
@@ -54,7 +61,7 @@ describe("solveAccuracy", () => {
     expect(solveAccuracy({ correctMoveCount: 3, wrongMoveCount: 0, hintCount: 0 })).toBe(100);
   });
 
-  it("takes off for wrong moves and hints per player move, as the brushes do", () => {
+  it("takes off for wrong moves and hints per player move", () => {
     expect(solveAccuracy({ correctMoveCount: 2, wrongMoveCount: 1, hintCount: 0 })).toBe(65);
     expect(solveAccuracy({ correctMoveCount: 4, wrongMoveCount: 0, hintCount: 1 })).toBe(88);
     expect(solveAccuracy({ correctMoveCount: 1, wrongMoveCount: 5, hintCount: 2 })).toBe(0);

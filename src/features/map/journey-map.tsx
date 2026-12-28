@@ -3,7 +3,7 @@ import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BackHandler, type FlatList, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import { BackHandler, type FlatList, Modal, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   cancelAnimation,
   Easing,
@@ -24,6 +24,7 @@ import type { GuessResult, Journey, JourneySection, SectionChapter } from "@/api
 import { Chunky } from "@/components/chunky";
 import { TAB_BAR_HEIGHT } from "@/components/tab-bar";
 import { useToast } from "@/components/toast";
+import { useAuth } from "@/features/auth/auth-provider";
 import { SaveAccountReminder } from "@/features/auth/save-account-reminder";
 import { decorationUrl } from "@/features/map/decoration-url";
 import { decorationsByBend } from "@/features/map/decorations";
@@ -66,6 +67,10 @@ import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
 import { takePendingReveal, usePendingReveal } from "@/features/puzzle/pending-reveal";
 import { dropReviewRequest, requestReview, useReviewPrompt } from "@/features/review/review";
 import type { ShareMoment } from "@/features/share/use-share-painting";
+import { TitleBar } from "@/features/titles/title-bar";
+import { TitleCelebration } from "@/features/titles/title-celebration";
+import { placeAt } from "@/features/titles/title-rules";
+import { titleSeen, useTitleDue } from "@/features/titles/title-seen";
 import { useOnline } from "@/lib/network";
 import { darkMapColors, spacing } from "@/theme";
 
@@ -124,6 +129,18 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
   const pending = usePendingReveal();
 
   const { sections } = journey;
+
+  // The title over the map (specs/035-title-bar). One reached by a guess or a sync has its celebration here,
+  // once the map is calm; one reached by a solve had it after the result.
+  const auth = useAuth();
+  const userId = auth.status === "signed-in" ? auth.session.user.id : null;
+  const rules = journey.brush_rules;
+  const total = journey.player.coins;
+  const title = useMemo(() => (rules ? placeAt(total, rules) : null), [rules, total]);
+  useEffect(() => {
+    if (userId && title) titleSeen.note(userId, title);
+  }, [userId, title]);
+  const titleDue = useTitleDue(userId, title);
   const rows = useMemo(() => buildMapRows(sections, width), [sections, width]);
   const currentId = currentChapterId(journey);
   const figurePool = useMemo(() => figureDecorations(journey.figures, decorationUrl), [journey.figures]);
@@ -487,7 +504,9 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
   const guessIndex = sections.findIndex((section) => section.section_id === guess.sectionId);
   const guessSection = sections[guessIndex];
   // The guest's "save your collection" waits until nothing is over the map (after the won painting's viewer).
-  const calm = focused && !pending && !viewer.open && !guess.open && !nextViewer && !popup;
+  const clear = focused && !pending && !viewer.open && !guess.open && !nextViewer && !popup;
+  // A new title comes first.
+  const calm = clear && !titleDue;
   // Linking an account needs the connection (specs/030-offline-play).
   const reminderReady = calm && online;
   const completedPaintings = sections.filter((section) => section.status === "completed").length;
@@ -496,7 +515,12 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {focused ? <StatusBar style="light" /> : null}
-      <TopBar coins={journey.player.coins} cleanStreak={journey.player.clean_streak} pending={pendingSync} />
+      <TopBar
+        coins={total}
+        cleanStreak={journey.player.clean_streak}
+        leading={rules ? <TitleBar total={total} rules={rules} /> : null}
+        pending={pendingSync}
+      />
       <SectionBand
         section={band}
         number={bandSection + 1}
@@ -595,6 +619,16 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
         onClose={onViewerClosed}
         onUrlExpired={onUrlExpired}
       />
+      {title && userId ? (
+        <Modal
+          visible={clear && titleDue && !stepAnim}
+          animationType="fade"
+          statusBarTranslucent
+          onRequestClose={() => titleSeen.celebrated(userId, title)}
+        >
+          <TitleCelebration place={title} onContinue={() => titleSeen.celebrated(userId, title)} />
+        </Modal>
+      ) : null}
       <SaveAccountReminder ready={reminderReady} completedPaintings={completedPaintings} onShow={dropReviewRequest} />
     </View>
   );

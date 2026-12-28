@@ -14,7 +14,7 @@ export type AnalyticsEvents = {
   onboarding_completed: { level: StartLevel };
   /** restart: the idle attempt expired and the same puzzle started over on a new one. offline: from the pack (specs/030). */
   puzzle_started: { puzzle_rating: number; theme: string | null; restart: boolean; offline: boolean };
-  /** first_solve: this solve completed the step (a replay does not). coins: every coin the save paid. */
+  /** first_solve: this solve completed the step (a replay does not). coins: every coin the save paid (what a puzzle takes is brush_lost). */
   puzzle_finished: {
     result: "solved" | "abandoned";
     clean: boolean;
@@ -26,6 +26,10 @@ export type AnalyticsEvents = {
     /** Played from the offline pack: coins are not known until the sync (0 here). */
     offline: boolean;
   };
+  /** level: 1 to 21 the tiers of the seven titles, then one more per star (specs/035-title-bar). */
+  title_level_up: { level: number };
+  /** Brushes a puzzle took (a wrong move, or given up), and the level they were taken at (0: not known). Offline ones come with the sync. */
+  brush_lost: { amount: number; level: number };
   /** section_number: the section's place on the map, from 1. tiles_open: with this one. */
   tile_revealed: { section_number: number; tile_index: number; tiles_open: number; total_tiles: number };
   guess_made: { section_number: number; correct: boolean; tiles_open: number; total_tiles: number };

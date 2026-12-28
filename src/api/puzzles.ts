@@ -20,13 +20,13 @@ function single(rows: PuzzleAssignment[] | null): PuzzleAssignment {
 export function useStartPuzzleAttempt() {
   return useMutation({
     mutationFn: async (chapterId: string) =>
-      single(unwrap(await supabase.rpc("start_puzzle_attempt", { p_chapter_id: chapterId }))),
+      single(unwrap(await supabase.rpc("start_puzzle_attempt", { p_chapter_id: chapterId })) as PuzzleAssignment[] | null),
     retry: 1,
   });
 }
 
 /**
- * get_chapter_preview: the rating and the main theme of the step's puzzle, for the popup on the map.
+ * get_chapter_preview: the main theme of the step's puzzle (and its rating, not shown), for the popup on the map.
  * It assigns the puzzle (Start then plays the same one) but does not start the clock, and calling it
  * again returns the same puzzle, so it can be a query. Fetched once per step: never refetched in the
  * background.
@@ -55,6 +55,11 @@ export function useChapterPreview(chapterId: string | null) {
  */
 export async function recordPuzzleMove(attemptId: string): Promise<void> {
   unwrap(await supabase.rpc("record_puzzle_move", { p_attempt_id: attemptId }));
+}
+
+/** record_wrong_move: as recordPuzzleMove, for a wrong one: the server remembers it even if the app closes (specs/035). */
+export async function recordWrongMove(attemptId: string): Promise<void> {
+  unwrap(await supabase.rpc("record_wrong_move", { p_attempt_id: attemptId }));
 }
 
 /** save_puzzle_attempt: finishes the attempt; rating, coins and tiles are computed on the server. */

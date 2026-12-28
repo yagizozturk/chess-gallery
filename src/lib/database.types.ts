@@ -119,14 +119,14 @@ isOneToOne: false
                   ]
                 },"map_figures": {
                   Row: {
-                    "created_at": string,"kind": Database["public"]['Enums']["decoration_kind"],"storage_path": string
+                    "aspect": number,"created_at": string,"kind": Database["public"]['Enums']["decoration_kind"],"not_with_paintings": (string)[],"role": string,"shape": string | null,"side": string,"storage_path": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"kind": Database["public"]['Enums']["decoration_kind"],"storage_path": string
+                    "aspect"?: number,"created_at"?: string,"kind": Database["public"]['Enums']["decoration_kind"],"not_with_paintings"?: (string)[],"role"?: string,"shape"?: string | null,"side"?: string,"storage_path": string
                   }
                   Update: {
-                    "created_at"?: string,"kind"?: Database["public"]['Enums']["decoration_kind"],"storage_path"?: string
+                    "aspect"?: number,"created_at"?: string,"kind"?: Database["public"]['Enums']["decoration_kind"],"not_with_paintings"?: (string)[],"role"?: string,"shape"?: string | null,"side"?: string,"storage_path"?: string
                   }
                   Relationships: [
                     
@@ -431,14 +431,14 @@ isOneToOne: true
                   ]
                 },"puzzle_attempts": {
                   Row: {
-                    "chapter_id": string,"client_attempt_id": string | null,"client_duration_ms": number | null,"coins_earned": number,"correct_move_count": number,"created_at": string,"duration_ms": number | null,"finished_at": string | null,"hint_count": number,"id": string,"last_move_at": string | null,"max_correct_streak": number,"move_offsets_ms": (number)[] | null,"offline_issue": string | null,"offline_pack_id": string | null,"puzzle_id": string,"rating_after": number | null,"rating_before": number | null,"started_at": string | null,"status": Database["public"]['Enums']["attempt_status"],"user_id": string,"wrong_move_count": number
+                    "brush_outcome": string | null,"chapter_id": string,"client_attempt_id": string | null,"client_duration_ms": number | null,"coins_earned": number,"coins_lost": number,"correct_move_count": number,"created_at": string,"duration_ms": number | null,"finished_at": string | null,"hint_count": number,"id": string,"last_move_at": string | null,"max_correct_streak": number,"mistake": boolean,"move_offsets_ms": (number)[] | null,"offline_issue": string | null,"offline_pack_id": string | null,"puzzle_id": string,"rating_after": number | null,"rating_before": number | null,"started_at": string | null,"status": Database["public"]['Enums']["attempt_status"],"user_id": string,"wrong_move_count": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "chapter_id": string,"client_attempt_id"?: string | null,"client_duration_ms"?: number | null,"coins_earned"?: number,"correct_move_count"?: number,"created_at"?: string,"duration_ms"?: number | null,"finished_at"?: string | null,"hint_count"?: number,"id"?: string,"last_move_at"?: string | null,"max_correct_streak"?: number,"move_offsets_ms"?: (number)[] | null,"offline_issue"?: string | null,"offline_pack_id"?: string | null,"puzzle_id": string,"rating_after"?: number | null,"rating_before"?: number | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["attempt_status"],"user_id": string,"wrong_move_count"?: number
+                    "brush_outcome"?: string | null,"chapter_id": string,"client_attempt_id"?: string | null,"client_duration_ms"?: number | null,"coins_earned"?: number,"coins_lost"?: number,"correct_move_count"?: number,"created_at"?: string,"duration_ms"?: number | null,"finished_at"?: string | null,"hint_count"?: number,"id"?: string,"last_move_at"?: string | null,"max_correct_streak"?: number,"mistake"?: boolean,"move_offsets_ms"?: (number)[] | null,"offline_issue"?: string | null,"offline_pack_id"?: string | null,"puzzle_id": string,"rating_after"?: number | null,"rating_before"?: number | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["attempt_status"],"user_id": string,"wrong_move_count"?: number
                   }
                   Update: {
-                    "chapter_id"?: string,"client_attempt_id"?: string | null,"client_duration_ms"?: number | null,"coins_earned"?: number,"correct_move_count"?: number,"created_at"?: string,"duration_ms"?: number | null,"finished_at"?: string | null,"hint_count"?: number,"id"?: string,"last_move_at"?: string | null,"max_correct_streak"?: number,"move_offsets_ms"?: (number)[] | null,"offline_issue"?: string | null,"offline_pack_id"?: string | null,"puzzle_id"?: string,"rating_after"?: number | null,"rating_before"?: number | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["attempt_status"],"user_id"?: string,"wrong_move_count"?: number
+                    "brush_outcome"?: string | null,"chapter_id"?: string,"client_attempt_id"?: string | null,"client_duration_ms"?: number | null,"coins_earned"?: number,"coins_lost"?: number,"correct_move_count"?: number,"created_at"?: string,"duration_ms"?: number | null,"finished_at"?: string | null,"hint_count"?: number,"id"?: string,"last_move_at"?: string | null,"max_correct_streak"?: number,"mistake"?: boolean,"move_offsets_ms"?: (number)[] | null,"offline_issue"?: string | null,"offline_pack_id"?: string | null,"puzzle_id"?: string,"rating_after"?: number | null,"rating_before"?: number | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["attempt_status"],"user_id"?: string,"wrong_move_count"?: number
                   }
                   Relationships: [
                     {
@@ -672,6 +672,9 @@ isOneToOne: false
 "record_puzzle_move":
 { Args: { "p_attempt_id": string }; Returns: undefined
                            },
+"record_wrong_move":
+{ Args: { "p_attempt_id": string }; Returns: undefined
+                           },
 "save_puzzle_attempt":
 { Args: { "p_attempt_id": string,"p_client_duration_ms": number,"p_correct_move_count": number,"p_hint_count": number,"p_max_correct_streak": number,"p_status": Database["public"]['Enums']["attempt_status"],"p_wrong_move_count": number }; Returns: Json
                            },
@@ -680,7 +683,7 @@ isOneToOne: false
                            },
 "start_puzzle_attempt":
 { Args: { "p_chapter_id": string }; Returns: {
-              "already_completed": boolean,"attempt_id": string,"is_final": boolean,"moves": string,"puzzle_id": string,"puzzle_rating": number,"puzzle_type": Database["public"]['Enums']["puzzle_type"],"setup_move": string,"start_fen": string,"started_at": string,"theme_slug": string,"theme_title": string
+              "already_completed": boolean,"attempt_id": string,"brush_loss": number,"brush_state": string,"had_mistake": boolean,"is_final": boolean,"moves": string,"puzzle_id": string,"puzzle_rating": number,"puzzle_type": Database["public"]['Enums']["puzzle_type"],"setup_move": string,"start_fen": string,"started_at": string,"theme_slug": string,"theme_title": string
             }[]
                            },
 "sync_offline_attempts":
@@ -688,7 +691,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "attempt_status": "started"|"completed"|"failed"|"abandoned"|"expired","currency_reason": "puzzle"|"final_bonus"|"achievement"|"guess_bonus"|"full_collection","decoration_kind": "lottie"|"image","puzzle_type": "tactic"|"opening"|"famous_game","start_level": "beginner"|"easy"|"medium"|"hard"|"expert"
+            "attempt_status": "started"|"completed"|"failed"|"abandoned"|"expired","currency_reason": "puzzle"|"final_bonus"|"achievement"|"guess_bonus"|"full_collection"|"puzzle_loss","decoration_kind": "lottie"|"image","puzzle_type": "tactic"|"opening"|"famous_game","start_level": "beginner"|"easy"|"medium"|"hard"|"expert"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -804,7 +807,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "attempt_status": ["started", "completed", "failed", "abandoned", "expired"],"currency_reason": ["puzzle", "final_bonus", "achievement", "guess_bonus", "full_collection"],"decoration_kind": ["lottie", "image"],"puzzle_type": ["tactic", "opening", "famous_game"],"start_level": ["beginner", "easy", "medium", "hard", "expert"]
+            "attempt_status": ["started", "completed", "failed", "abandoned", "expired"],"currency_reason": ["puzzle", "final_bonus", "achievement", "guess_bonus", "full_collection", "puzzle_loss"],"decoration_kind": ["lottie", "image"],"puzzle_type": ["tactic", "opening", "famous_game"],"start_level": ["beginner", "easy", "medium", "hard", "expert"]
           }
         }
 } as const

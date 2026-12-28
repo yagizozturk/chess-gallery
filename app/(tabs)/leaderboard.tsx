@@ -9,7 +9,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useJourney } from "@/api/journey";
 import { queryKeys } from "@/api/keys";
 import { useLeaderboard } from "@/api/leaderboard";
-import type { LeaderboardPeriod } from "@/api/types";
+import type { LeaderboardEntry, LeaderboardPeriod } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
@@ -19,6 +19,8 @@ import { useOnline } from "@/lib/network";
 import { LeaderboardRow } from "@/features/leaderboard/leaderboard-row";
 import { Podium } from "@/features/leaderboard/podium";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
+import { placeOfLevel } from "@/features/titles/title-rules";
+import { useTitleText } from "@/features/titles/use-title-text";
 import { colors, playFonts, radius, spacing } from "@/theme";
 
 const PADDING = spacing.lg;
@@ -40,7 +42,12 @@ export default function LeaderboardScreen() {
   const weekly = useLeaderboard("weekly");
   const allTime = useLeaderboard("all_time");
   const board = period === "weekly" ? weekly : allTime;
-  const player = useJourney().data?.player;
+  const journey = useJourney().data;
+  const player = journey?.player;
+  // The title beside each name (specs/035-title-bar), from the level the server gives.
+  const titleText = useTitleText();
+  const titleOf = (entry: LeaderboardEntry) =>
+    entry.title_level && journey?.brush_rules ? titleText.full(placeOfLevel(entry.title_level, journey.brush_rules)) : null;
 
   // Coins may have changed on the map since the tab was last open.
   useFocusEffect(
@@ -84,7 +91,7 @@ export default function LeaderboardScreen() {
         {board.data ? (
           <>
             {board.data.ends_at ? <EndsIn endsAt={board.data.ends_at} onEnded={onWeekEnded} /> : null}
-            <Podium entries={entries.slice(0, 3)} width={Math.min(width - 2 * PADDING, MAX_PODIUM)} />
+            <Podium entries={entries.slice(0, 3)} titleOf={titleOf} width={Math.min(width - 2 * PADDING, MAX_PODIUM)} />
             {entries.length === 0 ? <AppText style={styles.empty}>{t("leaderboard.empty")}</AppText> : null}
             {entries.length > 3 ? (
               // A Card: its dark edge is a layer under the face, not a bottom border that made a seam on the corners.
@@ -93,7 +100,7 @@ export default function LeaderboardScreen() {
                   {entries.slice(3).map((entry, index) => (
                     <Fragment key={index}>
                       {index > 0 ? <View style={styles.divider} /> : null}
-                      <LeaderboardRow entry={entry} />
+                      <LeaderboardRow entry={entry} title={titleOf(entry)} />
                     </Fragment>
                   ))}
                 </Card>
@@ -127,7 +134,7 @@ export default function LeaderboardScreen() {
 
       {me ? (
         <View style={styles.footer}>
-          <LeaderboardRow entry={me} variant="me" />
+          <LeaderboardRow entry={me} title={titleOf(me)} variant="me" />
         </View>
       ) : null}
     </SafeAreaView>

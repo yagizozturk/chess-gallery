@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 
 import { journey, pack } from "@/features/offline/__tests__/fixtures";
-import { offlineAssignment, offlineResult, queuedAttempt } from "@/features/offline/offline-attempt";
+import { offlineAssignment, offlineOutcome, offlineResult, queuedAttempt } from "@/features/offline/offline-attempt";
 import { applyOfflineProgress } from "@/features/offline/optimistic-journey";
 
 const finish = {
@@ -60,6 +60,27 @@ describe("offline attempt", () => {
       clean: false,
     });
     expect(result.coins.total).toBe(0);
+  });
+
+  it("opens nothing for a puzzle given up, and stays on its step", () => {
+    const p = pack();
+    const result = offlineResult(journey(), p, queuedAttempt(p, p.steps[0]!, { ...finish, status: "abandoned" }));
+    expect(result).toMatchObject({ quit: true, pending: true, chapter_completed: false, revealed_tile_index: null, next_chapter_id: "A3" });
+    expect(result.coins.outcome).toBe("loss");
+  });
+
+  it("knows the kind of the outcome, not the amount", () => {
+    const p = pack();
+    const attempt = (over: Partial<typeof finish> & { mistakeBefore?: boolean }) =>
+      queuedAttempt(p, p.steps[0]!, { ...finish, wrongMoveCount: 0, ...over });
+    const factors = [1, 0.5, 0];
+    expect(offlineOutcome(attempt({}), "open", factors)).toBe("gain");
+    expect(offlineOutcome(attempt({ hintCount: 1 }), "open", factors)).toBe("gain");
+    expect(offlineOutcome(attempt({ hintCount: 2 }), "open", factors)).toBe("hints");
+    expect(offlineOutcome(attempt({ hintCount: 2, wrongMoveCount: 3 }), "open", factors)).toBe("loss");
+    expect(offlineOutcome(attempt({ mistakeBefore: true }), "open", factors)).toBe("loss");
+    expect(offlineOutcome(attempt({ wrongMoveCount: 1 }), "lost", factors)).toBe("spent");
+    expect(offlineOutcome(attempt({ wrongMoveCount: 1 }), "solved", factors)).toBe("replay");
   });
 
   it("completes the painting on its last tile", () => {

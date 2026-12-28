@@ -7,9 +7,9 @@ export const POPUP_GAP = 10;
 export const POPUP_MARGIN = 12;
 /**
  * The popup's height, for the placement only (its text grows with the font size, so this is generous):
- * title, two lines, the button and the padding.
+ * title, a line, the button and the padding.
  */
-export const POPUP_HEIGHT = 196;
+export const POPUP_HEIGHT = 174;
 
 export type PopupPlace = {
   /** Under the step (the arrow on top) or over it. */

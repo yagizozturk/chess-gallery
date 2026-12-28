@@ -59,6 +59,8 @@ export type QueuedAttempt = {
   wrongMoveCount: number;
   hintCount: number;
   maxCorrectStreak: number;
+  /** A wrong move was made in this puzzle on an earlier visit that never ended (specs/035). */
+  mistakeBefore?: boolean;
   /** The tile it opens (a solve), for the map until the sync. */
   tileIndex: number;
 };

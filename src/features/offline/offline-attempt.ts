@@ -1,4 +1,4 @@
-import type { Journey, PuzzleAssignment, SaveAttemptResult } from "@/api/types";
+import type { BrushOutcome, BrushState, Journey, PuzzleAssignment, SaveAttemptResult } from "@/api/types";
 import type { OfflinePack, OfflinePackStep, QueuedAttempt } from "@/features/offline/types";
 
 // An attempt played from the pack (specs/030-offline-play): the puzzle as start_puzzle_attempt would
@@ -33,6 +33,7 @@ export type OfflineFinish = {
   wrongMoveCount: number;
   hintCount: number;
   maxCorrectStreak: number;
+  mistakeBefore?: boolean;
 };
 
 export function queuedAttempt(pack: OfflinePack, step: OfflinePackStep, finish: OfflineFinish): QueuedAttempt {
@@ -50,24 +51,39 @@ export function queuedAttempt(pack: OfflinePack, step: OfflinePackStep, finish: 
     wrongMoveCount: finish.wrongMoveCount,
     hintCount: finish.hintCount,
     maxCorrectStreak: finish.maxCorrectStreak,
+    mistakeBefore: finish.mistakeBefore ?? false,
     tileIndex: step.tile_index,
   };
 }
 
+/** What the sync will say of the attempt, as far as the app can tell: the kind, not the amount. */
+export function offlineOutcome(attempt: QueuedAttempt, state: BrushState, hintFactors: number[] | undefined): BrushOutcome {
+  if (state === "solved") return "replay";
+  if (state === "lost") return "spent";
+  if (attempt.status === "abandoned" || attempt.wrongMoveCount > 0 || attempt.mistakeBefore) return "loss";
+  return hintFactors?.[attempt.hintCount] === 0 ? "hints" : "gain";
+}
+
 /**
- * The result screen of an offline solve: the tile it opens, whether the painting is now whole, the
- * next step. Brushes and rating are not known until the sync (`pending`). `journey` is the map before
- * this solve (the optimistic one, with the queue so far).
+ * The result screen of an attempt that ended offline: for a solve, the tile it opens, whether the
+ * painting is now whole, the next step. Brushes and rating are not known until the sync (`pending`).
+ * `journey` is the map before this attempt (the optimistic one, with the queue so far).
  */
-export function offlineResult(journey: Journey | undefined, pack: OfflinePack, attempt: QueuedAttempt): SaveAttemptResult {
+export function offlineResult(
+  journey: Journey | undefined,
+  pack: OfflinePack,
+  attempt: QueuedAttempt,
+  state: BrushState = "open",
+): SaveAttemptResult {
+  const solved = attempt.status === "completed";
   const section = journey?.sections.find((s) => s.section_id === attempt.sectionId);
-  const tilesOpen = (section?.tiles_open ?? 0) + 1;
+  const tilesOpen = (section?.tiles_open ?? 0) + (solved ? 1 : 0);
   const total = section?.total_tiles ?? Number.POSITIVE_INFINITY;
   const index = pack.steps.findIndex((step) => step.chapter_id === attempt.chapterId);
   const next = index >= 0 ? (pack.steps[index + 1]?.chapter_id ?? null) : null;
   return {
     attempt_id: attempt.clientAttemptId,
-    clean: attempt.wrongMoveCount === 0 && attempt.hintCount === 0,
+    clean: solved && attempt.wrongMoveCount === 0 && attempt.hintCount === 0,
     rated: false,
     duration_ms: attempt.durationMs,
     rating_before: null,
@@ -76,6 +92,8 @@ export function offlineResult(journey: Journey | undefined, pack: OfflinePack, a
     coins: {
       total: 0,
       puzzle: 0,
+      lost: 0,
+      outcome: offlineOutcome(attempt, state, journey?.brush_rules?.hint_factors),
       final_bonus: 0,
       full_collection: 0,
       achievements: 0,
@@ -85,13 +103,14 @@ export function offlineResult(journey: Journey | undefined, pack: OfflinePack, a
       current: journey?.player.clean_streak ?? 0,
       best: journey?.player.clean_streak ?? 0,
     },
-    chapter_completed: true,
-    section_completed: tilesOpen >= total,
-    revealed_tile_index: attempt.tileIndex,
+    chapter_completed: solved,
+    section_completed: solved && tilesOpen >= total,
+    revealed_tile_index: solved ? attempt.tileIndex : null,
     guess_unlocked: false,
-    next_chapter_id: next,
+    next_chapter_id: solved ? next : attempt.chapterId,
     achievements: [],
     day_streak: null,
     pending: true,
+    quit: !solved,
   };
 }

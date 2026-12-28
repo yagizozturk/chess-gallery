@@ -1,0 +1,39 @@
+# Feature Specification: Unvan barı
+
+**Feature Branch**: `035-title-bar` (main'de) | **Created**: 2026-12-28 | **Status**: Uygulandı (bulutta değil)
+034 numarası `bonus-games` branch'inde kullanıldığı için 035.
+
+## Özet
+Her çözümde net bir ödül hissi. Tek görünen sayı fırça (kodda coins); toplamı bir unvan barını doldurur. Yeni para birimi yok, fırça harcanmaz, rating hiçbir ekranda gösterilmez.
+
+## Kurallar
+- FR-001 7 unvan × 3 kademe: Ziyaretçi, Çırak, Kalfa, Ressam, Usta, Büyük Usta, Efsane (Visitor, Apprentice, Journeyman, Painter, Master, Maestro, Legend). Eşikler 0, 20, 60, 120, 200, 300, 450, 650, 900, 1200, 1600, 2100, 2700, 3500, 4500, 5800, 7500, 9500, 12000, 15000, 19000. Sonra her 3000 fırça bir yıldız, üst sınır yok.
+- FR-002 Seviye toplam fırçadan hesaplanır (saklanmaz). Kayıp toplamı bulunulan kademenin ya da yıldızın eşiğinin altına indirmez.
+- FR-003 Kazanç: yanlışsız çözüm, `10 × zorluk × süre × seri × ipucu payı`. İpucu payı 0/1/2 ipucuda 1, 0,5, 0; eski doğruluk çarpanının yerine geçer.
+- FR-004 Kayıp: en az bir yanlış hamleyle çözmek ya da bırakmak. `round(10 × clamp(1 + (oyuncu − bulmaca)/400, 0,5, 1,5) × k)`, k: 0,3 0,4 0,5 0,6 0,7 0,8 1,0. Yanlış ve ipucu sayısı değiştirmez. Bulmaca bitmez, çözünce kare açılır.
+- FR-005 Aynı bulmacada en fazla bir kayıp; sonra çözmek 0 fırça, kare açılır. Tekrar oynamada ne kazanç ne kayıp. Tablo bonusu ve başarım ödülleri her durumda verilir.
+- FR-006 Uygulamanın kapanması ve 10 dk boşta kalma kayıp yazmaz; o bulmacada yapılan yanlış unutulmaz.
+- FR-007 Hesap sadece sunucuda. Ledger'a gerçekten düşen miktar yazılır (`puzzle_loss`, negatif). Çevrimdışı kuyruk oynanma sırasıyla aynı kurala girer.
+- FR-008 Sıralama net fırçayı sayar; 0 ve altı listede yoktur, kendi satırında 0 görünür.
+- FR-009 Bütün sayılar tek yerde: `app_config.brush_rules`; uygulama `get_journey.brush_rules`'tan alır.
+
+## Ekranlar
+- FR-010 İpucu butonunda küçük yazı: ilk ipucuda "Yarım fırça", ikincide "0 fırça". Yanlış yapıldıysa, tekrar oynamada ya da bulmaca kaybedildiyse yok.
+- FR-011 Bırakma penceresi kaybedilecek fırçayı yazar (0 ise yazmaz; çevrimdışında "yaklaşık").
+- FR-012 Sonuç ekranı: başlık, tablo, boya tüpü. 0–1,0 sn büyük tablo ve açılan kare; 1,0–1,4 tablo %40'a küçülüp başlığın altına çıkar, tüp belirir; 1,4–2,6 haznede sayı, boya hareket eder (kazançta tek ses ve hafif titreşim); 2,6–3,0 unvan + kademe, "Sonraki kademeye N fırça", "16 sn · %50 doğruluk". Süreler `result-timing.ts`.
+- FR-013 Durumlar: kazanç "Bulmaca çözüldü!" +N; iki ipucu "İpucuyla çözüldü" 0; yanlışla "Zor oldu ama çözdün!" −N; bırakma "Bu sefer olmadı", tablo baştan küçük. Eşikteyse −N yok. Bonus tek net sayıda, yanında "tablo bonusu". Kademe: boya üste vurur, tüp parlar, boşalır, artan dolar.
+- FR-014 Yeni unvan: Devam'a basınca tam ekran kutlama (konfeti sadece burada, usta, balonda metin), sonra seri ekranları. Tahmin bonusu ya da senkronla gelen yeni unvan haritada kutlanır.
+- FR-015 Devam baştan çalışır; ekrana dokunmak son hale atlar; "Hareketi azalt" doğrudan son hal; iPhone SE'de kaydırmadan sığar.
+- FR-016 Harita üst barında unvan, kademe, ince yatay tüp, "Sonraki kademeye N fırça". Profilde aynı bar ve 7 unvan (ulaşılmamışlar soluk). Sıralamada ismin altında unvan ve yıldız.
+- FR-017 Rating kalktı: sonuç ekranı, Profil, adım popup'ı, bulmaca ekranı.
+
+## Teknik
+- Migration: `20261228120000_title_bar_enum.sql`, `20261228120100_title_bar.sql`. Yeni sütunlar `puzzle_attempts.mistake`, `brush_outcome`, `coins_lost`; yeni RPC `record_wrong_move`.
+- `save_puzzle_attempt` cevabı: `coins.lost`, `coins.outcome` (gain, hints, loss, spent, replay, unpaid), `balance { before, after }`. `coins.total` hiç negatif olmaz, eski sürüm bozulmaz.
+- Çevrimdışında fırça miktarı bilinmez: tüpte "Bekliyor", sayı senkronla gelir.
+- Mevcut oyuncu: cihaz ilk açılışta bulunduğu seviyeyi sessizce kaydeder (`title-seen.ts`), geçmiş kutlanmaz.
+- PostHog: `title_level_up { level }`, `brush_lost { amount, level }`.
+- `bonus-games` main'e birleşirken: o branch de `finish_attempt`, `start_puzzle_attempt` ve `get_journey`'i yeniden tanımlıyor; bu migration daha geç tarihli olduğu için ikisi elle birleştirilmeli.
+
+## Doğrulama
+- pgTAP: `021_title_bar.test.sql`. Jest: `src/features/titles/__tests__`, `src/features/puzzle/__tests__`.

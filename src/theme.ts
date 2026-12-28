@@ -257,7 +257,7 @@ export const boardColors = {
 export const puzzleColors = {
   wall: "#14162E", // darkMapColors.background
   text: "#FFFFFF",
-  meta: "#B49CFF", // theme and rating under the title
+  meta: "#B49CFF", // the theme under the board
   metaIcon: "#FCC233",
   button: "#7B5CE6", // the back button and the moves pill
   buttonEdge: "#5238B8",
@@ -269,15 +269,6 @@ export const puzzleColors = {
   disabledEdge: "#22263E",
   disabledText: "#7C82A6",
   card: "#212543", // result cards
-  // The result screen's four boxes (specs/022-result-screen): a coloured band with the name over a dark face.
-  statTime: "#4FC3F7",
-  statAccuracy: "#5EE6A8",
-  statBrushes: "#C9A7FF",
-  statRating: "#FFD43B",
-  statLabel: "#1F1B4D", // the name on the band
-  statFace: "#1A1D38",
-  kudos: "#FFD43B", // "Above your level!", "Perfect!"
-  glow: "#7B5CE6", // the soft light behind the painting
   cardBorder: "#34365E",
   correct: "#6EE7A0",
   wrong: "#FF7A7A",
@@ -296,6 +287,19 @@ export const puzzleColors = {
   bubbleCorrect: "#1F9D55",
   bubbleLabel: "#6B4CD9", // "FORK!", "CHECKMATE!"
   bubbleCombo: "#F2861C", // "COMBO x3"
+} as const;
+
+/** The paint tube of the titles (specs/035-title-bar): the painting's cream frame, a dark inside, violet paint. */
+export const tubeColors = {
+  frame: "#FAE1C0", // darkMapColors.frame
+  frameEdge: "#DCBA9D", // darkMapColors.frameShade
+  empty: "#0D0F26",
+  paintTop: "#9A63F5",
+  paintBottom: "#5B2BD6",
+  film: "#B892FF", // the lighter wave behind the surface
+  gleam: "rgba(255, 255, 255, 0.35)",
+  shine: "rgba(255, 255, 255, 0.55)", // a level passed
+  halo: "#9A6BFF",
 } as const;
 
 /** The day streak screen (specs/024-day-streak-screen), after its mockup: fire on the dark wall. */

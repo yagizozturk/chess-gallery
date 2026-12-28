@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { useJourney } from "@/api/journey";
-import { useProfile, useRating } from "@/api/profile";
+import { useProfile } from "@/api/profile";
 import { AppText } from "@/components/app-text";
 import { Card } from "@/components/card";
 import { Screen } from "@/components/screen";
@@ -17,7 +17,8 @@ import { SignOutButton } from "@/features/auth/sign-out-button";
 import { NameCard, type NameInput } from "@/features/settings/name-card";
 import { SettingsCards } from "@/features/settings/settings-cards";
 import { withButtonSound } from "@/features/sound/button-sound";
-import { colors, playFonts, radius, spacing } from "@/theme";
+import { TitleCard } from "@/features/titles/title-card";
+import { colors, playFonts, spacing } from "@/theme";
 
 const PORTRAIT: ImageSource = require("../../assets/settings/profile-lisa.png");
 const STREAK_ICON: ImageSource = require("../../assets/icons/icon-streak.png");
@@ -28,9 +29,9 @@ export default function ProfileScreen() {
   const auth = useAuth();
   const user = auth.status === "signed-in" ? auth.session.user : null;
   const profile = useProfile(user?.id ?? null).data;
-  const rating = useRating(user?.id ?? null).data;
   // The map's numbers, from the cached get_journey: hidden until it has loaded once.
-  const player = useJourney().data?.player;
+  const journey = useJourney().data;
+  const player = journey?.player;
   // The name (with its pencil) opens the username field further down.
   const nameInput = useRef<NameInput>(null);
   // A tap on the day streak plays the day streak screen again (it only comes once a day).
@@ -65,17 +66,10 @@ export default function ProfileScreen() {
           <SymbolView name={{ ios: "pencil", android: "edit" }} size={22} weight="bold" tintColor={colors.accent} />
         </Pressable>
 
-        {rating != null ? (
-          <View style={styles.ratingEdge}>
-            <View style={styles.rating}>
-              <SymbolView name={{ ios: "star.fill", android: "star" }} size={26} tintColor={colors.gold} />
-              <AppText style={styles.ratingText}>{t("profile.rating", { rating })}</AppText>
-            </View>
-          </View>
-        ) : null}
-
         <SignOutButton style={styles.signOut} />
       </Card>
+
+      {player && journey?.brush_rules ? <TitleCard total={player.coins} rules={journey.brush_rules} /> : null}
 
       {player ? (
         <View style={styles.stats}>
@@ -138,7 +132,6 @@ function Stat({ icon, value, label, onPress }: StatProps) {
 
 const PORTRAIT_WIDTH = 240;
 const ARCH_WIDTH = 120;
-const RATING_EDGE = 5;
 
 const styles = StyleSheet.create({
   header: { marginTop: spacing.sm },
@@ -165,18 +158,6 @@ const styles = StyleSheet.create({
   name: { flexDirection: "row", alignItems: "center", gap: spacing.sm, maxWidth: "100%" },
   nameText: { flexShrink: 1, fontSize: 32, lineHeight: 38 },
   pressed: { opacity: 0.7 },
-  ratingEdge: { alignSelf: "stretch", marginHorizontal: spacing.lg, borderRadius: radius.pill, paddingBottom: RATING_EDGE, backgroundColor: colors.violetEdge },
-  rating: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-    minHeight: 52,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.pill,
-    backgroundColor: colors.violet,
-  },
-  ratingText: { fontFamily: playFonts.heading, fontSize: 22, lineHeight: 28, color: colors.text, fontVariant: ["tabular-nums"] },
   signOut: { alignSelf: "stretch", marginHorizontal: spacing.lg },
   stats: { flexDirection: "row", gap: spacing.md },
   // Half of the row each: the card itself, or the pressable around it.

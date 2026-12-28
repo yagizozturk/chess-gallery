@@ -1,6 +1,7 @@
 // Shapes of the jsonb the RPCs return (the generated types only say `Json`).
 // Keep in step with supabase/migrations/*: complete_onboarding, get_journey, guess_painting,
 // save_puzzle_attempt.
+import type { BrushRules } from "@/features/titles/title-rules";
 import type { Database } from "@/lib/database.types";
 
 type PublicSchema = Database["public"];
@@ -11,11 +12,29 @@ export type Profile = Pick<PublicSchema["Tables"]["profiles"]["Row"], "id" | "di
 
 /** start_puzzle_attempt row. */
 type AssignmentRow = PublicSchema["Functions"]["start_puzzle_attempt"]["Returns"][number];
-/** start_puzzle_attempt. theme_*: the puzzle's heaviest theme, null when it has none. */
-export type PuzzleAssignment = Omit<AssignmentRow, "theme_slug" | "theme_title"> & {
+/**
+ * start_puzzle_attempt. theme_*: the puzzle's heaviest theme, null when it has none. The last three
+ * (specs/035-title-bar) are missing when the puzzle comes from an offline pack.
+ */
+export type PuzzleAssignment = Omit<AssignmentRow, "theme_slug" | "theme_title" | "brush_state" | "had_mistake" | "brush_loss"> & {
   theme_slug: string | null;
   theme_title: string | null;
+  brush_state?: BrushState;
+  /** A wrong move was made in it on an earlier visit that never ended. */
+  had_mistake?: boolean;
+  /** What giving up, or a solve with a wrong move, takes now; 0 when nothing can be lost. */
+  brush_loss?: number;
 };
+
+/** open: the puzzle can earn or cost brushes. lost: it cost them before. solved: a replay. */
+export type BrushState = "open" | "lost" | "solved";
+
+/**
+ * What a finished puzzle did to the brushes. gain: earned. hints: solved, nothing left after the hints.
+ * loss: a wrong move, or given up (0 at a level's threshold). spent: lost on this puzzle before. replay:
+ * solved before. unpaid: an offline solve that did not add up.
+ */
+export type BrushOutcome = "gain" | "hints" | "loss" | "spent" | "replay" | "unpaid";
 
 /** get_chapter_preview: what the step popup on the map shows. theme_*: as in PuzzleAssignment. */
 export type ChapterPreview = {
@@ -147,6 +166,8 @@ export type Journey = {
    * move and no hint, on the stat bars); day_streak: days in a row with a solve, Europe/Istanbul (profile).
    */
   player: { coins: number; clean_streak: number; day_streak: number };
+  /** Titles, tiers and stars, and the loss and hint numbers (specs/035). Missing in a journey kept from before 2026-12-28. */
+  brush_rules?: BrushRules;
 };
 
 export type GuessResult = {
@@ -168,16 +189,22 @@ export type SaveAttemptResult = {
   rating_after: number | null;
   rating_delta: number | null;
   coins: {
+    /** Everything earned, never negative; what was lost is apart. */
     total: number;
     puzzle: number;
+    /** Brushes the puzzle took (specs/035). */
+    lost?: number;
+    outcome?: BrushOutcome;
     final_bonus: number;
     /** Every tile of the section is now open: paid once per section. */
     full_collection: number;
     /** Coins of the achievements this save granted. */
     achievements: number;
-    /** coins = round(base × difficulty × accuracy/100 × time × streak); null when the solve earns no coins. */
-    breakdown: { coins: number; base: number; difficulty: number; accuracy: number; time: number; streak: number } | null;
+    /** coins = round(base × difficulty × time × streak × hints); null when the solve earns no coins. accuracy: shown only. */
+    breakdown: { coins: number; base: number; difficulty: number; accuracy: number; time: number; streak: number; hints: number } | null;
   };
+  /** The brush total before and after this save, bonuses included. */
+  balance?: { before: number; after: number };
   streak: { current: number; best: number };
   chapter_completed: boolean;
   section_completed: boolean;
@@ -193,6 +220,8 @@ export type SaveAttemptResult = {
    * streak are not known yet; the tile and the next step are.
    */
   pending?: boolean;
+  /** The app's own mark: the puzzle was given up, not solved. */
+  quit?: boolean;
 };
 
 /** The day streak after a solve (specs/024-day-streak-screen), Europe/Istanbul days. */
@@ -227,6 +256,8 @@ export type LeaderboardEntry = {
   coins: number;
   /** Picks the avatar piece; null before onboarding. */
   start_level: StartLevel | null;
+  /** The level of all their brushes, on both boards (title-rules.ts placeOfLevel). */
+  title_level?: number;
   is_me: boolean;
 };
 

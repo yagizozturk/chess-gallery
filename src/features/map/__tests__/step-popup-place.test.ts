@@ -15,7 +15,7 @@ describe("placePopup", () => {
 
   it("glides just enough to fit under the step when it fits neither way", () => {
     const anchor = { x: 100, top: 900, bottom: 970 };
-    expect(placePopup(anchor, 700, 400)).toEqual({ side: "below", scrollTo: anchor.bottom + ROOM - 400 });
+    expect(placePopup(anchor, 730, 400)).toEqual({ side: "below", scrollTo: anchor.bottom + ROOM - 400 });
   });
 });
 

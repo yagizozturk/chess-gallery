@@ -280,7 +280,8 @@ select is((select v -> 'results' -> 0 ->> 'issue' from t where k = 'r_long'), nu
 select is((pg_temp.attempt('19190000-0000-4000-8000-000000000007')).duration_ms, 600000, 'it counts as 10 minutes');
 select is((pg_temp.attempt('19190000-0000-4000-8000-000000000007')).client_duration_ms, 900000, 'the app''s figure is kept');
 
--- An abandon, then a solve of the same step: the first try is rated, the second pays.
+-- An abandon, then a solve of the same puzzle: the first try is rated and lost, the second opens the tile
+-- and pays nothing (specs/035-title-bar).
 insert into t values ('retry', jsonb_build_array(
   pg_temp.item(1, 8, '19190000-0000-4000-8000-000000000008', now() + interval '102 seconds',
     p_status => 'abandoned', p_duration => 6000, p_offsets => array[5000], p_correct => 0, p_wrong => 1),
@@ -293,7 +294,8 @@ reset role;
 
 select is((pg_temp.attempt('19190000-0000-4000-8000-000000000008')).status, 'abandoned'::public.attempt_status, 'the abandon is saved');
 select is((select v -> 'results' -> 1 -> 'result' ->> 'rated' from t where k = 'r_retry'), 'false', 'the second try is not rated');
-select ok(pg_temp.done(1, 8) and (pg_temp.attempt('19190000-0000-4000-8000-000000000018')).coins_earned > 0, 'the solve opens the tile and pays');
+select is((pg_temp.attempt('19190000-0000-4000-8000-000000000008')).brush_outcome, 'loss', 'giving up is a loss');
+select ok(pg_temp.done(1, 8) and (pg_temp.attempt('19190000-0000-4000-8000-000000000018')).coins_earned = 0, 'the solve opens the tile, for no brushes');
 
 -- Two devices, the same step: the first sync wins.
 insert into t values
