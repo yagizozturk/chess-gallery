@@ -11,7 +11,7 @@ export type ResultView = {
   net: number | null;
   /** A painting or achievement bonus is part of the number. */
   bonus: boolean;
-  /** The painting starts large, its new tile opening; else it stands small from the start. */
+  /** The painting comes first, its new tile opening; else the screen starts with the tube. */
   opensTile: boolean;
 };
 
@@ -34,6 +34,51 @@ export function resultView(result: SaveAttemptResult): ResultView {
     bonus: !result.pending && bonus,
     opensTile: result.revealed_tile_index !== null,
   };
+}
+
+/** One of the three things the player's own play adds to the brushes. */
+export type SolveMark = {
+  kind: "clean" | "speed" | "streak";
+  /** 0 to 1; 1: nothing was left on the table here. */
+  fill: number;
+};
+
+export type SolveMarks = {
+  marks: SolveMark[];
+  /** Clean solves in a row the player came with, up to STREAK_FULL. */
+  streak: number;
+  /** A loss: the marks earned nothing, so they stand empty and dim. */
+  dim: boolean;
+  /** All three full: the most this puzzle could give. */
+  masterpiece: boolean;
+};
+
+// How far private.puzzle_coins moves each factor: the time from 0.8 to 1, the streak from 1 to 1.5 (0.1 a solve).
+const SLOWEST = 0.8;
+const STREAK_STEP = 0.1;
+/** Clean solves in a row before this one that fill the streak. */
+export const STREAK_FULL = 5;
+
+/**
+ * The three marks under the tube: clean (no wrong move, no hint), speed, streak. The puzzle's difficulty counts
+ * too but is not the player's doing, so it is not shown. null when nothing was at stake or it is not known yet.
+ */
+export function solveMarks(result: SaveAttemptResult): SolveMarks | null {
+  const { breakdown } = result.coins;
+  if (result.pending || result.quit) return null;
+  if (outcomeOf(result) === "loss") {
+    const marks = (["clean", "speed", "streak"] as const).map((kind) => ({ kind, fill: 0 }));
+    return { marks, streak: 0, dim: true, masterpiece: false };
+  }
+  if (!breakdown || breakdown.hints === undefined) return null;
+  const share = (value: number) => Math.min(1, Math.max(0, Math.round(value * 1000) / 1000));
+  const streak = Math.min(STREAK_FULL, Math.max(0, Math.round((breakdown.streak - 1) / STREAK_STEP)));
+  const marks: SolveMark[] = [
+    { kind: "clean", fill: share(breakdown.hints) },
+    { kind: "speed", fill: share((breakdown.time - SLOWEST) / (1 - SLOWEST)) },
+    { kind: "streak", fill: streak / STREAK_FULL },
+  ];
+  return { marks, streak, dim: false, masterpiece: marks.every((mark) => mark.fill === 1) };
 }
 
 /** "+12", "−4", "0", with a real minus sign. */

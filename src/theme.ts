@@ -300,6 +300,14 @@ export const tubeColors = {
   gleam: "rgba(255, 255, 255, 0.35)",
   shine: "rgba(255, 255, 255, 0.55)", // a level passed
   halo: "#9A6BFF",
+  level: "#FFFFFF", // the line on the paint
+  // A masterpiece: the frame, and a full mark.
+  gold: "#FFC83D",
+  goldEdge: "#E08A1E",
+  goldLight: "#FFE58A",
+  sealText: "#4A2A00",
+  mark: "#8B5CF0", // a mark that is not full
+  markTrack: "#2A2D52",
 } as const;
 
 /** The day streak screen (specs/024-day-streak-screen), after its mockup: fire on the dark wall. */

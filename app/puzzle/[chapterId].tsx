@@ -444,6 +444,8 @@ export default function PuzzleScreen() {
         visible={player.status === "result"}
         result={player.result}
         accuracy={engine ? solveAccuracy(engine) : 100}
+        hints={engine?.hintCount ?? 0}
+        mistakes={engine?.wrongMoveCount ?? 0}
         section={section ?? null}
         rules={journey?.brush_rules}
         coins={journey?.player.coins ?? 0}

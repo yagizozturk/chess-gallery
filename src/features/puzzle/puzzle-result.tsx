@@ -8,7 +8,6 @@ import Animated, {
   cancelAnimation,
   Easing,
   FadeIn,
-  useAnimatedReaction,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -17,38 +16,41 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { scheduleOnRN } from "react-native-worklets";
 
 import type { JourneySection, SaveAttemptResult } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { HeadingGlyphs } from "@/components/heading-glyphs";
 import { TileMosaic } from "@/features/map/tile-mosaic";
+import { MasterpieceSeal, SEAL_WIDTH } from "@/features/puzzle/masterpiece-seal";
 import { PuzzleButton } from "@/features/puzzle/puzzle-ui";
-import { formatNet, formatSolveTime, resultView } from "@/features/puzzle/result-notes";
+import { formatNet, formatSolveTime, resultView, solveMarks } from "@/features/puzzle/result-notes";
 import { fillPlan, RESULT_TIMING } from "@/features/puzzle/result-timing";
+import { MARKS_HEIGHT, SolveMarksView } from "@/features/puzzle/solve-marks";
+import { CountText, NEXT_HEIGHT, NextMark, TotalMark } from "@/features/puzzle/tube-marks";
 import { useSoundEnabled } from "@/features/settings/sound-setting";
 import { withButtonSound } from "@/features/sound/button-sound";
-import { PaintTube } from "@/features/titles/paint-tube";
+import { EDGE, PaintTube } from "@/features/titles/paint-tube";
 import { tubeShape } from "@/features/titles/tube-path";
-import { type BrushRules, fillLegs, placeAt } from "@/features/titles/title-rules";
+import { type BrushRules, fillLegs, placeAt, placeOfLevel } from "@/features/titles/title-rules";
 import { useTitleText } from "@/features/titles/use-title-text";
 import { colors, darkMapColors, playFonts, spacing } from "@/theme";
 
 // The result screen (specs/035-title-bar): over the whole puzzle screen once the attempt is saved (and the
-// board's celebration is over). One thing at a time: the painting, large, its new tile opening; then it shrinks
-// under the title and the paint tube takes the middle, the number counting in its bowl while the paint
-// rises or sinks; then the player's title and what is left to the next level. A tap jumps to the end.
-// The clock is in result-timing.ts. No confetti here: that is for a new title (title-celebration.tsx).
+// board's celebration is over). One thing at a time: the painting, large, its new tile opening; it is lifted
+// away and the paint tube takes its place, the number counting in its bowl while the paint and the line with
+// the player's brushes rise or sink; then the title and three thin bars, what was done fully and what was not.
+// All three full is a masterpiece: a seal, and the tube's frame in gold. A tap jumps to the end. The clock is
+// in result-timing.ts. No confetti here: that is for a new title (title-celebration.tsx).
 
 const REWARD = require("../../../assets/audio/combo_x3.wav");
 
 /** The content's width on a wide screen. */
 const MAX_CONTENT = 460;
-/** The painting's cream frame: heavy enough to still be one when small. */
+/** The painting's cream frame. */
 const PAINTING_FRAME = 8;
 const FRAME_EDGE = 5;
-/** What the painting shrinks to under the title. */
-const SMALL = 0.4;
+/** How far up the painting goes as it is lifted away. */
+const LIFT = 70;
 const MAX_TUBE = 320;
 const MIN_TUBE = 130;
 const BONUS_HEIGHT = 28;
@@ -60,6 +62,9 @@ type PuzzleResultProps = {
   result: SaveAttemptResult | null;
   /** The attempt's accuracy (0–100) as the app counts it; the server's figure wins when it sends one. */
   accuracy: number;
+  /** The hints taken and the wrong moves made in this attempt. */
+  hints: number;
+  mistakes: number;
   /** The puzzle's section from the journey, for the painting; null when it is not known. */
   section: JourneySection | null;
   /** The titles' rules, from the journey; without them (an older server) there is no tube. */
@@ -82,7 +87,7 @@ export function PuzzleResult({ visible, result, ...rest }: PuzzleResultProps) {
   return <Result result={result} {...rest} />;
 }
 
-function Result({ result, accuracy, section, rules, coins, onUrlExpired, onContinue, onPlayAgain }: Omit<PuzzleResultProps, "visible" | "result"> & { result: SaveAttemptResult }) {
+function Result({ result, accuracy, hints, mistakes, section, rules, coins, onUrlExpired, onContinue, onPlayAgain }: Omit<PuzzleResultProps, "visible" | "result"> & { result: SaveAttemptResult }) {
   const { t } = useTranslation();
   const titleText = useTitleText();
   const insets = useSafeAreaInsets();
@@ -93,44 +98,41 @@ function Result({ result, accuracy, section, rules, coins, onUrlExpired, onConti
 
   const view = resultView(result);
   const pending = result.pending === true;
+  const solve = useMemo(() => solveMarks(result), [result]);
+  const masterpiece = solve?.masterpiece === true;
   const before = result.balance?.before ?? coins;
   const after = result.balance?.after ?? coins;
   const legs = useMemo(() => (rules ? fillLegs(before, after, rules) : null), [before, after, rules]);
   const plan = useMemo(() => fillPlan(legs ?? []), [legs]);
 
-  // The stage: what the title above and the words and buttons below leave. Nothing starts before it is known.
+  // The stage: what the heading above and the words and buttons below leave. Nothing starts before it is known.
   const [room, setRoom] = useState(0);
   const contentWidth = Math.min(width - 2 * spacing.xl, MAX_CONTENT);
-  const painting = section !== null && section.status !== "locked" ? paintingSize(section, contentWidth, room) : null;
-  /** The painting has the stage to itself first. */
-  const large = painting !== null && view.opensTile;
-  const smallHeight = painting ? painting.outerHeight * SMALL : 0;
-  const below = painting ? smallHeight + spacing.lg : 0;
-  const tubeHeight = Math.round(Math.max(MIN_TUBE, Math.min(MAX_TUBE, room - below - spacing.md)));
+  /** Only a tile that opened is shown; else the screen starts with the tube. */
+  const painting = view.opensTile && section !== null && section.status !== "locked" ? paintingSize(section, contentWidth, room) : null;
+  const first = painting !== null;
+  // The next level's name, then the tube, in the middle of the stage.
+  const tubeHeight = Math.round(Math.max(MIN_TUBE, Math.min(MAX_TUBE, room - NEXT_HEIGHT - EDGE)));
+  const shape = useMemo(() => tubeShape(tubeHeight), [tubeHeight]);
+  const tubeX = contentWidth / 2;
+  const tubeY = Math.max(0, (room - NEXT_HEIGHT - tubeHeight - EDGE) / 2) + NEXT_HEIGHT;
 
-  // The bowl in the stage, for the word beside it.
-  const shape = tubeShape(tubeHeight);
-  const bowl = { radius: shape.bowlRadius, y: below + (room - below - tubeHeight) / 2 + shape.bowlY };
-
-  const [done, setDone] = useState(still);
-  const [count, setCount] = useState(still ? 1 : 0);
-  const shrink = useSharedValue(still || !large ? 1 : 0);
-  const tube = useSharedValue(still ? 1 : 0);
+  const [done, setDone] = useState(false);
+  /** The painting has left the stage. */
+  const [gone, setGone] = useState(false);
+  const leave = useSharedValue(0);
+  const tube = useSharedValue(0);
   const fill = useSharedValue(0);
   const shine = useSharedValue(0);
   const stir = useSharedValue(0);
-  const counter = useSharedValue(still ? 1 : 0);
-  const words = useSharedValue(still ? 1 : 0);
+  const gold = useSharedValue(0);
+  const total = useSharedValue(before);
+  const counter = useSharedValue(0);
+  const words = useSharedValue(0);
+  const marks = useSharedValue(0);
+  const seal = useSharedValue(0);
 
   const net = view.net ?? 0;
-  /** The number counts in whole brushes: the screen is drawn again only when it changes. */
-  const counts = Math.max(1, Math.abs(net));
-  useAnimatedReaction(
-    () => Math.round(counter.value * counts) / counts,
-    (value, previous) => {
-      if (value !== previous) scheduleOnRN(setCount, value);
-    },
-  );
 
   // What is earned always sounds and feels the same, once.
   const rewarded = useRef(false);
@@ -149,57 +151,88 @@ function Result({ result, accuracy, section, rules, coins, onUrlExpired, onConti
     }
   };
 
+  const stampFelt = () => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
+  const running = useRef<ReturnType<typeof setTimeout>[]>([]);
+
   const last = legs?.[legs.length - 1]?.to ?? 0;
   const finish = () => {
-    for (const value of [shrink, tube, fill, shine, stir, counter, words]) cancelAnimation(value);
-    shrink.value = 1;
+    // What was still to come (the reward's sound, the stamp) is here now.
+    running.current.forEach(clearTimeout);
+    for (const value of [leave, tube, fill, shine, stir, gold, total, counter, words, marks, seal]) cancelAnimation(value);
+    leave.value = 1;
     tube.value = 1;
     fill.value = last;
     shine.value = 0;
     stir.value = withTiming(0, { duration: 300 });
-    counter.value = 1;
+    gold.value = masterpiece ? 1 : 0;
+    total.value = after;
+    counter.value = net;
     words.value = 1;
+    marks.value = 3;
+    seal.value = masterpiece ? 1 : 0;
     giveReward();
+    setGone(true);
     setDone(true);
   };
 
   const ready = room > 0;
   useEffect(() => {
     if (!ready) return;
-    if (still) {
-      finish();
-      return;
-    }
     const T = RESULT_TIMING;
+    const leaveAt = first ? T.paintingMs : 0;
+    if (still) {
+      // The painting has its moment, then everything stands as it ends.
+      if (!first) {
+        finish();
+        return;
+      }
+      const timer = setTimeout(finish, leaveAt);
+      return () => clearTimeout(timer);
+    }
     const ease = Easing.inOut(Easing.cubic);
-    const shrinkAt = large ? T.paintingMs : 0;
-    const fillAt = shrinkAt + T.shrinkMs;
-    shrink.value = large ? withDelay(shrinkAt, withTiming(1, { duration: T.shrinkMs, easing: ease })) : 1;
+    const fillAt = leaveAt + T.leaveMs;
+    if (first) leave.value = withDelay(leaveAt, withTiming(1, { duration: T.leaveMs, easing: Easing.in(Easing.cubic) }));
     // Once the painting is out of its way.
-    const tubeMs = large ? T.shrinkMs / 2 : T.shrinkMs;
+    const tubeMs = first ? T.leaveMs / 2 : T.leaveMs;
     tube.value = withDelay(fillAt - tubeMs, withTiming(1, { duration: tubeMs, easing: Easing.out(Easing.cubic) }));
 
     fill.value = legs?.[0]?.from ?? 0;
     const { moves, totalMs } = plan;
-    if (moves.length > 0) {
+    if (moves.length > 0 && legs && rules) {
+      const at = moves.map((move) => {
+        const level = placeOfLevel(legs[move.leg]!.level, rules);
+        return level.from + (level.to - level.from) * move.at;
+      });
       fill.value = withDelay(fillAt, withSequence(...moves.map((move) => withTiming(move.to, { duration: move.ms, easing: ease }))));
+      total.value = withDelay(fillAt, withSequence(...moves.map((move, i) => withTiming(at[i]!, { duration: move.ms, easing: ease }))));
       shine.value = withDelay(fillAt, withSequence(...moves.map((move) => withTiming(move.kind === "shine" ? 1 : 0, { duration: move.ms }))));
     }
     stir.value = withDelay(fillAt, withSequence(withTiming(1, { duration: 300 }), withDelay(Math.max(0, totalMs - 600), withTiming(0, { duration: 700 }))));
-    counter.value = withDelay(fillAt, withTiming(1, { duration: totalMs, easing: Easing.out(Easing.cubic) }));
-    words.value = withDelay(fillAt + totalMs, withTiming(1, { duration: T.wordsMs }));
+    counter.value = withDelay(fillAt, withTiming(net, { duration: totalMs, easing: Easing.out(Easing.cubic) }));
 
-    const timers = [setTimeout(giveReward, fillAt), setTimeout(() => setDone(true), fillAt + totalMs + T.wordsMs)];
+    const wordsAt = fillAt + totalMs;
+    words.value = withDelay(wordsAt, withTiming(1, { duration: T.wordsMs }));
+    const marksAt = wordsAt + T.wordsMs;
+    const sealAt = marksAt + 3 * T.markMs;
+    marks.value = withDelay(marksAt, withTiming(3, { duration: 3 * T.markMs, easing: Easing.linear }));
+    const timers = [setTimeout(giveReward, fillAt), setTimeout(() => setGone(true), fillAt)];
+    if (masterpiece) {
+      seal.value = withDelay(sealAt, withTiming(1, { duration: T.sealMs, easing: Easing.in(Easing.cubic) }));
+      gold.value = withDelay(sealAt + T.sealMs, withTiming(1, { duration: 300 }));
+      timers.push(setTimeout(stampFelt, sealAt + T.sealMs));
+    }
+    timers.push(setTimeout(() => setDone(true), sealAt + (masterpiece ? T.sealMs + 300 : 0)));
+    running.current = timers;
     return () => timers.forEach(clearTimeout);
     // Once per showing, as soon as the stage is laid out.
   }, [ready]);
 
-  const paintingStyle = useAnimatedStyle(() => {
-    // Large in the middle of the stage, small at its top.
-    const travel = smallHeight / 2 - room / 2;
-    return { transform: [{ translateY: travel * shrink.value }, { scale: 1 - (1 - SMALL) * shrink.value }] };
-  });
+  const paintingStyle = useAnimatedStyle(() => ({
+    opacity: 1 - leave.value,
+    transform: [{ translateY: -LIFT * leave.value }, { scale: 1 - 0.08 * leave.value }],
+  }));
   const tubeStyle = useAnimatedStyle(() => ({ opacity: tube.value, transform: [{ scale: 0.85 + 0.15 * tube.value }] }));
+  const besideStyle = useAnimatedStyle(() => ({ opacity: tube.value }));
   const bonusStyle = useAnimatedStyle(() => ({ opacity: words.value }));
   const wordsStyle = useAnimatedStyle(() => ({ opacity: words.value }));
 
@@ -211,7 +244,15 @@ function Result({ result, accuracy, section, rules, coins, onUrlExpired, onConti
   const shownAccuracy = Math.round(result.coins.breakdown?.accuracy ?? accuracy);
   // A puzzle given up has no accuracy worth a word.
   const facts = view.heading === "quit" ? timeText : t("puzzle.result.timeAccuracy", { time: timeText, accuracy: shownAccuracy });
-  const spokenNet = view.net === null ? null : t("puzzle.result.netA11y", { count: Math.abs(view.net), net: formatNet(view.net) });
+  const spoken = [
+    view.net === null ? null : t("puzzle.result.netA11y", { count: Math.abs(view.net), net: formatNet(view.net) }),
+    view.bonus ? t("puzzle.result.bonus") : null,
+    pending ? t("offline.pending") : null,
+    t("titles.from", { count: after }),
+    toNext,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
   return (
     <Animated.View entering={FadeIn.duration(250)} style={styles.screen} accessibilityViewIsModal>
@@ -225,12 +266,12 @@ function Result({ result, accuracy, section, rules, coins, onUrlExpired, onConti
         </AppText>
 
         <View pointerEvents="none" style={styles.stage} onLayout={(event) => setRoom(Math.round(event.nativeEvent.layout.height))}>
-          {ready && painting && section ? (
+          {ready && painting && section && !gone ? (
             <Animated.View
               style={[styles.painting, { top: (room - painting.outerHeight) / 2 }, paintingStyle]}
               accessible
               accessibilityRole="image"
-              accessibilityLabel={t(view.opensTile ? "puzzle.result.painting" : "puzzle.result.paintingSoFar")}
+              accessibilityLabel={t("puzzle.result.painting")}
             >
               <View style={styles.canvas}>
                 <TileMosaic
@@ -242,39 +283,48 @@ function Result({ result, accuracy, section, rules, coins, onUrlExpired, onConti
                   fullImageUrl={section.painting.full_image_url}
                   revealed={section.guessed_correctly}
                   onUrlExpired={onUrlExpired}
-                  // Skipped (or Reduce Motion): the tile is simply open.
-                  liftTileIndex={section.guessed_correctly || done ? null : result.revealed_tile_index}
+                  // Reduce Motion: the tile is simply open.
+                  liftTileIndex={section.guessed_correctly || still ? null : result.revealed_tile_index}
                   liftHoldMs={RESULT_TIMING.clothHoldMs}
                   liftMs={RESULT_TIMING.clothLiftMs}
                 />
               </View>
             </Animated.View>
           ) : null}
-          {ready && legs ? (
-            <Animated.View
-              style={[styles.tube, { top: below }, tubeStyle]}
-              accessible
-              accessibilityLabel={[spokenNet, view.bonus ? t("puzzle.result.bonus") : null, pending ? t("offline.pending") : null].filter(Boolean).join(", ") || undefined}
-            >
-              <PaintTube height={tubeHeight} fill={fill} shine={shine} stir={stir} still={still}>
-                {pending ? (
-                  <SymbolView name={{ ios: "clock.fill", android: "schedule" }} size={30} tintColor={colors.text} />
-                ) : view.net !== null ? (
-                  <AppText style={styles.net} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                    {formatNet(Math.round(view.net * count))}
-                  </AppText>
-                ) : null}
-              </PaintTube>
-            </Animated.View>
-          ) : null}
-          {ready && legs && view.bonus ? (
-            <Animated.View style={[styles.bonusPlace, { left: contentWidth / 2 + bowl.radius + spacing.sm, top: bowl.y - BONUS_HEIGHT / 2 }, bonusStyle]}>
-              <View style={styles.bonus}>
-                <AppText style={styles.bonusText} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                  {t("puzzle.result.bonus")}
-                </AppText>
-              </View>
-            </Animated.View>
+          {ready && legs && rules ? (
+            <>
+              <Animated.View style={[styles.next, { top: tubeY - NEXT_HEIGHT }, besideStyle]}>
+                <NextMark total={total} rules={rules} />
+              </Animated.View>
+              <Animated.View style={[styles.tube, { top: tubeY }, tubeStyle]} accessible accessibilityLabel={spoken}>
+                <PaintTube height={tubeHeight} fill={fill} shine={shine} stir={stir} gold={gold} still={still}>
+                  {pending ? (
+                    <SymbolView name={{ ios: "clock.fill", android: "schedule" }} size={30} tintColor={colors.text} />
+                  ) : view.net !== null ? (
+                    <CountText value={counter} format={formatNet} style={styles.net} fit />
+                  ) : null}
+                </PaintTube>
+              </Animated.View>
+              <Animated.View style={[StyleSheet.absoluteFill, besideStyle]}>
+                <TotalMark shape={shape} fill={fill} total={total} x={tubeX} y={tubeY} />
+              </Animated.View>
+              {view.bonus ? (
+                <Animated.View
+                  style={[styles.bonusPlace, { left: tubeX + shape.bowlRadius + spacing.sm, top: tubeY + shape.bowlY - BONUS_HEIGHT / 2 + 6 }, bonusStyle]}
+                >
+                  <View style={styles.bonus}>
+                    <AppText style={styles.bonusText} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                      {t("puzzle.result.bonus")}
+                    </AppText>
+                  </View>
+                </Animated.View>
+              ) : null}
+              {masterpiece ? (
+                <View style={[styles.seal, { left: tubeX - shape.innerWidth / 2 - SEAL_WIDTH - spacing.lg, top: tubeY + spacing.sm }]}>
+                  <MasterpieceSeal progress={seal} />
+                </View>
+              ) : null}
+            </>
           ) : null}
         </View>
 
@@ -284,12 +334,21 @@ function Result({ result, accuracy, section, rules, coins, onUrlExpired, onConti
               {title}
             </AppText>
           ) : null}
-          <AppText style={styles.line} numberOfLines={2} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
-            {pending ? t("offline.resultPending") : toNext}
-          </AppText>
-          <AppText style={[styles.line, styles.facts]} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-            {facts}
-          </AppText>
+          {solve ? (
+            <SolveMarksView solve={solve} progress={marks} hints={hints} mistakes={mistakes} time={timeText} />
+          ) : (
+            // Nothing at stake, given up, or not known until the sync: no bars, a line or two in their room.
+            <View style={styles.instead}>
+              {pending ? (
+                <AppText style={styles.line} numberOfLines={2} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                  {t("offline.resultPending")}
+                </AppText>
+              ) : null}
+              <AppText style={[styles.line, styles.facts]} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                {facts}
+              </AppText>
+            </View>
+          )}
         </Animated.View>
 
         <View pointerEvents="box-none" style={styles.buttons}>
@@ -340,15 +399,16 @@ const styles = StyleSheet.create({
     borderBottomWidth: FRAME_EDGE,
     borderBottomColor: darkMapColors.frameShade,
   },
-  // Behind the tiles: made small, hairlines show between them.
   canvas: { backgroundColor: "#1B1712" },
-  // The middle of what the small painting leaves.
-  tube: { position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
+  next: { position: "absolute", left: 0, right: 0, height: NEXT_HEIGHT, alignItems: "center" },
+  tube: { position: "absolute", left: 0, right: 0, alignItems: "center" },
+  seal: { position: "absolute" },
   net: { fontFamily: playFonts.heading, fontSize: 34, lineHeight: 42, color: colors.text, textAlign: "center", fontVariant: ["tabular-nums"] },
   bonusPlace: { position: "absolute", height: BONUS_HEIGHT },
   bonus: { height: BONUS_HEIGHT, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: BONUS_HEIGHT / 2, backgroundColor: colors.violet },
   bonusText: { fontFamily: playFonts.bodyBold, fontSize: 16, lineHeight: 20, color: colors.text },
-  words: { alignItems: "center", gap: 2 },
+  words: { alignItems: "center", gap: spacing.md },
+  instead: { minHeight: MARKS_HEIGHT, alignItems: "center", gap: 2 },
   title: { fontFamily: playFonts.heading, fontSize: 24, lineHeight: 30, color: colors.text, textAlign: "center" },
   line: { fontFamily: playFonts.bodyBold, fontSize: 16, lineHeight: 22, color: colors.accent, textAlign: "center" },
   facts: { color: colors.textMuted },

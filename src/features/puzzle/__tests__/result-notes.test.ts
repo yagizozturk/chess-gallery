@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 
 import type { SaveAttemptResult } from "@/api/types";
-import { formatNet, formatSolveTime, resultView, solveAccuracy } from "@/features/puzzle/result-notes";
+import { formatNet, formatSolveTime, resultView, solveAccuracy, solveMarks } from "@/features/puzzle/result-notes";
 
 const result = (coins: Partial<SaveAttemptResult["coins"]>, extra: Partial<SaveAttemptResult> = {}) =>
   ({
@@ -47,6 +47,39 @@ describe("resultView", () => {
   it("reads an older server's result, which has no outcome", () => {
     expect(resultView(result({ total: 12, lost: undefined }))).toMatchObject({ heading: "solved", net: 12 });
     expect(resultView(result({ lost: undefined }))).toMatchObject({ heading: "solved", net: null });
+  });
+});
+
+describe("solveMarks", () => {
+  const breakdown = { coins: 15, base: 10, difficulty: 1, accuracy: 100, time: 1, streak: 1.5, hints: 1 };
+  const fills = (over: Partial<typeof breakdown>, extra: Partial<SaveAttemptResult> = {}) => {
+    const solve = solveMarks(result({ outcome: "gain", breakdown: { ...breakdown, ...over } }, extra));
+    return solve && { fills: solve.marks.map((mark) => mark.fill), streak: solve.streak, masterpiece: solve.masterpiece };
+  };
+
+  it("is a masterpiece only with all three full, whatever the puzzle's difficulty", () => {
+    expect(fills({ difficulty: 0.5 })).toEqual({ fills: [1, 1, 1], streak: 5, masterpiece: true });
+    expect(fills({ streak: 1.4 })).toEqual({ fills: [1, 1, 0.8], streak: 4, masterpiece: false });
+    expect(fills({ time: 0.999 })?.masterpiece).toBe(false);
+    expect(fills({ hints: 0.5 })?.masterpiece).toBe(false);
+  });
+
+  it("spreads the time over the whole bar", () => {
+    expect(fills({ time: 0.8 })?.fills[1]).toBe(0);
+    expect(fills({ time: 0.9 })?.fills[1]).toBe(0.5);
+  });
+
+  it("stands empty and dim after a loss", () => {
+    const solve = solveMarks(result({ outcome: "loss", lost: 4 }));
+    expect(solve).toMatchObject({ dim: true, masterpiece: false, streak: 0 });
+    expect(solve?.marks.every((mark) => mark.fill === 0)).toBe(true);
+  });
+
+  it("is not there when nothing was at stake, it was given up, or it waits for the sync", () => {
+    expect(solveMarks(result({ outcome: "replay" }))).toBeNull();
+    expect(solveMarks(result({ outcome: "spent" }))).toBeNull();
+    expect(solveMarks(result({ outcome: "loss" }, { quit: true }))).toBeNull();
+    expect(fills({}, { pending: true })).toBeNull();
   });
 });
 

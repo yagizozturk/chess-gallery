@@ -1,6 +1,6 @@
 # Feature Specification: Unvan barı
 
-**Feature Branch**: `035-title-bar` (main'de) | **Created**: 2026-12-28 | **Status**: Uygulandı (bulutta değil)
+**Feature Branch**: `035-title-bar` (main'de) | **Created**: 2026-12-28 | **Status**: Uygulandı (bulutta)
 034 numarası `bonus-games` branch'inde kullanıldığı için 035.
 
 ## Özet
@@ -20,10 +20,11 @@ Her çözümde net bir ödül hissi. Tek görünen sayı fırça (kodda coins); 
 ## Ekranlar
 - FR-010 İpucu butonunda küçük yazı: ilk ipucuda "Yarım fırça", ikincide "0 fırça". Yanlış yapıldıysa, tekrar oynamada ya da bulmaca kaybedildiyse yok.
 - FR-011 Bırakma penceresi kaybedilecek fırçayı yazar (0 ise yazmaz; çevrimdışında "yaklaşık").
-- FR-012 Sonuç ekranı: başlık, tablo, boya tüpü. 0–1,0 sn büyük tablo ve açılan kare; 1,0–1,4 tablo %40'a küçülüp başlığın altına çıkar, tüp belirir; 1,4–2,6 haznede sayı, boya hareket eder (kazançta tek ses ve hafif titreşim); 2,6–3,0 unvan + kademe, "Sonraki kademeye N fırça", "16 sn · %50 doğruluk". Süreler `result-timing.ts`.
-- FR-013 Durumlar: kazanç "Bulmaca çözüldü!" +N; iki ipucu "İpucuyla çözüldü" 0; yanlışla "Zor oldu ama çözdün!" −N; bırakma "Bu sefer olmadı", tablo baştan küçük. Eşikteyse −N yok. Bonus tek net sayıda, yanında "tablo bonusu". Kademe: boya üste vurur, tüp parlar, boşalır, artan dolar.
+- FR-012 Sonuç ekranı, sırayla: büyük tablo ve açılan kare (1,4 sn); tablo yukarı kalkıp tamamen gider, yerine boya tüpü gelir (0,4 sn); haznede net sayı sayar, boya hareket eder (kazançta tek ses ve hafif titreşim); unvan + kademe; altında üç ince çubuk. Boyanın üstündeki beyaz çizginin yanında oyuncunun toplam fırçası, tüpün üstünde sıradaki kademe ve eşiği ("Kalfa II · 650"). Süreler `result-timing.ts`.
+- FR-012a Üç çubuk (`solveMarks`, sunucunun `breakdown`'undan): Temiz (hata ve ipucu yok; yoksa "1 ipucu"), Hız (süre sınırı içinde; "48 sn"), Seri (bu çözümden önce üst üste 5 hatasız; "3/5"). Dolan altın olur ve tik alır, dolmayan mor kalır. Üçü de doluysa tüpün çerçevesi altın olur ve "Başyapıt!" mührü basılır. Kayıpta çubuklar boş ve soluk, Temiz "1 yanlış". Tekrar oynama, bırakma, daha önce kaybedilmiş bulmaca ve senkron bekleyen çözümde çubuk yok, "16 sn · %50 doğruluk" satırı var (bırakmada sadece süre).
+- FR-013 Durumlar: kazanç "Bulmaca çözüldü!" +N; iki ipucu "İpucuyla çözüldü" 0; yanlışla "Zor oldu ama çözdün!" −N; bırakma "Bu sefer olmadı", tablo yok, tüple başlar. Eşikteyse −N yok. Bonus tek net sayıda, yanında "tablo bonusu". Kademe: boya üste vurur, tüp parlar, boşalır, artan dolar.
 - FR-014 Yeni unvan: Devam'a basınca tam ekran kutlama (konfeti sadece burada, usta, balonda metin), sonra seri ekranları. Tahmin bonusu ya da senkronla gelen yeni unvan haritada kutlanır.
-- FR-015 Devam baştan çalışır; ekrana dokunmak son hale atlar; "Hareketi azalt" doğrudan son hal; iPhone SE'de kaydırmadan sığar.
+- FR-015 Devam baştan çalışır; ekrana dokunmak son hale atlar; "Hareketi azalt"ta önce açılmış tablo, sonra doğrudan son hal; iPhone SE'de kaydırmadan sığar.
 - FR-016 Harita üst barında unvan, kademe, ince yatay tüp, "Sonraki kademeye N fırça". Profilde aynı bar ve 7 unvan (ulaşılmamışlar soluk). Sıralamada ismin altında unvan ve yıldız.
 - FR-017 Rating kalktı: sonuç ekranı, Profil, adım popup'ı, bulmaca ekranı.
 

@@ -16,7 +16,7 @@ describe("fillPlan", () => {
   });
 
   it("sinks in one calm move", () => {
-    expect(plan(160, 140).moves).toEqual([{ to: 0.25, ms: T.fillMs, kind: "fill" }]);
+    expect(plan(160, 140).moves).toEqual([{ to: 0.25, ms: T.fillMs, kind: "fill", leg: 0, at: 0.25 }]);
   });
 
   it("stays where it is for nothing earned", () => {
@@ -30,6 +30,16 @@ describe("fillPlan", () => {
     expect(totalMs).toBe(moves.reduce((sum, move) => sum + move.ms, 0));
     // Two levels in one go still end soon.
     expect(plan(10, 90).totalMs).toBeLessThan(3000);
+  });
+
+  it("says where the total stands after each move, never past its end", () => {
+    expect(plan(110, 140).moves.map(({ leg, at }) => [leg, at])).toEqual([
+      [0, 1],
+      [0, 1],
+      [0, 1],
+      [1, 0.25],
+      [1, 0.25],
+    ]);
   });
 
   it("ends on an empty tube when the total is exactly the next threshold", () => {

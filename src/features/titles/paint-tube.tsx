@@ -13,7 +13,7 @@ const WAVE = 2;
 const STIR = 4;
 const WAVE_MS = 2400;
 /** The frame's thicker lower edge. */
-const EDGE = 5;
+export const EDGE = 5;
 
 type PaintTubeProps = {
   height: number;
@@ -23,6 +23,8 @@ type PaintTubeProps = {
   shine: SharedValue<number>;
   /** 0 to 1: the paint swells. */
   stir: SharedValue<number>;
+  /** 0 to 1: the frame turns gold (a masterpiece). */
+  gold: SharedValue<number>;
   /** Reduce Motion: the surface does not move. */
   still: boolean;
   /** In the bowl: the number. */
@@ -30,7 +32,7 @@ type PaintTubeProps = {
 };
 
 /** The upright paint tube of the result screen: a cream frame, a dark inside, violet paint with a soft wave. */
-export function PaintTube({ height, fill, shine, stir, still, children }: PaintTubeProps) {
+export function PaintTube({ height, fill, shine, stir, gold, still, children }: PaintTubeProps) {
   const shape = useMemo(() => tubeShape(height), [height]);
   const phase = useSharedValue(0);
   useEffect(() => {
@@ -42,6 +44,7 @@ export function PaintTube({ height, fill, shine, stir, still, children }: PaintT
   const front = useAnimatedProps(() => ({ d: paintPath(shape, fill.value, phase.value, WAVE + STIR * stir.value) }));
   // A lighter film behind, half a wave away.
   const back = useAnimatedProps(() => ({ d: paintPath(shape, fill.value, phase.value + Math.PI, WAVE + STIR * stir.value) }));
+  const gilt = useAnimatedProps(() => ({ opacity: gold.value }));
   const light = useAnimatedStyle(() => ({ opacity: shine.value }));
 
   const { width, bowlX, bowlY, bowlRadius, innerWidth } = shape;
@@ -74,6 +77,8 @@ export function PaintTube({ height, fill, shine, stir, still, children }: PaintT
         </Defs>
         <Path d={shape.outer} y={EDGE} fill={tubeColors.frameEdge} />
         <Path d={shape.outer} fill={tubeColors.frame} />
+        <AnimatedPath animatedProps={gilt} d={shape.outer} y={EDGE} fill={tubeColors.goldEdge} />
+        <AnimatedPath animatedProps={gilt} d={shape.outer} fill={tubeColors.gold} />
         <Path d={shape.inner} fill={tubeColors.empty} />
         <G clipPath="url(#tubeInside)">
           <AnimatedPath animatedProps={back} fill={tubeColors.film} />

@@ -1,16 +1,17 @@
 import type { FillLeg } from "@/features/titles/title-rules";
 
 // The result screen's clock (specs/035-title-bar): every duration is here, in ms. One thing at a time:
-// the painting, then the tube, then the words. A tap jumps to the end; Reduce Motion starts there.
+// the painting, then the tube, then the three marks. A tap jumps to the end; with Reduce Motion the painting
+// stands for its time and the end follows at once.
 
 export const RESULT_TIMING = {
   /** The painting alone, large, its new tile opening. Left out when no tile opened. */
-  paintingMs: 1000,
+  paintingMs: 1400,
   /** Within it: the cloth holds, then lifts. */
   clothHoldMs: 200,
   clothLiftMs: 700,
-  /** The painting shrinks under the title and the tube appears. */
-  shrinkMs: 400,
+  /** The painting is lifted away and the tube appears. */
+  leaveMs: 400,
   /** The number counts and the paint moves. */
   fillMs: 1200,
   /** Within it: the paint runs a little past its mark and settles. */
@@ -20,15 +21,22 @@ export const RESULT_TIMING = {
   drainMs: 240,
   /** No level is filled faster than this. */
   minLegMs: 260,
-  /** The title, what is left to the next level, the time and accuracy. */
-  wordsMs: 400,
+  /** The title and the empty marks. */
+  wordsMs: 300,
+  /** Each of the three marks fills, one after the other. */
+  markMs: 320,
+  /** All three full: the seal is stamped and the tube's frame turns gold. */
+  sealMs: 260,
 } as const;
 
 /** How far past its mark the paint runs (a share of the tube). */
 export const OVERSHOOT = 0.03;
 
-/** One move of the paint: to a level, in a time. shine: the tube is full there; drain: it empties. */
-export type FillMove = { to: number; ms: number; kind: "fill" | "settle" | "shine" | "drain" };
+/**
+ * One move of the paint: to a level, in a time. shine: the tube is full there; drain: it empties. leg and at:
+ * where the brush total stands when the move ends (a share of that leg's level, without the overshoot).
+ */
+export type FillMove = { to: number; ms: number; kind: "fill" | "settle" | "shine" | "drain"; leg: number; at: number };
 
 /**
  * The paint's moves for the legs of a result (fillLegs), and how long they take in all. A single level
@@ -45,14 +53,16 @@ export function fillPlan(legs: FillLeg[]): { moves: FillMove[]; totalMs: number 
     const share = distance > 0 ? length / distance : 1;
     const ms = length === 0 ? 0 : Math.max(legs.length > 1 ? T.minLegMs : 0, Math.round(room * share));
     if (!last) {
-      moves.push({ to: 1, ms, kind: "fill" }, { to: 1, ms: T.shineMs, kind: "shine" }, { to: 0, ms: T.drainMs, kind: "drain" });
+      const full = { leg: index, at: 1 };
+      moves.push({ to: 1, ms, kind: "fill", ...full }, { to: 1, ms: T.shineMs, kind: "shine", ...full }, { to: 0, ms: T.drainMs, kind: "drain", ...full });
       return;
     }
+    const end = { leg: index, at: leg.to };
     if (leg.to > leg.from) {
-      moves.push({ to: Math.min(1, leg.to + OVERSHOOT), ms, kind: "fill" }, { to: leg.to, ms: T.settleMs, kind: "settle" });
+      moves.push({ to: Math.min(1, leg.to + OVERSHOOT), ms, kind: "fill", ...end }, { to: leg.to, ms: T.settleMs, kind: "settle", ...end });
     } else if (leg.to < leg.from) {
       // A loss goes down calmly, all the way, without a bounce.
-      moves.push({ to: leg.to, ms: T.fillMs, kind: "fill" });
+      moves.push({ to: leg.to, ms: T.fillMs, kind: "fill", ...end });
     }
   });
   return { moves, totalMs: Math.max(T.fillMs, moves.reduce((sum, move) => sum + move.ms, 0)) };
