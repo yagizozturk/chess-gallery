@@ -438,7 +438,6 @@ export const tr: Translation = {
     toNextStar_one: "Sonraki yıldıza {{count}} fırça",
     toNextStar_other: "Sonraki yıldıza {{count}} fırça",
     from: "{{count}} fırça",
-    levelOf: "Seviye {{level}} / {{count}}",
     celebration: {
       eyebrow: "YENİ UNVAN",
       continue: "Devam",

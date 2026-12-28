@@ -7,7 +7,7 @@ import { StyleSheet, View } from "react-native";
 import { AppText } from "@/components/app-text";
 import { colors, darkMapColors, playFonts, spacing } from "@/theme";
 
-export const TOP_BAR_HEIGHT = 60;
+export const TOP_BAR_HEIGHT = 56;
 const PILL = 42;
 const ICON = 34;
 /** The white pills' darker bottom edge. */

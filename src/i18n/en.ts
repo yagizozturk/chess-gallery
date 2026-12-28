@@ -442,7 +442,6 @@ export const en = {
     toNextStar_one: "{{count}} brush to the next star",
     toNextStar_other: "{{count}} brushes to the next star",
     from: "{{count}} brushes",
-    levelOf: "Level {{level}} of {{count}}",
     celebration: {
       eyebrow: "New title",
       continue: "Continue",
