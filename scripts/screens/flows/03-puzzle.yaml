@@ -5,7 +5,7 @@ name: 03-puzzle
 - runScript: { file: parts/control.js, env: { ACTION: slow, BODY: '{"match":"start_puzzle_attempt","ms":5000}' } }
 - tapOn: { text: "Adım .*", selected: true }
 - runFlow: { file: parts/wait.yaml, env: { MS: "800" } }
-- tapOn: { point: "50%,56%", waitToSettleTimeoutMs: 100 }
+- tapOn: { text: "Başla", waitToSettleTimeoutMs: 100 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "1200" } }
 - takeScreenshot: 01-tahta-hazirlaniyor
 - extendedWaitUntil: { visible: "Hamleler 0/.*", timeout: 15000 }
@@ -58,6 +58,6 @@ name: 03-puzzle
 - runScript: { file: parts/control.js, env: { ACTION: fail, BODY: '{"match":"start_puzzle_attempt"}' } }
 - tapOn: { text: "Adım .*", selected: true }
 - runFlow: { file: parts/wait.yaml, env: { MS: "800" } }
-- tapOn: { point: "50%,56%" }
+- tapOn: "Başla"
 - extendedWaitUntil: { visible: "Puzzle yüklenemedi.", timeout: 20000 }
 - takeScreenshot: 13-puzzle-yuklenemedi

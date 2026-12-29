@@ -17,7 +17,7 @@ npm run screens -- --no-build           # uygulama değişmediyse, derlemeden
 
 Gerekenler: Docker (açık), Xcode, `ios/` klasörü (`npx expo prebuild -p ios`), internet, Java 17 (`brew install openjdk@17`) ve [Maestro](https://docs.maestro.dev) (2.14.0 ile denendi).
 
-Komut kendi yerel Supabase'ini (`chess-gallery-screens`, port 564xx) ve kendi simülatörünü ("Chess Gallery Screens") açar, uygulamayı ona göre derler, akışları gezer, bitince ikisini de kapatır. Bulut adresi içeren bir derlemeyi kurmaz. Günlük yerel Supabase'ine dokunmaz. Bir akış başarısız olursa bir kere daha dener, yine olmazsa eski görüntülerini bırakır ve sonunda söyler.
+Komut kendi yerel Supabase'ini (`chess-gallery-screens`, port 564xx) ve kendi simülatörünü ("Chess Gallery Screens") açar, uygulamayı ona göre derler, akışları gezer, bitince ikisini de kapatır; verisi bir sonraki çalıştırmaya kadar durur. Bulut adresi içeren bir derlemeyi kurmaz. Günlük yerel Supabase'ine dokunmaz. Bir akış başarısız olursa bir kere daha dener, yine olmazsa eski görüntülerini bırakır ve sonunda söyler.
 
 | Ne | Nerede |
 | --- | --- |
@@ -66,9 +66,9 @@ flowchart LR
 | [Açılış](01-onboarding/01-acilis.png) | Logo ve atını oynatan Lisa, uygulama hazırlanırken | Uygulamayı açınca | Karşılama ya da Harita (kendiliğinden) |
 | [Karşılama](01-onboarding/02-karsilama.png) | Oyunu tanıtır | Açılış, çıkış yapma, hesap silme | Seviye seçimi, Hesapla giriş |
 | [Hesapla giriş](01-onboarding/03-hesapla-giris.png) | Kayıtlı hesapla devam | "Zaten hesabım var" | Harita (hesap bulunursa), Seviye seçimi (bulunmazsa), "Vazgeç" ile Karşılama |
-| [Seviye seçimi](01-onboarding/04-seviye-secimi.png) | Başlangıç seviyesi, buton kapalı | "Başla" | Seviye seçildi |
+| [Seviye seçimi](01-onboarding/04-seviye-secimi.png) | Başlangıç seviyesi, buton kapalı | "Başla" | Seviye seçildi, geri butonu |
 | [Seviye seçildi](01-onboarding/05-seviye-secildi.png) | Buton açık | Bir seviyeye dokununca | Harita |
-| [Seviye kaydedilemedi](01-onboarding/06-seviye-kayit-hatasi.png) | Hata, butonun üstünde | "Devam", bağlantı kesikse | Aynı buton tekrar dener |
+| [Seviye kaydedilemedi](01-onboarding/06-seviye-kayit-hatasi.png) | Hata, butonun üstünde | "Devam", bağlantı kesikse | "Tekrar dene" |
 | [İlk açılışta bağlantı hatası](01-onboarding/07-ilk-acilis-hatasi.png) | Oyuncu oluşturulamadı | Açılış | "Tekrar dene" |
 
 ```mermaid
@@ -77,8 +77,9 @@ flowchart LR
   A -- "hata" --> H[Bağlantı hatası] -- "Tekrar dene" --> A
   K -- "Zaten hesabım var" --> G[Hesapla giriş] -- "Vazgeç" --> K
   K -- "Başla" --> S[Seviye seçimi] --> D[Seviye seçildi]
+  S -- "geri" --> K
   D -- "Devam" --> M[Harita]
-  D -- "hata" --> E[Kaydedilemedi] -- "Devam" --> M
+  D -- "hata" --> E[Kaydedilemedi] -- "Tekrar dene" --> M
   G -- "hesap bulundu" --> M
   G -- "yolculuk yok" --> S
 ```
@@ -100,7 +101,7 @@ flowchart LR
 | [Bildirim: kilitli bölüm](02-harita/09-kilitli-bolum-bildirimi.png) | Önceki tabloyu bitir ya da tahmin et | Kilitli bölümün adımı | Kendiliğinden kapanır |
 | [Yükleniyor](02-harita/10-yukleniyor.png) | Harita gelene kadar | Açılış | Harita |
 | [Harita yüklenemedi](02-harita/11-harita-hatasi.png) | Bağlantı hatası | Açılış | "Tekrar dene" |
-| [Boş harita](02-harita/12-bos-harita.png) | Yayında hiç tablo yok | Açılış | Sekmeler |
+| [Boş harita](02-harita/12-bos-harita.png) | Yayında hiç tablo yok | Açılış | "Tekrar dene", sekmeler |
 
 ```mermaid
 flowchart LR
@@ -111,7 +112,7 @@ flowchart LR
   M -- "yukarı kaydır" --> K[Kilitli bölüm] -- "ok butonu" --> M
   Y[Yükleniyor] --> M
   Y --> H[Harita yüklenemedi] -- "Tekrar dene" --> Y
-  Y --> O[Boş harita]
+  Y --> O[Boş harita] -- "Tekrar dene" --> Y
 ```
 
 ## 3. Puzzle
@@ -132,12 +133,13 @@ flowchart LR
 | [Uzun süre hamle yok](03-puzzle/10-uzun-sure-hamle-yok.png) | 10 dakika sonra aynı puzzle baştan başlar. **Şu an "Rakip oynuyor…"da takılıyor.** | Geç gelen hamle | Geri butonu |
 | [Terfi seçimi](03-puzzle/11-terfi-secimi.png) | Piyonun yeni taşı | Piyon son sıraya gelince | Hamle |
 | [Sonuç kaydedilemedi](03-puzzle/12-kayit-hatasi.png) | Çözüm sunucuya gitmedi | Son hamle | "Tekrar dene" ile Sonuç |
-| [Puzzle yüklenemedi](03-puzzle/13-puzzle-yuklenemedi.png) | Puzzle gelmedi | Adım penceresi | "Geri" ile Harita |
+| [Puzzle yüklenemedi](03-puzzle/13-puzzle-yuklenemedi.png) | Puzzle gelmedi | Adım penceresi | "Tekrar dene", "Geri" ile Harita |
 
 ```mermaid
 flowchart LR
   A[Adım penceresi] --> H[Tahta hazırlanıyor] --> S[Oyuncunun sırası]
   H -- "hata" --> Y[Puzzle yüklenemedi] -- "Geri" --> M[Harita]
+  Y -- "Tekrar dene" --> H
   S -- "İpucu" --> I[İpucu] --> S
   S -- "yanlış" --> X[Yanlış hamle] --> S
   S -- "piyon son sırada" --> T[Terfi seçimi] --> D
@@ -192,7 +194,7 @@ flowchart LR
 | [Bildirim: tahmin edebilirsin](05-tablo/01-tahmin-bildirimi.png) | 4. kare açılınca bir kere | Sonuç → Harita | Kendiliğinden kapanır |
 | [Tahmin penceresi](05-tablo/02-tahmin-penceresi.png) | Tablonun adını yazma | "Tabloyu Tahmin Et" | Tahmin, çarpı ile Harita |
 | [Yanlış tahmin](05-tablo/03-yanlis-tahmin.png) | Tahmin sınırsız | Tahmin | Yeniden tahmin |
-| [Tahmin gönderilemedi](05-tablo/04-tahmin-hatasi.png) | Bağlantı hatası | Tahmin | Yeniden tahmin |
+| [Tahmin gönderilemedi](05-tablo/04-tahmin-hatasi.png) | Bağlantı hatası | Tahmin | "Tekrar dene" |
 | [Doğru tahmin](05-tablo/05-dogru-tahmin.png) | Konfeti, tablo tam ekran | Tahmin | Tablo açıldı |
 | [Tablo açıldı (tahminle)](05-tablo/06-tablo-acildi.png) | Tablo, ressam, müze | Doğru tahmin | "Devam et", "Paylaş", aşağıda bilgi kartı |
 | [Bilgi kartı](05-tablo/07-bilgi-karti.png) | Tablo hakkında üç kısa madde | Aşağı kaydırınca | "Devam et" |
@@ -268,9 +270,9 @@ flowchart LR
 
 | Görüntü | Ne işe yarar | Nereden gelinir | Nereye gidilir |
 | --- | --- | --- | --- |
-| [Profil](08-profil/01-profil.png) | Ziyaretçi kartı ve unvan | "Profil" sekmesi | Aşağıdaki bütün kartlar |
-| [Unvan yolu ve istatistikler](08-profil/02-unvan-yolu-ve-istatistikler.png) | 7 unvan, gün serisi, fırça | Aşağı kaydırınca | Gün serisi |
-| [Gün serisi (tekrar)](08-profil/03-gun-serisi-tekrar.png) | Günlük ekranı yeniden izletir | "Gün serisi" kartı | "Devam" ile Profil |
+| [Profil](08-profil/01-profil.png) | Ziyaretçi kartı ve unvan, unvan yolu kapalı | "Profil" sekmesi | Aşağıdaki bütün kartlar |
+| [Unvan yolu ve istatistikler](08-profil/02-unvan-yolu-ve-istatistikler.png) | 7 unvan, gün serisi, fırça | Unvan kartına dokununca | Gün serisi, karta dokununca yol kapanır |
+| [Gün serisi (tekrar)](08-profil/03-gun-serisi-tekrar.png) | Günlük ekranı oyuncunun bu haftasıyla yeniden izletir | "Gün serisi" kartı (seri varsa) | "Devam" ile Profil |
 | [Hesap ve kullanıcı adı](08-profil/04-hesap-ve-kullanici-adi.png) | Misafirin hesabını bağlaması | Aşağı kaydırınca | Apple / Google penceresi |
 | [Ayarlar: sesler](08-profil/05-ayarlar.png) | Oyun ve karakter sesi | Aşağı kaydırınca | |
 | [Ayarlar: tahta ve taşlar](08-profil/06-ayarlar-tahta-ve-taslar.png) | Kare adları, tahta rengi, taşlar | Aşağı kaydırınca | Taşlar |
@@ -278,7 +280,7 @@ flowchart LR
 | [Ayarların sonu](08-profil/08-ayarlar-sonu.png) | Efektler, gizlilik, lisanslar, hesap silme | Aşağı kaydırınca | Lisanslar, Hesap silme uyarısı |
 | [Lisanslar](08-profil/09-lisanslar.png) | Kullanılan eserler ve yazılımlar | "Lisanslar" kartı | Lisans metni, geri butonu |
 | [Lisans metni](08-profil/10-lisans-metni.png) | Satır yerinde açılır | Bir satıra dokununca | Aynı satır kapatır |
-| [Ad değiştirme](08-profil/11-ad-degistirme.png) | Kullanıcı adı alanı | Karttaki isim | Klavyenin onay tuşu ya da "Kaydet" |
+| [Ad değiştirme](08-profil/11-ad-degistirme.png) | Kullanıcı adı alanı, "Kaydet" klavyenin üstünde | Karttaki isim | "Kaydet" |
 | [Ad alınmış](08-profil/12-ad-alinmis.png) | Başka biri kullanıyor | Kaydetme | Yeniden yazma |
 | [Bildirim: ad kaydedildi](08-profil/13-ad-kaydedildi.png) | Ad değişti | Kaydetme | Kendiliğinden kapanır |
 | [Hesap silme uyarısı](08-profil/14-hesap-silme-uyarisi.png) | Neyin silineceğini söyler | "Hesabımı sil" | Son uyarı, "Vazgeç" |
@@ -291,6 +293,7 @@ flowchart LR
 ```mermaid
 flowchart LR
   P[Profil] -- "Gün serisi" --> G[Gün serisi] -- "Devam" --> P
+  P -- "unvan kartı" --> U[Unvan yolu] -- "unvan kartı" --> P
   P -- "isim" --> A[Ad değiştirme]
   A -- "alınmış" --> A
   A -- "kaydedildi" --> P

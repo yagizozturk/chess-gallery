@@ -71,7 +71,7 @@ function syncContent(): void {
 
 /** Starts the stack from nothing: today's migrations, the seed, the paintings. */
 export function startStack(): { anonKey: string; serviceKey: string } {
-  stopStack();
+  stopStack({ keepData: false });
   writeWorkdir();
   run("npx", ["supabase", "start", "--workdir", WORKDIR, "-x", EXCLUDE]);
   const keys = stackKeys();
@@ -80,10 +80,10 @@ export function startStack(): { anonKey: string; serviceKey: string } {
   return keys;
 }
 
-/** Stops it and drops its data (its own volumes only). */
-export function stopStack(): void {
+/** Stops it. Its data (its own volumes) stays to be looked at, until the next start drops it. */
+export function stopStack({ keepData = true } = {}): void {
   if (!existsSync(`${WORKDIR}/supabase/config.jsonc`)) return;
-  run("npx", ["supabase", "stop", "--no-backup", "--workdir", WORKDIR]);
+  run("npx", ["supabase", "stop", ...(keepData ? [] : ["--no-backup"]), "--workdir", WORKDIR]);
 }
 
 /** Runs SQL as postgres in this stack's own container; returns the rows as text (unaligned, | between columns). */

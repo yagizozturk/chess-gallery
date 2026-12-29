@@ -21,13 +21,13 @@ name: 05-tablo
 - takeScreenshot: 03-yanlis-tahmin
 - runScript: { file: parts/control.js, env: { ACTION: fail, BODY: '{"match":"guess_painting"}' } }
 - tapOn: "Tahmin et"
-- extendedWaitUntil: { visible: "Tahmin gönderilemedi.*", timeout: 15000 }
+- extendedWaitUntil: { visible: "Tahminin gönderilemedi.*", timeout: 15000 }
 - takeScreenshot: 04-tahmin-hatasi
 - runScript: { file: parts/control.js, env: { ACTION: fail, BODY: '{}' } }
 - eraseText: 20
 - inputText: "Inci Kupeli Kiz"
 - runScript: { file: parts/control.js, env: { ACTION: snap, BODY: '{"match":"guess_painting","ms":2200,"name":"05-tablo/05-dogru-tahmin"}' } }
-- tapOn: "Tahmin et"
+- tapOn: "Tekrar dene"
 - extendedWaitUntil: { visible: "Paylaş", timeout: 15000 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "6000" } }
 - takeScreenshot: 06-tablo-acildi
@@ -51,7 +51,7 @@ name: 05-tablo
 - tapOn: "Büyük Açılış"
 - runFlow: { file: parts/wait.yaml, env: { MS: "900" } }
 - takeScreenshot: 11-son-adim-penceresi
-- tapOn: { point: "50%,66%", waitToSettleTimeoutMs: 100 }
+- tapOn: { text: "Başla", waitToSettleTimeoutMs: 100 }
 - extendedWaitUntil: { visible: "Hamleler 0/.*", timeout: 15000 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "1500" } }
 - runScript: { file: parts/control.js, env: { ACTION: solution } }

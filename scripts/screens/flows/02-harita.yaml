@@ -34,7 +34,7 @@ name: 02-harita
 - runFlow: { file: parts/wait.yaml, env: { MS: "1200" } }
 - takeScreenshot: 08-kilitli-bolum
 - runScript: { file: parts/control.js, env: { ACTION: catch, BODY: '{"name":"02-harita/09-kilitli-bolum-bildirimi"}' } }
-- tapOn: { point: "36%,62%", waitToSettleTimeoutMs: 100 }
+- tapOn: { point: "50%,64%", waitToSettleTimeoutMs: 100 }
 - runScript: { file: parts/control.js, env: { ACTION: caught } }
 
 - runScript: { file: parts/control.js, env: { ACTION: scene, BODY: '{}' } }
