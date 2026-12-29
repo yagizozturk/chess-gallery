@@ -2,10 +2,10 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
-import { AppText } from "@/components/app-text";
 import { RetryNotice } from "@/components/retry-notice";
 import { Screen } from "@/components/screen";
 import { useAppRouteState } from "@/features/auth/use-app-route-state";
+import { recheckOnline } from "@/lib/network";
 import { colors, spacing } from "@/theme";
 
 export default function LoadingScreen() {
@@ -23,14 +23,7 @@ export default function LoadingScreen() {
       <View style={styles.center}>
         {offline ? (
           // The first launch (and onboarding) needs the connection; it goes on by itself when it is back.
-          <>
-            <AppText variant="title" style={styles.text}>
-              {t("offline.needed")}
-            </AppText>
-            <AppText variant="caption" style={styles.text}>
-              {t("offline.firstLaunch")}
-            </AppText>
-          </>
+          <RetryNotice title={t("offline.needed")} message={t("offline.firstLaunch")} onRetry={recheckOnline} />
         ) : failed ? (
           <RetryNotice title={t("loading.errorTitle")} message={t("common.errorMessage")} onRetry={retry} />
         ) : (
@@ -43,5 +36,4 @@ export default function LoadingScreen() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: "center", gap: spacing.lg },
-  text: { textAlign: "center" },
 });

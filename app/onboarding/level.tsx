@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { router } from "expo-router";
 import { ArrowRight, Check } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useCompleteOnboarding } from "@/api/onboarding";
 import type { StartLevel } from "@/api/types";
+import { BackButton } from "@/components/back-button";
 import { Chunky } from "@/components/chunky";
 import { suggestArtistName } from "@/features/onboarding/artist-names";
 import { START_LEVELS } from "@/features/onboarding/levels";
@@ -51,6 +53,12 @@ export default function LevelScreen() {
       <ScrollView contentContainerStyle={styles.content} bounces={false}>
         <View style={styles.lisa}>
           <Image source={LISA} style={StyleSheet.absoluteFill} contentFit="contain" accessible={false} />
+          <View style={styles.back}>
+            <BackButton
+              onPress={() => (router.canGoBack() ? router.back() : router.replace("/onboarding"))}
+              accessibilityLabel={t("common.back")}
+            />
+          </View>
         </View>
 
         <View style={styles.header}>
@@ -131,6 +139,7 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: 12, paddingTop: 4, paddingBottom: 8 },
   // Grows up to the mockup's size and gives way first when the screen is short.
   lisa: { flexGrow: 1, flexShrink: 0, minHeight: 110, maxHeight: 180 },
+  back: { position: "absolute", top: 4, left: 4 },
   header: { alignItems: "center", gap: 4, marginTop: 6, marginBottom: 22, paddingHorizontal: 12 },
   title: { fontFamily: playFonts.display, fontSize: 29, lineHeight: 36, color: levelColors.title, textAlign: "center" },
   titleAccent: { color: levelColors.highlight },

@@ -3,12 +3,11 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { queryKeys } from "@/api/keys";
-import { AppText } from "@/components/app-text";
 import { RetryNotice } from "@/components/retry-notice";
 import { JourneyMap } from "@/features/map/journey-map";
 import { usePlayJourney } from "@/features/offline/use-play-journey";
 import { useJourneyOpenSound } from "@/features/sound/journey-open-sound";
-import { useOnline } from "@/lib/network";
+import { recheckOnline, useOnline } from "@/lib/network";
 import { colors, spacing } from "@/theme";
 
 export default function MapScreen() {
@@ -35,20 +34,13 @@ export default function MapScreen() {
     <View style={styles.center}>
       {!data && !online ? (
         // Nothing on the device yet (never opened online): the gallery needs the connection once.
-        <>
-          <AppText variant="title" style={styles.centerText}>
-            {t("offline.needed")}
-          </AppText>
-          <AppText variant="caption" style={styles.centerText}>
-            {t("offline.firstLaunch")}
-          </AppText>
-        </>
+        <RetryNotice title={t("offline.needed")} message={t("offline.firstLaunch")} onRetry={recheckOnline} />
       ) : journey.isPending ? (
         <ActivityIndicator color={colors.gold} size="large" />
       ) : journey.isError ? (
         <RetryNotice title={t("loading.errorTitle")} message={t("common.errorMessage")} onRetry={() => journey.refetch()} />
       ) : (
-        <AppText style={styles.empty}>{t("map.empty")}</AppText>
+        <RetryNotice title={t("map.empty")} onRetry={() => journey.refetch()} />
       )}
     </View>
   );
@@ -63,6 +55,4 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     backgroundColor: colors.background,
   },
-  centerText: { textAlign: "center" },
-  empty: { textAlign: "center", color: colors.textMuted },
 });

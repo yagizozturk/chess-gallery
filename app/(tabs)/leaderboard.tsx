@@ -15,7 +15,7 @@ import { Card } from "@/components/card";
 import { RetryNotice } from "@/components/retry-notice";
 import { SegmentedSwitch } from "@/components/segmented-switch";
 import { countdown } from "@/features/leaderboard/countdown";
-import { useOnline } from "@/lib/network";
+import { recheckOnline, useOnline } from "@/lib/network";
 import { LeaderboardRow } from "@/features/leaderboard/leaderboard-row";
 import { Podium } from "@/features/leaderboard/podium";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
@@ -110,12 +110,7 @@ export default function LeaderboardScreen() {
         ) : !online ? (
           // The board is the server's, never kept on the device (specs/030-offline-play).
           <View style={styles.center}>
-            <AppText variant="title" style={styles.centerText}>
-              {t("offline.needed")}
-            </AppText>
-            <AppText variant="caption" style={styles.centerText}>
-              {t("offline.neededMessage")}
-            </AppText>
+            <RetryNotice title={t("offline.needed")} message={t("offline.neededMessage")} onRetry={recheckOnline} />
           </View>
         ) : board.isError ? (
           <View style={styles.center}>
@@ -176,6 +171,5 @@ const styles = StyleSheet.create({
   list: { gap: 0, paddingHorizontal: 0, paddingVertical: spacing.xs, borderRadius: radius.xl + 4 },
   divider: { height: 1.5, marginHorizontal: spacing.lg, backgroundColor: colors.border },
   center: { alignSelf: "stretch", alignItems: "center", gap: spacing.md, paddingVertical: spacing.xxxl },
-  centerText: { textAlign: "center" },
   footer: { paddingHorizontal: PADDING, paddingTop: spacing.sm, paddingBottom: spacing.md },
 });

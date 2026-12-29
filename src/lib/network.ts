@@ -33,6 +33,15 @@ export async function checkOnline(): Promise<boolean> {
   }
 }
 
+/** "Try again" with no connection: NetInfo looks again (its listeners hear the answer, so what waits goes on). */
+export async function recheckOnline(): Promise<boolean> {
+  try {
+    return stateIsOnline(await NetInfo.refresh());
+  } catch {
+    return isOnline();
+  }
+}
+
 /** Calls `listener` whenever the app goes online or offline. */
 export function subscribeOnline(listener: (online: boolean) => void): () => void {
   return onlineManager.subscribe(listener);

@@ -11,6 +11,7 @@ import { queryKeys } from "@/api/keys";
 import { useRating } from "@/api/profile";
 import { AppText } from "@/components/app-text";
 import { BackButton } from "@/components/back-button";
+import { Button } from "@/components/button";
 import { useAuth } from "@/features/auth/auth-provider";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
 import { OfflineBanner } from "@/features/offline/offline-banner";
@@ -42,6 +43,7 @@ import { TitleCelebration } from "@/features/titles/title-celebration";
 import { placeAt, type TitlePlace } from "@/features/titles/title-rules";
 import { titleSeen } from "@/features/titles/title-seen";
 import { track } from "@/lib/analytics";
+import { recheckOnline } from "@/lib/network";
 import { playFonts, puzzleColors, spacing } from "@/theme";
 
 // The puzzle screen (specs/014-puzzle-screen): the map's dark wall, the stat pills, a violet board.
@@ -226,6 +228,15 @@ export default function PuzzleScreen() {
     router.replace({ pathname: "/puzzle/[chapterId]", params: { chapterId, ...(sectionId ? { sectionId } : {}), visit: String(Date.now()) } });
   };
 
+  /** "Try again" on a step that is not on the device: the puzzle opens once the connection is back. */
+  const [checking, setChecking] = useState(false);
+  const retryOffline = async () => {
+    setChecking(true);
+    const online = await recheckOnline();
+    setChecking(false);
+    if (online) onPlayAgain();
+  };
+
   const engine = player.engine;
   const side = engine?.playerSide ?? "w";
   const orientation = side === "w" ? "white" : "black";
@@ -333,13 +344,15 @@ export default function PuzzleScreen() {
           <View style={styles.center}>
             <AppText style={styles.errorTitle}>{t("offline.needed")}</AppText>
             <AppText style={styles.unavailableDetail}>{t("offline.packEnd")}</AppText>
-            <PuzzleButton title={t("common.back")} onPress={() => router.back()} />
+            <PuzzleButton title={t("common.retry")} loading={checking} onPress={() => void retryOffline()} />
+            <Button variant="ghost" title={t("common.back")} onPress={() => router.back()} />
           </View>
         ) : player.status === "error" ? (
           <View style={styles.center}>
             <AppText style={styles.errorTitle}>{t("puzzle.loadError")}</AppText>
             <AppText style={styles.unavailableDetail}>{t("common.errorMessage")}</AppText>
-            <PuzzleButton title={t("common.back")} onPress={() => router.back()} />
+            <PuzzleButton title={t("common.retry")} onPress={onPlayAgain} />
+            <Button variant="ghost" title={t("common.back")} onPress={() => router.back()} />
           </View>
         ) : (
           <View style={styles.body}>

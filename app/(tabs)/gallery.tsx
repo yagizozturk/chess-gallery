@@ -140,5 +140,4 @@ const styles = StyleSheet.create({
   row: { justifyContent: "center", gap: GAP },
   empty: { textAlign: "center", color: colors.textMuted, paddingHorizontal: spacing.lg, paddingTop: spacing.xxl },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.xl },
-  centerText: { textAlign: "center" },
 });
