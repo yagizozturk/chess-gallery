@@ -1,8 +1,11 @@
-import type { ReactNode } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { type ComponentRef, type ReactNode, type RefObject, useCallback, useEffect, useRef } from "react";
+import { Keyboard, ScrollView, StyleSheet, View } from "react-native";
 import { type Edge, SafeAreaView } from "react-native-safe-area-context";
 
 import { colors, spacing } from "@/theme";
+
+/** What `aboveKeyboard` points at. */
+export type ScreenPart = ComponentRef<typeof View>;
 
 type ScreenProps = {
   children: ReactNode;
@@ -11,14 +14,41 @@ type ScreenProps = {
   /** Pinned to the bottom, outside the scroll view (e.g. the main button). */
   footer?: ReactNode;
   scroll?: boolean;
+  /** With scroll: the part kept whole above the keyboard while it is open (a field with its button). */
+  aboveKeyboard?: RefObject<ScreenPart | null>;
   edges?: Edge[];
 };
 
 /** A screen on the map's dark wall. */
-export function Screen({ children, header, footer, scroll = false, edges = ["top", "bottom"] }: ScreenProps) {
+export function Screen({ children, header, footer, scroll = false, aboveKeyboard, edges = ["top", "bottom"] }: ScreenProps) {
+  const list = useRef<ComponentRef<typeof ScrollView>>(null);
+  const offset = useRef(0);
+
+  // iOS scrolls only the focused field above the keyboard: the rest of its part follows.
+  const reveal = useCallback(() => {
+    const keyboard = Keyboard.metrics();
+    if (!keyboard || !Keyboard.isVisible()) return;
+    aboveKeyboard?.current?.measureInWindow((_x, y, _width, height) => {
+      const hidden = y + height + spacing.lg - keyboard.screenY;
+      if (hidden > 0) list.current?.scrollTo({ y: offset.current + hidden, animated: true });
+    });
+  }, [aboveKeyboard]);
+  useEffect(() => {
+    if (!aboveKeyboard) return;
+    const subscription = Keyboard.addListener("keyboardDidShow", reveal);
+    return () => subscription.remove();
+  }, [aboveKeyboard, reveal]);
+
   const body = scroll ? (
-    // iOS: the keyboard insets the scroll view and the focused field is scrolled above it (the profile's username).
+    // iOS: the keyboard insets the scroll view.
     <ScrollView
+      ref={list}
+      onScroll={(event) => {
+        offset.current = event.nativeEvent.contentOffset.y;
+      }}
+      scrollEventThrottle={16}
+      // The part can grow while the keyboard is open (an error line).
+      onContentSizeChange={reveal}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets

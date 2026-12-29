@@ -1,6 +1,6 @@
 import { type ComponentRef, type Ref, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, TextInput } from "react-native";
+import { Keyboard, StyleSheet, TextInput } from "react-native";
 
 import { RpcError } from "@/api/errors";
 import { useProfile, useSetDisplayName } from "@/api/profile";
@@ -39,6 +39,7 @@ export function NameCard({ inputRef }: { inputRef?: Ref<NameInput> }) {
     setName.mutate(trimmed, {
       onSuccess: () => {
         setDraft(null);
+        Keyboard.dismiss();
         toast.show({ title: t("settings.nameSaved"), tone: "success" });
       },
     });

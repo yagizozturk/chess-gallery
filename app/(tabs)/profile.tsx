@@ -8,7 +8,7 @@ import { useJourney } from "@/api/journey";
 import { useProfile } from "@/api/profile";
 import { AppText } from "@/components/app-text";
 import { Card } from "@/components/card";
-import { Screen } from "@/components/screen";
+import { Screen, type ScreenPart } from "@/components/screen";
 import { AccountCard } from "@/features/auth/account-card";
 import { useAuth } from "@/features/auth/auth-provider";
 import { DeleteAccountCard } from "@/features/auth/delete-account-card";
@@ -34,12 +34,14 @@ export default function ProfileScreen() {
   const player = journey?.player;
   // The name (with its pencil) opens the username field further down.
   const nameInput = useRef<NameInput>(null);
+  // The whole username card stays above the keyboard, its Save button too.
+  const nameCard = useRef<ScreenPart>(null);
   // A tap on the day streak plays the day streak screen again (it only comes once a day).
   const [streakPreview, setStreakPreview] = useState(false);
 
   // The settings live here, under the account cards: there is no Settings screen.
   return (
-    <Screen scroll edges={["top"]}>
+    <Screen scroll edges={["top"]} aboveKeyboard={nameCard}>
       <AppText variant="hero" accessibilityRole="header" style={styles.header}>
         {t("profile.title")}
       </AppText>
@@ -79,7 +81,9 @@ export default function ProfileScreen() {
       ) : null}
 
       <AccountCard />
-      <NameCard inputRef={nameInput} />
+      <View ref={nameCard} collapsable={false}>
+        <NameCard inputRef={nameInput} />
+      </View>
 
       <AppText variant="title" accessibilityRole="header" style={styles.section}>
         {t("profile.settings")}
