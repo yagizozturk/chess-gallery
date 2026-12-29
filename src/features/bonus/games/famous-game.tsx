@@ -1,6 +1,6 @@
 import type { Square } from "chess.js";
 import { Image, type ImageSource } from "expo-image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
@@ -64,14 +64,12 @@ export function FamousGame({ start, game, onDone }: Omit<BonusGameProps<FamousGa
   const [won, setWon] = useState<FamousMoveVerdict | null>(null);
   const tried = useRef<Tried | null>(null);
 
-  const watch = useWatch({
+  const watch = useWatch(timeline, {
     boardRef,
+    needed: !resumed,
     onMove: (ply) => feedback.opponentMoved(moveSound(timeline.fens[ply]!, timeline.moves[ply]!)),
   });
-  useEffect(() => {
-    if (!resumed) watch.start(timeline);
-    // Once, when the game opens.
-  }, []);
+  const watching = watch.phase === "moves";
 
   const found = Math.floor((timeline.moves.length - start.first_ply + 1) / 2);
 
@@ -109,6 +107,8 @@ export function FamousGame({ start, game, onDone }: Omit<BonusGameProps<FamousGa
         if (effectsOn) await step(wait(CELEBRATION_MS));
         setMarks([]);
         setWon(verdict);
+        // The whole game can be looked through now.
+        setBusy(false);
         return;
       }
 
@@ -133,7 +133,7 @@ export function FamousGame({ start, game, onDone }: Omit<BonusGameProps<FamousGa
 
   const latest = isAtLatest(timeline);
   const failed = answer.failed || takeHint.failed;
-  const free = !watch.watching && !busy && !failed;
+  const free = watch.phase === "over" && !busy && !failed;
   const playing = free && !won && latest && !takeHint.sending;
 
   const onMove = (move: BoardMove) => {
@@ -160,8 +160,8 @@ export function FamousGame({ start, game, onDone }: Omit<BonusGameProps<FamousGa
   };
 
   const status = ((): MentorStatus => {
-    if (watch.watching) return { text: t("bonus.famous.watching"), tone: "plain" };
-    if (won) return { text: t("bonus.famous.won", { name }), tone: "correct" };
+    if (watching) return { text: t("bonus.famous.watching"), tone: "plain" };
+    if (won) return { text: t("bonus.famous.won", { name }), tone: "correct", long: true };
     if (!latest) return { text: t("bonus.famous.looking"), tone: "plain" };
     if (last === "right") return { text: t("bonus.famous.right"), tone: "correct" };
     if (last === "wrong") return { text: t("bonus.famous.wrong", { name }), tone: "wrong" };
@@ -205,8 +205,8 @@ export function FamousGame({ start, game, onDone }: Omit<BonusGameProps<FamousGa
       </View>
       {failed ? (
         <SendFailed onRetry={answer.failed ? answer.retry : takeHint.retry} />
-      ) : watch.watching ? (
-        <PuzzleButton title={t("bonus.famous.skipWatch")} onPress={() => watch.skip(timeline)} />
+      ) : watching ? (
+        <PuzzleButton title={t("bonus.famous.skipWatch")} onPress={watch.skip} />
       ) : (
         <View style={styles.row}>
           <LookButtons back={free && !isAtStart(timeline)} forward={free && !latest} onLook={look} />

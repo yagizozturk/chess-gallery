@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 import { useSubmitOpeningTest } from "@/api/bonus";
-import type { OpeningStart, OpeningVerdict } from "@/api/types";
+import type { OpeningStart } from "@/api/types";
 import { MoveGameLayout } from "@/features/bonus/games/move-game-layout";
 import { MovesFound, SendFailed, useSender } from "@/features/bonus/games/parts";
 import { EMPTY_LOG, isHalf, logHint, logMove } from "@/features/bonus/games/test-log";
@@ -12,7 +12,6 @@ import { createPuzzle } from "@/features/puzzle/engine/puzzle-engine";
 import type { MentorStatus } from "@/features/puzzle/mentor/mentor";
 import { PuzzleButton } from "@/features/puzzle/puzzle-ui";
 import { useLinePlayer } from "@/features/puzzle/use-line-player";
-import { useBoardEffects } from "@/features/settings/board-effects-setting";
 
 /**
  * An opening's test: the whole of it from memory, nothing explained. A wrong move is taken back and
@@ -20,7 +19,6 @@ import { useBoardEffects } from "@/features/settings/board-effects-setting";
  */
 export function OpeningTest({ start, onDone }: Pick<BonusGameProps<OpeningStart>, "start" | "onDone">) {
   const { t } = useTranslation();
-  const effectsOn = useBoardEffects();
   const [log, setLogState] = useState(EMPTY_LOG);
   /** The same log for the end of the line, which can come before a render. */
   const logRef = useRef(log);
@@ -29,10 +27,10 @@ export function OpeningTest({ start, onDone }: Pick<BonusGameProps<OpeningStart>
     setLogState(next);
   };
 
-  const [verdict, setVerdict] = useState<OpeningVerdict | null>(null);
-  const { send, sending, failed, retry } = useSender(useSubmitOpeningTest(start.attempt_id), setVerdict);
+  const { send, sending, failed, retry } = useSender(useSubmitOpeningTest(start.attempt_id), onDone);
   const player = useLinePlayer({
-    effects: effectsOn,
+    // Their last scene has the other side give up, and nobody has lost an opening.
+    effects: false,
     onPlayed: (wrong, move) => setLog(logMove(logRef.current, move, !wrong)),
     onHint: () => setLog(logHint(logRef.current)),
     onSolved: () => send({ moves: [...logRef.current.moves], hinted: [...logRef.current.hinted] }),
@@ -46,11 +44,6 @@ export function OpeningTest({ start, onDone }: Pick<BonusGameProps<OpeningStart>
     }),
   );
   useEffect(() => player.begin(line), []);
-
-  // The result waits for the last move's celebration.
-  useEffect(() => {
-    if (verdict && !player.celebrating) onDone(verdict);
-  }, [verdict, player.celebrating]);
 
   const solved = player.engine?.phase === "solved";
   const status = ((): MentorStatus => {
@@ -74,7 +67,7 @@ export function OpeningTest({ start, onDone }: Pick<BonusGameProps<OpeningStart>
       interactive={player.interactive}
       marks={player.marks}
       onMove={player.onMove}
-      events={effectsOn ? player.events : null}
+      events={null}
       status={status}
       watch={watch}
     >

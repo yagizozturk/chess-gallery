@@ -514,7 +514,7 @@ export const en = {
     opening: {
       watch: "Watch the move.",
       repeat: "Your turn: play the same move.",
-      missed: "That's another move. Tap Hint to see it again.",
+      missed: "Another move. Tap Hint to see it again.",
       answer: { w: "White's answer.", b: "Black's answer." },
       next: "Next",
       rulesTitle: "Now from memory",

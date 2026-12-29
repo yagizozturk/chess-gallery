@@ -18,7 +18,7 @@ import { playFonts, spacing } from "@/theme";
 export function OpeningLesson({ start, onDone }: { start: OpeningStart; onDone: () => void }) {
   const { t } = useTranslation();
   const boardRef = useRef<GalleryBoardHandle>(null);
-  const { step, busy, marks, missed, onMove, hint, next } = useLesson(start, boardRef);
+  const { step, busy, marks, missed, astray, onMove, hint, next } = useLesson(start, boardRef);
   const side = start.first_ply === 0 ? "w" : "b";
   const other = side === "w" ? "b" : "w";
   const over = step.phase === "done";
@@ -31,7 +31,7 @@ export function OpeningLesson({ start, onDone }: { start: OpeningStart; onDone: 
   const playing = step.phase === "repeat" && !busy;
   const task = {
     show: t("bonus.opening.watch"),
-    repeat: t("bonus.opening.repeat"),
+    repeat: t(astray ? "bonus.opening.missed" : "bonus.opening.repeat"),
     answer: t(`bonus.opening.answer.${other}`),
     done: "",
   }[step.phase];
@@ -48,7 +48,6 @@ export function OpeningLesson({ start, onDone }: { start: OpeningStart; onDone: 
       interactive={playing}
       marks={marks}
       onMove={onMove}
-      // A lesson, not a game: the board effects wait for the test.
       events={null}
       status={{ text: start.comments[step.ply] ?? "", tone: "plain", long: true }}
       watch={watch}

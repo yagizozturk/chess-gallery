@@ -26,6 +26,8 @@ export function useLesson({ start_fen, moves, first_ply }: OpeningStart, boardRe
   const [busy, setBusy] = useState(true);
   const [marks, setMarks] = useState<BoardMark[]>([]);
   const [missed, setMissed] = useState(0);
+  /** The last move played was not the one shown. */
+  const [astray, setAstray] = useState(false);
   const next = () => setStep((current) => nextStep(current, moves.length));
 
   /** Back to the position before the step's move, which slides home. */
@@ -36,6 +38,7 @@ export function useLesson({ start_fen, moves, first_ply }: OpeningStart, boardRe
 
   // What plays by itself at the start of a step.
   useEffect(() => {
+    setAstray(false);
     const move = moves[step.ply];
     if (!move || step.phase === "repeat") return;
     setBusy(true);
@@ -66,6 +69,7 @@ export function useLesson({ start_fen, moves, first_ply }: OpeningStart, boardRe
       if (right) next();
       else {
         setMissed((count) => count + 1);
+        setAstray(true);
         takeBack(move);
         setBusy(false);
       }
@@ -78,6 +82,7 @@ export function useLesson({ start_fen, moves, first_ply }: OpeningStart, boardRe
     marks,
     /** Wrong moves so far: they cost nothing here. */
     missed,
+    astray,
     onMove,
     /** The Master shows the move again. */
     hint: () => {
