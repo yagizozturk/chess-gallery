@@ -27,6 +27,9 @@ export async function syncOfflineAttempts(attempts: QueuedAttempt[]): Promise<Sy
     hint_count: attempt.hintCount,
     max_correct_streak: attempt.maxCorrectStreak,
     mistake_before: attempt.mistakeBefore ?? false,
+    hints_before: attempt.hintsBefore ?? 0,
+    // Not in an attempt that version 1.0 left in the queue: it stays under that version's rules.
+    brush_rules: attempt.brushRules ?? false,
   }));
   return unwrap(await supabase.rpc("sync_offline_attempts", { p_attempts: payload as unknown as Json })) as unknown as SyncResponse;
 }

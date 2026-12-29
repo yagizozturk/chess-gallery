@@ -5,11 +5,14 @@ import { act } from "react";
 import { createRoot, type Root } from "test-renderer";
 
 import type { Journey } from "@/api/types";
+import { pack } from "@/features/offline/__tests__/fixtures";
+import { offlineStore } from "@/features/offline/store";
 import type { BoardEvent } from "@/features/puzzle/board/effects/events";
 import { CELEBRATION_MS } from "@/features/puzzle/board/effects/timing";
 import type { BoardMove } from "@/features/puzzle/board/gallery-board";
 import { usePuzzlePlayer } from "@/features/puzzle/use-puzzle-player";
 import { RULES } from "@/features/titles/__tests__/rules-fixture";
+import { deviceStore } from "@/lib/kv-store";
 
 // The puzzle player against a fake server that hands out attempts like private.assign_puzzle: the
 // chapter's started attempt if there is one, a new one otherwise. Checks how many attempts one visit
@@ -37,8 +40,10 @@ jest.mock("@/features/puzzle/board/use-board-feedback", () => {
   return { useBoardFeedback: () => feedback };
 });
 
-// Online, nothing waiting to sync: the server's flow (offline play has its own tests in features/offline).
-jest.mock("@/lib/network", () => ({ isOnline: () => true }));
+// Online unless a test says otherwise, nothing waiting to sync: the server's flow (offline play has its own
+// tests in features/offline).
+let mockOnline = true;
+jest.mock("@/lib/network", () => ({ isOnline: () => mockOnline }));
 jest.mock("@/features/offline/sync", () => ({ syncNow: () => Promise.resolve() }));
 jest.mock("expo-crypto", () => ({ randomUUID: () => "00000000-0000-4000-8000-000000000000" }));
 
@@ -147,6 +152,9 @@ beforeEach(() => {
   attempts = [];
   stakes = {};
   saved = {};
+  mockOnline = true;
+  offlineStore().setUser(null);
+  for (const key of ["puzzle.memory", "offline.queue", "offline.pack"]) deviceStore().remove(`${key}.player-1`);
   effectsOn = false;
   puzzle = PUZZLE;
   mockSounds.length = 0;
@@ -266,6 +274,75 @@ describe("brushes at stake", () => {
     expect(player.status).toBe("result");
     expect(player.result).toMatchObject({ quit: true });
     expect(mockTrack).toHaveBeenCalledWith("brush_lost", { amount: 5, level: 7 });
+  });
+});
+
+describe("a hint outlives the app", () => {
+  const reports = () => mockRpc.mock.calls.filter(([name]) => name === "record_hint").map(([, args]) => args);
+  const close = () => act(async () => root.unmount());
+
+  it("is reported as it is taken, with the puzzle's count so far", async () => {
+    await open();
+    await act(async () => player.hint());
+    await act(async () => player.hint());
+    expect(reports()).toEqual([
+      { p_attempt_id: "attempt-1", p_hints_taken: 1 },
+      { p_attempt_id: "attempt-1", p_hints_taken: 2 },
+    ]);
+  });
+
+  it("is there on the next visit: one left, for nothing, and only this visit's are saved", async () => {
+    stakes = { brush_state: "open", had_mistake: false, brush_loss: 5, hints_taken: 1 };
+    await open();
+    expect([player.engine?.hintCount, player.hintsLeft, player.hintKeeps]).toEqual([1, 1, 0]);
+    await act(async () => player.onMove(SOLUTION));
+    await settle(5000);
+    expect(savedCounters()).toMatchObject({ p_hint_count: 0, p_brush_rules: true });
+  });
+
+  it("does not follow into a replay", async () => {
+    stakes = { brush_state: "solved", had_mistake: false, brush_loss: 0, hints_taken: 2 };
+    await open();
+    expect(player.hintsLeft).toBe(2);
+    await act(async () => player.hint());
+    expect(reports()).toEqual([]);
+  });
+
+  it("is told later when the report was lost", async () => {
+    offlineStore().setUser("player-1");
+    stakes = { brush_state: "open", had_mistake: false, brush_loss: 5, hints_taken: 0 };
+    mockRpc.mockImplementation(async (name, args) =>
+      name === "record_hint" ? { data: null, error: { message: "no connection" } } : { data: server(name, args), error: null },
+    );
+    await open();
+    await act(async () => player.hint());
+    await close();
+    mockRpc.mockClear();
+
+    await open();
+    expect(player.hintsLeft).toBe(1);
+    expect(reports()).toEqual([{ p_attempt_id: "attempt-1", p_hints_taken: 1 }]);
+  });
+
+  it("offline: taken, closed, opened again, solved: the queue tells of it", async () => {
+    mockOnline = false;
+    const p = pack();
+    const step = { ...p.steps[0]!, chapter_id: CHAPTER };
+    offlineStore().setUser("player-1");
+    offlineStore().setPack({ ...p, steps: [{ ...step, puzzle: { ...step.puzzle, ...PUZZLE } }, ...p.steps.slice(1)] });
+    await open();
+    expect(player.offline).toBe(true);
+    await act(async () => player.hint());
+    await close();
+
+    await open();
+    expect([player.hintsLeft, player.hintKeeps]).toEqual([1, 0]);
+    await act(async () => player.onMove(SOLUTION));
+    await settle(5000);
+    expect(offlineStore().get().queue).toEqual([
+      expect.objectContaining({ status: "completed", hintCount: 0, hintsBefore: 1, brushRules: true }),
+    ]);
+    expect(mockRpc).not.toHaveBeenCalled();
   });
 });
 

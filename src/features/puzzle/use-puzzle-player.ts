@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
 import { RpcError } from "@/api/errors";
-import { recordPuzzleMove, recordWrongMove, useSavePuzzleAttempt, useStartPuzzleAttempt } from "@/api/puzzles";
+import { recordHint, recordPuzzleMove, recordWrongMove, useSavePuzzleAttempt, useStartPuzzleAttempt } from "@/api/puzzles";
 import type { BrushState, Journey, PuzzleAssignment, SaveAttemptResult } from "@/api/types";
 import { offlineAssignment, offlineResult, queuedAttempt } from "@/features/offline/offline-attempt";
 import { packStep, playMode } from "@/features/offline/pack-rules";
@@ -48,8 +48,9 @@ import { isOnline } from "@/lib/network";
 // waiting, the queue syncs first, and the step is played from the pack if some are left. A step the pack
 // does not hold cannot be played offline ("unavailable"). A save that fails because the connection went
 // mid-puzzle goes to the queue too, if the pack holds the step.
-// Brushes (specs/035-title-bar): a wrong move is reported as it is made (record_wrong_move) and kept on
-// the device, so closing the app does not undo it. A puzzle given up while it could still cost brushes
+// Brushes (specs/035-title-bar): a wrong move and a hint are reported as they happen (record_wrong_move,
+// record_hint) and kept on the device, so closing the app does not undo them: the hints of a visit that
+// never ended count towards the puzzle's two. A puzzle given up while it could still cost brushes
 // ends on the result screen like a solve; otherwise giving up just leaves.
 
 /** Pause before the setup move, so the player sees the position first. */
@@ -188,18 +189,24 @@ export function usePuzzlePlayer(
       track("puzzle_started", { puzzle_rating: started.puzzle_rating, theme: started.theme_slug, restart: restartingRef.current, offline });
       restartingRef.current = false;
       try {
-        const puzzle = createPuzzle({ startFen: started.start_fen, setupMove: started.setup_move, moves: started.moves });
+        const remembered = puzzleMemory.get(offlineStore().get().userId, started.puzzle_id);
+        const state = started.brush_state ?? (remembered.lost ? "lost" : "open");
+        const hadMistake = started.had_mistake === true || remembered.mistake === true;
+        const hintsKept = remembered.hints ?? 0;
+        // Only while they can matter: a replay, or a puzzle lost before, starts with its hints whole.
+        const hintsBefore = state === "open" ? Math.max(started.hints_taken ?? 0, hintsKept) : 0;
+        const puzzle = createPuzzle({ startFen: started.start_fen, setupMove: started.setup_move, moves: started.moves, hintsBefore });
         startedAtRef.current = Date.now();
         lastMoveAtRef.current = Date.now();
         moveOffsetsRef.current = [];
         attemptIdRef.current = started.attempt_id;
-        const remembered = puzzleMemory.get(offlineStore().get().userId, started.puzzle_id);
-        const state = started.brush_state ?? (remembered === "lost" ? "lost" : "open");
-        const hadMistake = started.had_mistake === true || remembered === "mistake";
         setStakes({ state, hadMistake });
-        // A mistake the server never heard of (made offline, or the report was lost): told now.
-        if (!offline && state === "open" && remembered === "mistake" && started.had_mistake === false) {
-          recordWrongMove(started.attempt_id).catch(() => undefined);
+        // What the server never heard of (it happened offline, or the report was lost): told now.
+        if (!offline && state === "open") {
+          if (remembered.mistake && started.had_mistake === false) recordWrongMove(started.attempt_id).catch(() => undefined);
+          if (started.hints_taken !== undefined && hintsKept > started.hints_taken) {
+            recordHint(started.attempt_id, hintsKept).catch(() => undefined);
+          }
         }
         effectsRef.current = createPuzzleEffects(events, { theme: started.theme_slug });
         setAssignment(started);
@@ -287,7 +294,7 @@ export function usePuzzlePlayer(
     if (startedAtRef.current !== null) moveOffsetsRef.current.push(Date.now() - startedAtRef.current);
     setRestarted(false);
     if (!assignment) return;
-    if (wrong && stakes.state === "open") puzzleMemory.note(offlineStore().get().userId, assignment.puzzle_id, "mistake");
+    if (wrong && stakes.state === "open") puzzleMemory.note(offlineStore().get().userId, assignment.puzzle_id, { mistake: true });
     if (offlineRef.current) return;
     const attemptId = assignment.attempt_id;
     (wrong ? recordWrongMove : recordPuzzleMove)(attemptId).catch((error: unknown) => {
@@ -327,7 +334,7 @@ export function usePuzzlePlayer(
       const remember = () => {
         const { userId } = offlineStore().get();
         if (status === "completed") puzzleMemory.forget(userId, puzzleId);
-        else if (stakes.state === "open") puzzleMemory.note(userId, puzzleId, "lost");
+        else if (stakes.state === "open") puzzleMemory.note(userId, puzzleId, { lost: true });
       };
 
       /** To the offline queue; a solve shows what is known until the sync. */
@@ -341,6 +348,7 @@ export function usePuzzlePlayer(
           moveOffsetsMs: moveOffsetsRef.current,
           ...counters,
           mistakeBefore: stakes.hadMistake,
+          hintsBefore: state.hintsBefore,
         });
         // The map before this one, for the tiles it opens.
         const before = journeyRef.current;
@@ -498,7 +506,11 @@ export function usePuzzlePlayer(
     setEngine(next.state);
     setMarks(hintMarks(next.state));
     feedback.hint();
-  }, [feedback, setEngine]);
+    if (!assignment || stakes.state !== "open") return;
+    const { hintCount } = next.state;
+    puzzleMemory.note(offlineStore().get().userId, assignment.puzzle_id, { hints: hintCount });
+    if (!offlineRef.current) recordHint(assignment.attempt_id, hintCount).catch(() => undefined);
+  }, [assignment, feedback, setEngine, stakes.state]);
 
   /** Records the attempt as abandoned (the caller confirms first). onLeave: there is no result to show. */
   const abandon = useCallback(

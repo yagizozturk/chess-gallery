@@ -34,6 +34,7 @@ export type OfflineFinish = {
   hintCount: number;
   maxCorrectStreak: number;
   mistakeBefore?: boolean;
+  hintsBefore?: number;
 };
 
 export function queuedAttempt(pack: OfflinePack, step: OfflinePackStep, finish: OfflineFinish): QueuedAttempt {
@@ -52,6 +53,8 @@ export function queuedAttempt(pack: OfflinePack, step: OfflinePackStep, finish: 
     hintCount: finish.hintCount,
     maxCorrectStreak: finish.maxCorrectStreak,
     mistakeBefore: finish.mistakeBefore ?? false,
+    hintsBefore: finish.hintsBefore ?? 0,
+    brushRules: true,
     tileIndex: step.tile_index,
   };
 }
@@ -61,7 +64,7 @@ export function offlineOutcome(attempt: QueuedAttempt, state: BrushState, hintFa
   if (state === "solved") return "replay";
   if (state === "lost") return "spent";
   if (attempt.status === "abandoned" || attempt.wrongMoveCount > 0 || attempt.mistakeBefore) return "loss";
-  return hintFactors?.[attempt.hintCount] === 0 ? "hints" : "gain";
+  return hintFactors?.[attempt.hintCount + (attempt.hintsBefore ?? 0)] === 0 ? "hints" : "gain";
 }
 
 /**

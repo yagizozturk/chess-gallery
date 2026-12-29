@@ -42,6 +42,9 @@ describe("offline attempt", () => {
       moveOffsetsMs: [4_000, 9_001],
       finishedAt: "2026-12-21T12:30:00.000Z",
       tileIndex: 3,
+      // By the title bar's rules, whichever version syncs it.
+      brushRules: true,
+      hintsBefore: 0,
     });
   });
 
@@ -71,12 +74,14 @@ describe("offline attempt", () => {
 
   it("knows the kind of the outcome, not the amount", () => {
     const p = pack();
-    const attempt = (over: Partial<typeof finish> & { mistakeBefore?: boolean }) =>
+    const attempt = (over: Partial<typeof finish> & { mistakeBefore?: boolean; hintsBefore?: number }) =>
       queuedAttempt(p, p.steps[0]!, { ...finish, wrongMoveCount: 0, ...over });
     const factors = [1, 0.5, 0];
     expect(offlineOutcome(attempt({}), "open", factors)).toBe("gain");
     expect(offlineOutcome(attempt({ hintCount: 1 }), "open", factors)).toBe("gain");
     expect(offlineOutcome(attempt({ hintCount: 2 }), "open", factors)).toBe("hints");
+    expect(offlineOutcome(attempt({ hintsBefore: 1 }), "open", factors)).toBe("gain");
+    expect(offlineOutcome(attempt({ hintCount: 1, hintsBefore: 1 }), "open", factors)).toBe("hints");
     expect(offlineOutcome(attempt({ hintCount: 2, wrongMoveCount: 3 }), "open", factors)).toBe("loss");
     expect(offlineOutcome(attempt({ mistakeBefore: true }), "open", factors)).toBe("loss");
     expect(offlineOutcome(attempt({ wrongMoveCount: 1 }), "lost", factors)).toBe("spent");

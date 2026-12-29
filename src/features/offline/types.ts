@@ -61,6 +61,10 @@ export type QueuedAttempt = {
   maxCorrectStreak: number;
   /** A wrong move was made in this puzzle on an earlier visit that never ended (specs/035). */
   mistakeBefore?: boolean;
+  /** Hints taken in it on such a visit. */
+  hintsBefore?: number;
+  /** Played in an app that knows the title bar's rules; missing from one version 1.0 queued. */
+  brushRules?: boolean;
   /** The tile it opens (a solve), for the map until the sync. */
   tileIndex: number;
 };

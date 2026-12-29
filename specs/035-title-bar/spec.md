@@ -1,6 +1,6 @@
 # Feature Specification: Unvan barı
 
-**Feature Branch**: `035-title-bar` (main'de) | **Created**: 2026-12-28 | **Status**: Uygulandı (bulutta)
+**Feature Branch**: `035-title-bar` (main'de) | **Created**: 2026-12-28 | **Status**: Uygulandı; bulutta (FR-019 ve FR-020'nin migration'ı `20261229120000` hariç)
 034 numarası `bonus-games` branch'inde kullanıldığı için 035.
 
 ## Özet
@@ -16,6 +16,8 @@ Her çözümde net bir ödül hissi. Tek görünen sayı fırça (kodda coins); 
 - FR-007 Hesap sadece sunucuda. Ledger'a gerçekten düşen miktar yazılır (`puzzle_loss`, negatif). Çevrimdışı kuyruk oynanma sırasıyla aynı kurala girer.
 - FR-008 Sıralama net fırçayı sayar; 0 ve altı listede yoktur, kendi satırında 0 görünür.
 - FR-009 Bütün sayılar tek yerde: `app_config.brush_rules`; uygulama `get_journey.brush_rules`'tan alır.
+- FR-019 İpucu da yanlış hamle gibi hatırlanır: alındığı anda `record_hint` ile sunucuya, ayrıca cihaza yazılır. Uygulama kapanıp açılınca (ya da 10 dk boşta kalınca) bulmacanın iki ipucundan düşer ve fırça payını belirler. Rating ve temiz seri eskisi gibi sadece o denemenin kendi hata ve ipucuna bakar.
+- FR-020 Sürüm 1.0'da unvan barı yok. Yeni uygulama kuralları bildiğini söyler: `save_puzzle_attempt`'te `p_brush_rules` (varsayılan false), çevrimdışı kuyrukta her denemenin kendi `brush_rules` alanı. Söylemeyen sürümde kayıp yazılmaz, kazanç 1.0'ın formülüyledir (`private.puzzle_coins_v1`: doğruluk çarpanı), `brush_outcome` boş kalır ve o denemenin hatası, ipucu, bırakması güncellemeden sonra oyuncuya sayılmaz. 1.0'dan kalan kuyruk güncellemeden sonra da 1.0 kurallarıyla işlenir.
 
 ## Ekranlar
 - FR-010 İpucu butonunda küçük yazı: ilk ipucuda "Yarım fırça", ikincide "0 fırça". Yanlış yapıldıysa, tekrar oynamada ya da bulmaca kaybedildiyse yok.
@@ -30,7 +32,7 @@ Her çözümde net bir ödül hissi. Tek görünen sayı fırça (kodda coins); 
 - FR-017 Rating kalktı: sonuç ekranı, Profil, adım popup'ı, bulmaca ekranı.
 
 ## Teknik
-- Migration: `20261228120000_title_bar_enum.sql`, `20261228120100_title_bar.sql`. Yeni sütunlar `puzzle_attempts.mistake`, `brush_outcome`, `coins_lost`; yeni RPC `record_wrong_move`.
+- Migration: `20261228120000_title_bar_enum.sql`, `20261228120100_title_bar.sql`, `20261229120000_title_bar_old_app.sql` (bu sonuncusu buluta 1.1'den önce gitmeli: yeni uygulama eski sunucuya kayıt yapamaz). Yeni sütunlar `puzzle_attempts.mistake`, `brush_outcome`, `coins_lost`; yeni RPC `record_wrong_move`.
 - `save_puzzle_attempt` cevabı: `coins.lost`, `coins.outcome` (gain, hints, loss, spent, replay, unpaid), `balance { before, after }`. `coins.total` hiç negatif olmaz, eski sürüm bozulmaz.
 - Çevrimdışında fırça miktarı bilinmez: tüpte "Bekliyor", sayı senkronla gelir.
 - Mevcut oyuncu: cihaz ilk açılışta bulunduğu seviyeyi sessizce kaydeder (`title-seen.ts`), geçmiş kutlanmaz.
@@ -38,4 +40,4 @@ Her çözümde net bir ödül hissi. Tek görünen sayı fırça (kodda coins); 
 - `bonus-games` main'e birleşirken: o branch de `finish_attempt`, `start_puzzle_attempt` ve `get_journey`'i yeniden tanımlıyor; bu migration daha geç tarihli olduğu için ikisi elle birleştirilmeli.
 
 ## Doğrulama
-- pgTAP: `021_title_bar.test.sql`. Jest: `src/features/titles/__tests__`, `src/features/puzzle/__tests__`.
+- pgTAP: `021_title_bar.test.sql`, `022_title_bar_old_app.test.sql`. Jest: `src/features/titles/__tests__`, `src/features/puzzle/__tests__`.

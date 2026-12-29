@@ -431,14 +431,14 @@ isOneToOne: true
                   ]
                 },"puzzle_attempts": {
                   Row: {
-                    "brush_outcome": string | null,"chapter_id": string,"client_attempt_id": string | null,"client_duration_ms": number | null,"coins_earned": number,"coins_lost": number,"correct_move_count": number,"created_at": string,"duration_ms": number | null,"finished_at": string | null,"hint_count": number,"id": string,"last_move_at": string | null,"max_correct_streak": number,"mistake": boolean,"move_offsets_ms": (number)[] | null,"offline_issue": string | null,"offline_pack_id": string | null,"puzzle_id": string,"rating_after": number | null,"rating_before": number | null,"started_at": string | null,"status": Database["public"]['Enums']["attempt_status"],"user_id": string,"wrong_move_count": number
+                    "brush_outcome": string | null,"chapter_id": string,"client_attempt_id": string | null,"client_duration_ms": number | null,"coins_earned": number,"coins_lost": number,"correct_move_count": number,"created_at": string,"duration_ms": number | null,"finished_at": string | null,"hint_count": number,"hints_taken": number,"id": string,"last_move_at": string | null,"max_correct_streak": number,"mistake": boolean,"move_offsets_ms": (number)[] | null,"offline_issue": string | null,"offline_pack_id": string | null,"puzzle_id": string,"rating_after": number | null,"rating_before": number | null,"started_at": string | null,"status": Database["public"]['Enums']["attempt_status"],"user_id": string,"wrong_move_count": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "brush_outcome"?: string | null,"chapter_id": string,"client_attempt_id"?: string | null,"client_duration_ms"?: number | null,"coins_earned"?: number,"coins_lost"?: number,"correct_move_count"?: number,"created_at"?: string,"duration_ms"?: number | null,"finished_at"?: string | null,"hint_count"?: number,"id"?: string,"last_move_at"?: string | null,"max_correct_streak"?: number,"mistake"?: boolean,"move_offsets_ms"?: (number)[] | null,"offline_issue"?: string | null,"offline_pack_id"?: string | null,"puzzle_id": string,"rating_after"?: number | null,"rating_before"?: number | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["attempt_status"],"user_id": string,"wrong_move_count"?: number
+                    "brush_outcome"?: string | null,"chapter_id": string,"client_attempt_id"?: string | null,"client_duration_ms"?: number | null,"coins_earned"?: number,"coins_lost"?: number,"correct_move_count"?: number,"created_at"?: string,"duration_ms"?: number | null,"finished_at"?: string | null,"hint_count"?: number,"hints_taken"?: number,"id"?: string,"last_move_at"?: string | null,"max_correct_streak"?: number,"mistake"?: boolean,"move_offsets_ms"?: (number)[] | null,"offline_issue"?: string | null,"offline_pack_id"?: string | null,"puzzle_id": string,"rating_after"?: number | null,"rating_before"?: number | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["attempt_status"],"user_id": string,"wrong_move_count"?: number
                   }
                   Update: {
-                    "brush_outcome"?: string | null,"chapter_id"?: string,"client_attempt_id"?: string | null,"client_duration_ms"?: number | null,"coins_earned"?: number,"coins_lost"?: number,"correct_move_count"?: number,"created_at"?: string,"duration_ms"?: number | null,"finished_at"?: string | null,"hint_count"?: number,"id"?: string,"last_move_at"?: string | null,"max_correct_streak"?: number,"mistake"?: boolean,"move_offsets_ms"?: (number)[] | null,"offline_issue"?: string | null,"offline_pack_id"?: string | null,"puzzle_id"?: string,"rating_after"?: number | null,"rating_before"?: number | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["attempt_status"],"user_id"?: string,"wrong_move_count"?: number
+                    "brush_outcome"?: string | null,"chapter_id"?: string,"client_attempt_id"?: string | null,"client_duration_ms"?: number | null,"coins_earned"?: number,"coins_lost"?: number,"correct_move_count"?: number,"created_at"?: string,"duration_ms"?: number | null,"finished_at"?: string | null,"hint_count"?: number,"hints_taken"?: number,"id"?: string,"last_move_at"?: string | null,"max_correct_streak"?: number,"mistake"?: boolean,"move_offsets_ms"?: (number)[] | null,"offline_issue"?: string | null,"offline_pack_id"?: string | null,"puzzle_id"?: string,"rating_after"?: number | null,"rating_before"?: number | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["attempt_status"],"user_id"?: string,"wrong_move_count"?: number
                   }
                   Relationships: [
                     {
@@ -669,6 +669,9 @@ isOneToOne: false
               "already_completed": boolean,"attempt_id": string,"is_final": boolean,"moves": string,"puzzle_id": string,"puzzle_rating": number,"puzzle_type": Database["public"]['Enums']["puzzle_type"],"setup_move": string,"start_fen": string,"started_at": string
             }[]
                            },
+"record_hint":
+{ Args: { "p_attempt_id": string,"p_hints_taken": number }; Returns: undefined
+                           },
 "record_puzzle_move":
 { Args: { "p_attempt_id": string }; Returns: undefined
                            },
@@ -676,14 +679,14 @@ isOneToOne: false
 { Args: { "p_attempt_id": string }; Returns: undefined
                            },
 "save_puzzle_attempt":
-{ Args: { "p_attempt_id": string,"p_client_duration_ms": number,"p_correct_move_count": number,"p_hint_count": number,"p_max_correct_streak": number,"p_status": Database["public"]['Enums']["attempt_status"],"p_wrong_move_count": number }; Returns: Json
+{ Args: { "p_attempt_id": string,"p_brush_rules"?: boolean,"p_client_duration_ms": number,"p_correct_move_count": number,"p_hint_count": number,"p_max_correct_streak": number,"p_status": Database["public"]['Enums']["attempt_status"],"p_wrong_move_count": number }; Returns: Json
                            },
 "set_display_name":
 { Args: { "p_display_name": string }; Returns: Json
                            },
 "start_puzzle_attempt":
 { Args: { "p_chapter_id": string }; Returns: {
-              "already_completed": boolean,"attempt_id": string,"brush_loss": number,"brush_state": string,"had_mistake": boolean,"is_final": boolean,"moves": string,"puzzle_id": string,"puzzle_rating": number,"puzzle_type": Database["public"]['Enums']["puzzle_type"],"setup_move": string,"start_fen": string,"started_at": string,"theme_slug": string,"theme_title": string
+              "already_completed": boolean,"attempt_id": string,"brush_loss": number,"brush_state": string,"had_mistake": boolean,"hints_taken": number,"is_final": boolean,"moves": string,"puzzle_id": string,"puzzle_rating": number,"puzzle_type": Database["public"]['Enums']["puzzle_type"],"setup_move": string,"start_fen": string,"started_at": string,"theme_slug": string,"theme_title": string
             }[]
                            },
 "sync_offline_attempts":

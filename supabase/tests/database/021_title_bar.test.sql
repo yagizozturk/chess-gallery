@@ -1,7 +1,8 @@
 -- The title bar (specs/035-title-bar): titles, tiers and stars from the brush total, what a puzzle earns
 -- and takes (hints, wrong moves, giving up), once per puzzle, never under the level's threshold; a
 -- mistake outlives a closed app; replays move nothing; the offline queue follows the same rules in order;
--- the boards count the net. Run with: npx supabase test db
+-- the boards count the net. The app says it knows the rules (p_brush_rules, brush_rules); without that,
+-- and the hints that outlive a closed app: 022_title_bar_old_app. Run with: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
@@ -99,7 +100,7 @@ create function pg_temp.finish(p_key text, p_wrong int default 0, p_hints int de
   insert into t select 'r_' || p_key, public.save_puzzle_attempt(
     (select (v ->> 'attempt_id')::uuid from t where k = p_key), p_status::public.attempt_status, 0,
     case when p_status = 'completed' then pg_temp.moves(p_key) else 0 end, p_wrong, p_hints,
-    case when p_status = 'completed' then pg_temp.moves(p_key) else 0 end);
+    case when p_status = 'completed' then pg_temp.moves(p_key) else 0 end, p_brush_rules => true);
 $$;
 create function pg_temp.coins(p_key text, p_field text) returns text language sql as $$ select v -> 'coins' ->> p_field from t where k = 'r_' || p_key $$;
 create function pg_temp.val(p_key text, p_field text) returns text language sql as $$ select v ->> p_field from t where k = p_key $$;
@@ -309,7 +310,8 @@ returns jsonb language sql as $$
     'wrong_move_count', p_wrong,
     'hint_count', p_hints,
     'max_correct_streak', m,
-    'mistake_before', p_before
+    'mistake_before', p_before,
+    'brush_rules', true
   ))
   from t, jsonb_array_elements(v -> 'steps') s,
     lateral (select case when p_status = 'completed' then (array_length(regexp_split_to_array(s -> 'puzzle' ->> 'moves', ' '), 1) + 1) / 2 else 0 end) x (m)

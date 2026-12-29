@@ -61,7 +61,8 @@ as $$
     'correct_move_count', coalesce(p_correct, s.moves),
     'wrong_move_count', p_wrong,
     'hint_count', 0,
-    'max_correct_streak', coalesce(p_correct, s.moves)
+    'max_correct_streak', coalesce(p_correct, s.moves),
+    'brush_rules', true
   )
   from pg_temp.step(p_section, p_order) s;
 $$;

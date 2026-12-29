@@ -21,6 +21,8 @@ export type PuzzleSpec = {
   setupMove: Uci | null;
   /** Space-separated UCI, or a list: player, opponent, player, … ending on a player move. */
   moves: string | Uci[];
+  /** Hints taken in it on an earlier visit that never ended: they count towards the puzzle's two. */
+  hintsBefore?: number;
 };
 
 export type Phase =
@@ -49,6 +51,8 @@ export type PuzzleState = {
   readonly wrongMoveCount: number;
   /** Hints taken in the whole puzzle (at most MAX_HINTS_PER_PUZZLE). */
   readonly hintCount: number;
+  /** Those of them taken on an earlier visit. */
+  readonly hintsBefore: number;
   /** Hints shown for the current move (0, 1 = piece, 2 = target square). */
   readonly hintLevel: HintLevel;
   /** Correct moves in a row since the last wrong one. */
@@ -106,6 +110,7 @@ export function createPuzzle(spec: PuzzleSpec): PuzzleState {
   }
 
   const startFen = new Chess(spec.startFen).fen();
+  const hintsBefore = Math.min(MAX_HINTS_PER_PUZZLE, Math.max(0, spec.hintsBefore ?? 0));
   const afterSetup = spec.setupMove ? play(startFen, spec.setupMove)!.fen : startFen;
 
   return {
@@ -118,7 +123,8 @@ export function createPuzzle(spec: PuzzleSpec): PuzzleState {
     lastMove: null,
     correctMoveCount: 0,
     wrongMoveCount: 0,
-    hintCount: 0,
+    hintCount: hintsBefore,
+    hintsBefore,
     hintLevel: 0,
     streak: 0,
     maxStreak: 0,
@@ -223,12 +229,12 @@ export function currentHint(state: PuzzleState): Hint | null {
   return state.hintLevel === 1 ? { level: 1, from } : { level: 2, from, to };
 }
 
-/** The counters save_puzzle_attempt takes. */
+/** The counters save_puzzle_attempt takes: this attempt's own (the server knows of the hints before it). */
 export function attemptCounters(state: PuzzleState) {
   return {
     correctMoveCount: state.correctMoveCount,
     wrongMoveCount: state.wrongMoveCount,
-    hintCount: state.hintCount,
+    hintCount: state.hintCount - state.hintsBefore,
     maxCorrectStreak: state.maxStreak,
   };
 }

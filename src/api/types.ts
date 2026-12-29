@@ -16,7 +16,7 @@ type AssignmentRow = PublicSchema["Functions"]["start_puzzle_attempt"]["Returns"
  * start_puzzle_attempt. theme_*: the puzzle's heaviest theme, null when it has none. The last three
  * (specs/035-title-bar) are missing when the puzzle comes from an offline pack.
  */
-export type PuzzleAssignment = Omit<AssignmentRow, "theme_slug" | "theme_title" | "brush_state" | "had_mistake" | "brush_loss"> & {
+export type PuzzleAssignment = Omit<AssignmentRow, "theme_slug" | "theme_title" | "brush_state" | "had_mistake" | "brush_loss" | "hints_taken"> & {
   theme_slug: string | null;
   theme_title: string | null;
   brush_state?: BrushState;
@@ -24,6 +24,8 @@ export type PuzzleAssignment = Omit<AssignmentRow, "theme_slug" | "theme_title" 
   had_mistake?: boolean;
   /** What giving up, or a solve with a wrong move, takes now; 0 when nothing can be lost. */
   brush_loss?: number;
+  /** Hints taken in it so far, on earlier visits that never ended too. */
+  hints_taken?: number;
 };
 
 /** open: the puzzle can earn or cost brushes. lost: it cost them before. solved: a replay. */

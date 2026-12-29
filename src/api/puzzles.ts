@@ -62,6 +62,11 @@ export async function recordWrongMove(attemptId: string): Promise<void> {
   unwrap(await supabase.rpc("record_wrong_move", { p_attempt_id: attemptId }));
 }
 
+/** record_hint: a hint was taken; `hintsTaken` counts the puzzle's hints so far. Remembered like a wrong move. */
+export async function recordHint(attemptId: string, hintsTaken: number): Promise<void> {
+  unwrap(await supabase.rpc("record_hint", { p_attempt_id: attemptId, p_hints_taken: hintsTaken }));
+}
+
 /** save_puzzle_attempt: finishes the attempt; rating, coins and tiles are computed on the server. */
 export function useSavePuzzleAttempt() {
   const queryClient = useQueryClient();
@@ -76,6 +81,8 @@ export function useSavePuzzleAttempt() {
           p_wrong_move_count: input.wrongMoveCount,
           p_hint_count: input.hintCount,
           p_max_correct_streak: input.maxCorrectStreak,
+          // This app knows the title bar (specs/035); without this the server plays by version 1.0's rules.
+          p_brush_rules: true,
         }),
       ) as unknown as SaveAttemptResult,
     onSuccess: () => {
