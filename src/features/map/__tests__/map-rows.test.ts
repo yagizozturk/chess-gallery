@@ -164,6 +164,16 @@ describe("scroll position", () => {
     // A list shorter than the screen does not scroll.
     expect(focusOffset(rows, rows[0]!, 99_999, 0.5, footer)).toBe(0);
   });
+
+  it("opens on a final step with its own section in the band, not the next one", () => {
+    const gate = { kind: "image" as const, path: "b/gate.png", aspect: 1.2 };
+    const map = buildMapRows([section("a", 9, 8), section("b", 9, 0, { status: "locked", gate })], 400);
+    const final = map.find((row) => row.key === "a9")!;
+    const offset = focusOffset(map, final, 600, 0.5, 48);
+    expect(sectionAt(map, offset, 600)).toBe(0);
+    // The top of the row it falls in would leave the next section in the middle.
+    expect(sectionAt(map, map[rowIndexAt(map, offset)]!.offset, 600)).toBe(1);
+  });
 });
 
 /** Sections from 2×2 to 6×6. */

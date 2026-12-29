@@ -154,16 +154,19 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
 
   // Open on the step to play, near the middle, without a visible scroll. With nothing left to play, on
   // the first step of the section the server points to.
-  const [firstRow] = useState(() => {
+  const [first] = useState(() => {
     const target =
       currentRow ?? rows.find((row) => row.key === sections.find((s) => s.section_id === journey.focus_section_id)?.chapters[0]?.chapter_id);
-    if (!target) return 0;
-    return rowIndexAt(rows, target.offset + target.centerY - visibleHeight * FOCUS_AT);
+    if (!target) return { row: 0, offset: 0 };
+    // Exactly there, not at the top of the row it falls in: the rows of a section's start are tall, and
+    // the band would name the next section over a final step left low on the screen.
+    const offset = focusOffset(rows, target, visibleHeight, FOCUS_AT, LIST_BOTTOM);
+    return { row: rowIndexAt(rows, offset), offset };
   });
 
   // The scroll position, for the wall (UI thread) and for decisions in JS.
-  const scrollOffset = useSharedValue(rows[firstRow]?.offset ?? 0);
-  const scrollY = useRef(rows[firstRow]?.offset ?? 0);
+  const scrollOffset = useSharedValue(first.offset);
+  const scrollY = useRef(first.offset);
   const [bandSection, setBandSection] = useState(() => sectionAt(rows, scrollY.current, visibleHeight));
   const [direction, setDirection] = useState<"up" | "down" | null>(null);
   const [guess, setGuess] = useState<SectionPanel>(CLOSED);
@@ -537,7 +540,8 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
           renderItem={renderRow}
           keyExtractor={(row) => row.key}
           getItemLayout={(_, index) => ({ index, length: rows[index]!.height, offset: rows[index]!.offset })}
-          initialScrollIndex={firstRow}
+          initialScrollIndex={first.row}
+          contentOffset={{ x: 0, y: first.offset }}
           initialNumToRender={12}
           windowSize={7}
           // Knights, dots and decorations reach out of their rows: clipped rows (Android's default) would
