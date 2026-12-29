@@ -63,7 +63,7 @@ export function DayStreakScreen({ visible, streak, onContinue }: DayStreakProps)
     if (!visible || ticked) return;
     const timeout = setTimeout(() => {
       setTicked(true);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      if (streak?.week[streak.today]) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }, TICK_MS);
     return () => clearTimeout(timeout);
   }, [ticked, visible]);
@@ -75,7 +75,9 @@ export function DayStreakScreen({ visible, streak, onContinue }: DayStreakProps)
   const countSize = Math.round(Math.max(84, Math.min(132, height * 0.14)));
   const weekdays = t("puzzle.dayStreak.weekdays", { returnObjects: true }) as string[];
   const daySize = Math.min(MAX_DAY, Math.floor((contentWidth - 2 * spacing.md - 6 * spacing.sm) / 7));
-  const shown = ticked ? streak.count : Math.max(0, streak.count - 1);
+  // Looked at again from Profile before today's solve: nothing to add, the streak is yesterday's.
+  const adds = streak.week[streak.today] ?? false;
+  const shown = ticked || !adds ? streak.count : Math.max(0, streak.count - 1);
   const days = weekDayStates(streak, ticked);
 
   return (
@@ -90,7 +92,7 @@ export function DayStreakScreen({ visible, streak, onContinue }: DayStreakProps)
         <View style={styles.hero}>
           <Knight width={knight} still={still} />
           <View style={styles.heading} accessible accessibilityLabel={t("puzzle.dayStreak.a11y", { count: streak.count })}>
-            <Count value={shown} size={countSize} pop={ticked && !still ? 1 : 0} />
+            <Count value={shown} size={countSize} pop={ticked && adds && !still ? 1 : 0} />
             <Animated.View entering={FadeInUp.delay(250).duration(300)}>
               <AppText style={styles.days} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
                 {t("puzzle.dayStreak.days")}

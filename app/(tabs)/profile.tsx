@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { useJourney } from "@/api/journey";
-import { useProfile } from "@/api/profile";
+import { useDayStreak, useProfile } from "@/api/profile";
 import { AppText } from "@/components/app-text";
 import { Card } from "@/components/card";
 import { Screen, type ScreenPart } from "@/components/screen";
@@ -36,7 +36,9 @@ export default function ProfileScreen() {
   const nameInput = useRef<NameInput>(null);
   // The whole username card stays above the keyboard, its Save button too.
   const nameCard = useRef<ScreenPart>(null);
-  // A tap on the day streak plays the day streak screen again (it only comes once a day).
+  // A tap on the day streak plays the day streak screen again (it only comes once a day), with the
+  // player's own week; not without a streak or while the week is not known (offline).
+  const dayStreak = useDayStreak(user?.id ?? null, player?.day_streak ?? 0);
   const [streakPreview, setStreakPreview] = useState(false);
 
   // The settings live here, under the account cards: there is no Settings screen.
@@ -75,7 +77,7 @@ export default function ProfileScreen() {
 
       {player ? (
         <View style={styles.stats}>
-          <Stat icon={STREAK_ICON} value={player.day_streak} label={t("profile.dayStreak")} onPress={() => setStreakPreview(true)} />
+          <Stat icon={STREAK_ICON} value={player.day_streak} label={t("profile.dayStreak")} onPress={dayStreak ? () => setStreakPreview(true) : undefined} />
           <Stat icon={COIN_ICON} value={player.coins} label={t("profile.coins")} />
         </View>
       ) : null}
@@ -92,7 +94,7 @@ export default function ProfileScreen() {
 
       <DeleteAccountCard />
 
-      <DayStreakPreview visible={streakPreview} count={player?.day_streak ?? 0} onClose={() => setStreakPreview(false)} />
+      {dayStreak ? <DayStreakPreview visible={streakPreview} streak={dayStreak} onClose={() => setStreakPreview(false)} /> : null}
     </Screen>
   );
 }

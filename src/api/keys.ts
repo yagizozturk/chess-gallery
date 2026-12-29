@@ -9,6 +9,8 @@ export const queryKeys = {
   /** Prefix of every journey query. */
   journeyAll: ["journey"] as const,
   journey: (locale: Language) => ["journey", locale] as const,
+  /** This week's solves behind the day streak: another streak or another week is another query. */
+  weekSolves: (userId: string, dayStreak: number, since: string) => ["weekSolves", userId, dayStreak, since] as const,
   chapterPreview: (chapterId: string) => ["chapterPreview", chapterId] as const,
   /** Prefix of both leaderboards. */
   leaderboardAll: ["leaderboard"] as const,
