@@ -302,14 +302,16 @@ export function usePuzzlePlayer(
     });
   }, [assignment, restart, stakes.state]);
 
-  // The setup move, once the board is on screen.
-  const onBoardReady = useCallback(() => {
+  // The setup move, once the assigned puzzle's board is mounted: the first one, and the one that starts
+  // over. An effect, not the board's onLayout: a board that comes back in the same place, at the same size,
+  // has no new layout to report, and the puzzle that started over never got its setup move.
+  useEffect(() => {
     const state = engineRef.current;
-    if (!state || state.phase !== "setup") return;
+    const setupMove = state?.setupMove;
+    if (!assignment || !state || state.phase !== "setup") return;
     setBusy(true);
     later(SETUP_DELAY_MS, () => {
       void (async () => {
-        const setupMove = state.setupMove;
         if (setupMove) {
           fx((puzzleEffects) => puzzleEffects.opponentMove(state.fen, setupMove));
           await boardRef.current?.playMove(setupMove);
@@ -319,7 +321,7 @@ export function usePuzzlePlayer(
         setBusy(false);
       })();
     });
-  }, [feedback, fx, later, setEngine]);
+  }, [assignment]);
 
   const finish = useCallback(
     (status: "completed" | "abandoned", state: PuzzleState, onDone?: (result: SaveAttemptResult | null) => void) => {
@@ -589,7 +591,6 @@ export function usePuzzlePlayer(
     result,
     saveFailed: save.isError && !result,
     retrySave: () => engineRef.current?.phase === "solved" && finish("completed", engineRef.current),
-    onBoardReady,
     onMove,
     hint,
     abandon,
