@@ -10,38 +10,22 @@ import { packStep, playMode } from "@/features/offline/pack-rules";
 import { offlineStore } from "@/features/offline/store";
 import { syncNow } from "@/features/offline/sync";
 import type { OfflinePack, OfflinePackStep } from "@/features/offline/types";
-import { createBoardEvents } from "@/features/puzzle/board/effects/events";
-import { createPuzzleEffects, type PuzzleEffects } from "@/features/puzzle/board/effects/puzzle-effects";
-import { CELEBRATION_MS } from "@/features/puzzle/board/effects/timing";
-import type { BoardMark, BoardMove, GalleryBoardHandle } from "@/features/puzzle/board/gallery-board";
-import { moveSound } from "@/features/puzzle/board/move-sound";
-import { useBoardFeedback } from "@/features/puzzle/board/use-board-feedback";
-import {
-  applyReply,
-  applySetup,
-  attemptCounters,
-  createPuzzle,
-  currentHint,
-  hintsLeft,
-  playerMoveCount,
-  playMove,
-  type PuzzleState,
-  requestHint,
-} from "@/features/puzzle/engine/puzzle-engine";
+import { attemptCounters, createPuzzle, hintsLeft, type PuzzleState } from "@/features/puzzle/engine/puzzle-engine";
 import { puzzleMemory } from "@/features/puzzle/puzzle-memory";
+import { useLinePlayer } from "@/features/puzzle/use-line-player";
 import { estimateLoss, hintFactor, placeAt } from "@/features/titles/title-rules";
 import { track } from "@/lib/analytics";
 import { isOnline } from "@/lib/network";
 
-// Connects the puzzle engine to the board, the server and the feedback. Flow:
+// A step's puzzle: use-line-player.ts plays it on the board; here it is started, saved, queued offline and
+// started over. Flow:
 //   start_puzzle_attempt (assigns the puzzle, the server clock starts) → a short pause and the setup
 //   move (≤ 1 s in all) → the player's turn → … → save_puzzle_attempt → result.
 // Each player move is reported (record_puzzle_move). After 10 minutes without a move the server expires
 // the attempt; the puzzle then starts over on a new attempt (same puzzle, new clock), when the app comes
 // back to the foreground or when the server refuses a move or the save.
-// With the board effects on (specs/019-board-effects) every moment is also published on `events`, the
-// one stream the effects and their haptics listen to, and the solving move is celebrated: the save runs
-// as before, the result waits until the celebration is over or skipped. Nothing else changes.
+// With the board effects on (specs/019-board-effects) the solving move is celebrated: the save runs as
+// before, the result waits until the celebration is over or skipped. Nothing else changes.
 // Offline (specs/030-offline-play) the step is played from the downloaded pack: its reserved puzzle, an
 // attempt id of the app's own, no move reports and no idle restart; the end goes to the offline queue
 // and the result shows what is known until the sync (the tile, the next step). Online with solves still
@@ -53,22 +37,12 @@ import { isOnline } from "@/lib/network";
 // never ended count towards the puzzle's two. A puzzle given up while it could still cost brushes
 // ends on the result screen like a solve; otherwise giving up just leaves.
 
-/** Pause before the setup move, so the player sees the position first. */
-const SETUP_DELAY_MS = 300;
-/** Pause between a correct move and the opponent's reply. */
-const REPLY_DELAY_MS = 350;
-/** How long a wrong move stays on the board before it is taken back. */
-const WRONG_MOVE_MS = 450;
-/** Pause between the solving move and the result. */
-const RESULT_DELAY_MS = 650;
 /** private.attempt_idle_limit (10 minutes), plus a margin for the move report's trip to the server. */
 const IDLE_LIMIT_MS = 10 * 60_000 + 5_000;
 
 function isExpired(error: unknown): boolean {
   return error instanceof RpcError && error.code === "attempt_expired";
 }
-
-export type MoveFeedback = "correct" | "wrong" | "alternative" | null;
 
 export type PuzzlePlayerStatus =
   | "loading"
@@ -82,17 +56,6 @@ export type PuzzlePlayerStatus =
   | "celebrating"
   | "saving"
   | "result";
-
-function hintMarks(state: PuzzleState | null): BoardMark[] {
-  const hint = state ? currentHint(state) : null;
-  if (!hint) return [];
-  return hint.level === 1
-    ? [{ square: hint.from, tone: "hint" }]
-    : [
-        { square: hint.from, tone: "hint" },
-        { square: hint.to, tone: "hintTarget" },
-      ];
-}
 
 type OfflinePlay = { pack: OfflinePack; step: OfflinePackStep };
 
@@ -112,22 +75,13 @@ export function usePuzzlePlayer(
 ) {
   const start = useStartPuzzleAttempt();
   const save = useSavePuzzleAttempt();
-  // With the effects on, the move haptics come with them (use-effect-haptics.ts).
-  const feedback = useBoardFeedback({ moveHaptics: !effects });
-  /** The board events, one stream for the screen's whole life. */
-  const [events] = useState(createBoardEvents);
-  /** Publishes the current puzzle's moments (one per attempt, as it keeps the combo). */
-  const effectsRef = useRef<PuzzleEffects | null>(null);
-  const effectsOnRef = useRef(effects);
-  useEffect(() => {
-    effectsOnRef.current = effects;
-  }, [effects]);
-  /** Runs `publish` only while the effects are on (the board's analysis is not done for nothing); true if it ran. */
-  const fx = useCallback((publish: (puzzleEffects: PuzzleEffects) => void): boolean => {
-    if (!effectsOnRef.current || !effectsRef.current) return false;
-    publish(effectsRef.current);
-    return true;
-  }, []);
+  const line = useLinePlayer({
+    effects,
+    onPlayed: (wrong) => reportMove(wrong),
+    onHint: (hintCount) => rememberHint(hintCount),
+    onSolved: (state) => finish("completed", state),
+  });
+  const { begin: beginLine, clear: clearLine, engineRef } = line;
 
   const journeyRef = useRef(journey);
   useEffect(() => {
@@ -139,10 +93,7 @@ export function usePuzzlePlayer(
   /** Each player move (right or wrong), in ms from the start: the offline sync checks them. */
   const moveOffsetsRef = useRef<number[]>([]);
 
-  const boardRef = useRef<GalleryBoardHandle>(null);
   const [assignment, setAssignment] = useState<PuzzleAssignment | null>(null);
-  const [engine, setEngineState] = useState<PuzzleState | null>(null);
-  const engineRef = useRef<PuzzleState | null>(null);
   const startedAtRef = useRef<number | null>(null);
   /** When the player last moved (or the attempt started): the idle clock. */
   const lastMoveAtRef = useRef<number | null>(null);
@@ -153,35 +104,9 @@ export function usePuzzlePlayer(
   const attemptIdRef = useRef<string | null>(null);
   /** What the puzzle can still do to the brushes, as it was when this visit started. */
   const [stakes, setStakes] = useState<{ state: BrushState; hadMistake: boolean }>({ state: "open", hadMistake: false });
-  const [marks, setMarks] = useState<BoardMark[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [lastFeedback, setLastFeedback] = useState<MoveFeedback>(null);
   const [result, setResult] = useState<SaveAttemptResult | null>(null);
-  /** The solving move's celebration is on screen (effects only). */
-  const [celebrating, setCelebrating] = useState(false);
   const [setupError, setSetupError] = useState<Error | null>(null);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const startRequested = useRef(false);
-
-  const setEngine = useCallback((next: PuzzleState | null) => {
-    engineRef.current = next;
-    setEngineState(next);
-  }, []);
-
-  const later = useCallback((ms: number, action: () => void) => {
-    timers.current.push(setTimeout(action, ms));
-  }, []);
-
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-
-  /** When the player's piece is on its square: now if it was dropped there, after the slide if tapped. */
-  const onLanding = useCallback(
-    (move: BoardMove, action: () => void) => {
-      if (move.slideMs > 0) later(move.slideMs, action);
-      else action();
-    },
-    [later],
-  );
 
   /** A fresh engine on the assigned puzzle. */
   const onStarted = useCallback(
@@ -208,14 +133,13 @@ export function usePuzzlePlayer(
             recordHint(started.attempt_id, hintsKept).catch(() => undefined);
           }
         }
-        effectsRef.current = createPuzzleEffects(events, { theme: started.theme_slug });
         setAssignment(started);
-        setEngine(puzzle);
+        beginLine(puzzle, { theme: started.theme_slug });
       } catch (error) {
         setSetupError(error instanceof Error ? error : new Error(String(error)));
       }
     },
-    [events, setEngine],
+    [beginLine],
   );
 
   /** start_puzzle_attempt, then a fresh engine. On an expired attempt the server returns a new one. */
@@ -264,18 +188,11 @@ export function usePuzzlePlayer(
   const restart = useCallback((expiredAttemptId: string | null) => {
     if (!chapterId || restartingRef.current || expiredAttemptId !== attemptIdRef.current) return;
     restartingRef.current = true;
-    timers.current.forEach(clearTimeout);
-    timers.current = [];
-    fx((puzzleEffects) => puzzleEffects.reset());
-    setCelebrating(false);
+    clearLine();
     save.reset();
-    setEngine(null);
-    setMarks([]);
-    setBusy(false);
-    setLastFeedback(null);
     setRestarted(true);
     beginOnline(chapterId);
-  }, [beginOnline, chapterId, fx, save, setEngine]);
+  }, [beginOnline, chapterId, clearLine, save]);
 
   // Back from the background after 10 minutes without a move: start over.
   useEffect(() => {
@@ -286,7 +203,7 @@ export function usePuzzlePlayer(
       if (Date.now() - lastMoveAt >= IDLE_LIMIT_MS) restart(attemptIdRef.current);
     });
     return () => subscription.remove();
-  }, [restart]);
+  }, [engineRef, restart]);
 
   /** Reports a move; a refused one means the attempt expired. Other failures are ignored (the save decides). */
   const reportMove = useCallback((wrong: boolean) => {
@@ -301,25 +218,6 @@ export function usePuzzlePlayer(
       if (isExpired(error)) restart(attemptId);
     });
   }, [assignment, restart, stakes.state]);
-
-  // The setup move, once the board is on screen.
-  const onBoardReady = useCallback(() => {
-    const state = engineRef.current;
-    if (!state || state.phase !== "setup") return;
-    setBusy(true);
-    later(SETUP_DELAY_MS, () => {
-      void (async () => {
-        const setupMove = state.setupMove;
-        if (setupMove) {
-          fx((puzzleEffects) => puzzleEffects.opponentMove(state.fen, setupMove));
-          await boardRef.current?.playMove(setupMove);
-          feedback.opponentMoved(moveSound(state.fen, setupMove));
-        }
-        setEngine(applySetup(state));
-        setBusy(false);
-      })();
-    });
-  }, [feedback, fx, later, setEngine]);
 
   const finish = useCallback(
     (status: "completed" | "abandoned", state: PuzzleState, onDone?: (result: SaveAttemptResult | null) => void) => {
@@ -427,90 +325,15 @@ export function usePuzzlePlayer(
     [assignment, chapterId, restart, save, stakes],
   );
 
-  const onMove = useCallback(
-    (move: BoardMove) => {
-      const state = engineRef.current;
-      if (!state) return;
-      const outcome = playMove(state, move.uci);
-      if (outcome.kind !== "illegal") reportMove(outcome.kind === "wrong");
-
-      switch (outcome.kind) {
-        case "illegal":
-          boardRef.current?.reset(state.fen, { lastMove: state.lastMove });
-          return;
-
-        case "wrong":
-          setEngine(outcome.state);
-          setLastFeedback("wrong");
-          onLanding(move, feedback.wrong);
-          fx((puzzleEffects) => puzzleEffects.wrongMove(move));
-          setMarks([
-            ...hintMarks(outcome.state),
-            { square: move.from, tone: "wrong" },
-            { square: move.to, tone: "wrong" },
-          ]);
-          setBusy(true);
-          later(WRONG_MOVE_MS, () => {
-            boardRef.current?.reset(state.fen, { lastMove: state.lastMove, slideBack: { from: move.from, to: move.to } });
-            setMarks(hintMarks(outcome.state));
-            setBusy(false);
-          });
-          return;
-
-        case "correct": {
-          setEngine(outcome.state);
-          setLastFeedback("correct");
-          // The engine's streak counts like the combo: right moves in a row, from 0 after a wrong one.
-          const sound = moveSound(move.fenBefore, move.uci, outcome.state.streak);
-          onLanding(move, () => feedback.correct(sound));
-          fx((puzzleEffects) => puzzleEffects.playerMove(move, false));
-          setMarks([{ square: move.to, tone: "correct" }]);
-          setBusy(true);
-          later(REPLY_DELAY_MS, () => {
-            void (async () => {
-              fx((puzzleEffects) => puzzleEffects.opponentMove(outcome.state.fen, outcome.reply));
-              await boardRef.current?.playMove(outcome.reply);
-              feedback.opponentMoved(moveSound(outcome.state.fen, outcome.reply));
-              setEngine(applyReply(outcome.state));
-              setMarks([]);
-              setBusy(false);
-            })();
-          });
-          return;
-        }
-
-        case "solved": {
-          setEngine(outcome.state);
-          setLastFeedback(outcome.alternative ? "alternative" : "correct");
-          onLanding(move, feedback.solved);
-          const celebrated = fx((puzzleEffects) => puzzleEffects.playerMove(move, true));
-          setMarks([{ square: move.to, tone: "correct" }]);
-          setBusy(true);
-          // The scene, then the other side giving up, from the moment the piece lands.
-          if (celebrated) {
-            setCelebrating(true);
-            later(move.slideMs + CELEBRATION_MS, () => setCelebrating(false));
-          }
-          later(RESULT_DELAY_MS, () => finish("completed", outcome.state));
-          return;
-        }
-      }
+  /** On the device and on the server, so closing the app does not undo it. */
+  const rememberHint = useCallback(
+    (hintCount: number) => {
+      if (!assignment || stakes.state !== "open") return;
+      puzzleMemory.note(offlineStore().get().userId, assignment.puzzle_id, { hints: hintCount });
+      if (!offlineRef.current) recordHint(assignment.attempt_id, hintCount).catch(() => undefined);
     },
-    [feedback, finish, fx, later, onLanding, reportMove, setEngine],
+    [assignment, stakes.state],
   );
-
-  const hint = useCallback(() => {
-    const state = engineRef.current;
-    const next = state ? requestHint(state) : null;
-    if (!next) return;
-    setEngine(next.state);
-    setMarks(hintMarks(next.state));
-    feedback.hint();
-    if (!assignment || stakes.state !== "open") return;
-    const { hintCount } = next.state;
-    puzzleMemory.note(offlineStore().get().userId, assignment.puzzle_id, { hints: hintCount });
-    if (!offlineRef.current) recordHint(assignment.attempt_id, hintCount).catch(() => undefined);
-  }, [assignment, feedback, setEngine, stakes.state]);
 
   /** Records the attempt as abandoned (the caller confirms first). onLeave: there is no result to show. */
   const abandon = useCallback(
@@ -520,21 +343,14 @@ export function usePuzzlePlayer(
         onLeave();
         return;
       }
-      setBusy(true);
       finish("abandoned", state, (ended) => {
         if (!ended) onLeave();
       });
     },
-    [finish, result],
+    [engineRef, finish, result],
   );
 
-  /** Ends the celebration now: the result shows as soon as it is saved. */
-  const skipCelebration = useCallback(() => {
-    if (!celebrating) return;
-    setCelebrating(false);
-    fx((puzzleEffects) => puzzleEffects.reset());
-  }, [celebrating, fx]);
-
+  const { engine, celebrating } = line;
   const status: PuzzlePlayerStatus = celebrating
     ? "celebrating"
     : result
@@ -568,31 +384,30 @@ export function usePuzzlePlayer(
     hintKeeps,
     /** Brushes giving up takes (about: worked out offline); null when it takes none. */
     abandonLoss: abandonLoss && abandonLoss.amount > 0 ? abandonLoss : null,
-    /** Board events for the effects (published only while they are on). */
-    events,
+    events: line.events,
     error: start.error ?? setupError ?? save.error,
     assignment,
     /** This visit plays from the offline pack. */
     offline: offlineRef.current !== null,
     engine,
-    boardRef,
-    marks,
+    boardRef: line.boardRef,
+    marks: line.marks,
     /** The player may move. */
-    interactive: status === "playing" && !busy && engine?.phase === "player",
-    lastFeedback,
+    interactive: status === "playing" && line.interactive,
+    lastFeedback: line.lastFeedback,
     restarted,
     /** Hints left in this puzzle (two in all). */
     hintsLeft: engine ? hintsLeft(engine) : 0,
-    canHint: status === "playing" && !busy && engine !== null && requestHint(engine) !== null,
-    movesFound: engine?.correctMoveCount ?? 0,
-    movesTotal: engine ? playerMoveCount(engine) : 0,
+    canHint: status === "playing" && line.canHint,
+    movesFound: line.movesFound,
+    movesTotal: line.movesTotal,
     result,
     saveFailed: save.isError && !result,
     retrySave: () => engineRef.current?.phase === "solved" && finish("completed", engineRef.current),
-    onBoardReady,
-    onMove,
-    hint,
+    onMove: line.onMove,
+    hint: line.hint,
     abandon,
-    skipCelebration,
+    /** Ends the celebration now: the result shows as soon as it is saved. */
+    skipCelebration: line.skipCelebration,
   };
 }

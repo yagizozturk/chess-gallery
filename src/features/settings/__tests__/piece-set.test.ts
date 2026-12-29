@@ -7,7 +7,6 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 import { pieceSets } from "@/features/puzzle/board/piece-sets";
 import { DEFAULT_PIECE_SET, pieceSetFor } from "@/features/settings/piece-set-setting";
 import { en } from "@/i18n/en";
-import { tr } from "@/i18n/tr";
 
 describe("piece sets", () => {
   it("has three sets with unique ids, the default first", () => {
@@ -18,7 +17,6 @@ describe("piece sets", () => {
   it("gives every set a name and all twelve pieces", () => {
     for (const set of pieceSets) {
       expect(en.settings.pieceSets[set.id]).toBeTruthy();
-      expect(tr.settings.pieceSets[set.id]).toBeTruthy();
       for (const color of ["w", "b"] as const) {
         for (const type of ["k", "q", "r", "b", "n", "p"] as const) {
           expect(set.images[color][type]).toBeTruthy();

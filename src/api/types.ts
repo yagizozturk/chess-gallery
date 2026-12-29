@@ -1,6 +1,6 @@
 // Shapes of the jsonb the RPCs return (the generated types only say `Json`).
 // Keep in step with supabase/migrations/*: complete_onboarding, get_journey, guess_painting,
-// save_puzzle_attempt.
+// save_puzzle_attempt, and the bonus games' functions.
 import type { BrushRules } from "@/features/titles/title-rules";
 import type { Database } from "@/lib/database.types";
 
@@ -134,6 +134,8 @@ export type JourneySection = {
   gate: SectionGate | null;
   /** The section's own name in the player's language ("The Grand Gallery"), not the painting's; null without one. */
   name: string | null;
+  /** The wheels between its steps (specs/036-bonus-games). Missing in a journey kept from before 2026-12-30. */
+  wheels?: SectionWheel[];
 };
 
 /** A figure the map puts at random beside the route where a section has no decoration (map_figures). */
@@ -170,6 +172,8 @@ export type Journey = {
   player: { coins: number; clean_streak: number; day_streak: number };
   /** Titles, tiers and stars, and the loss and hint numbers (specs/035). Missing in a journey kept from before 2026-12-28. */
   brush_rules?: BrushRules;
+  /** The running x2; null without one (specs/036-bonus-games). */
+  boost?: Boost | null;
 };
 
 export type GuessResult = {
@@ -193,7 +197,10 @@ export type SaveAttemptResult = {
   coins: {
     /** Everything earned, never negative; what was lost is apart. */
     total: number;
+    /** What the puzzle earned, the x2 counted in. */
     puzzle: number;
+    /** 2 when a wheel's x2 doubled `puzzle` (specs/036-bonus-games), else 1. */
+    multiplier?: number;
     /** Brushes the puzzle took (specs/035). */
     lost?: number;
     outcome?: BrushOutcome;
@@ -272,3 +279,95 @@ export type Leaderboard = {
   /** The calling player, always, even off the board; null only without a profile. */
   me: LeaderboardEntry | null;
 };
+
+// Bonus games (specs/036-bonus-games): get_bonus, spin_bonus_wheel, start_bonus_game and each game's own
+// functions. Moves are UCI ("e2e4").
+
+export type BonusGameType = PublicSchema["Enums"]["bonus_game_type"];
+
+/** open: its step is solved or the painting guessed. won: played and won at least once. */
+export type WheelStatus = "locked" | "open" | "won";
+
+/** A wheel on the map, right after a step. */
+export type SectionWheel = { wheel_id: string; after_step: number; status: WheelStatus };
+
+/** The x2 on puzzle coins. now: the server's clock when it was asked. */
+export type Boost = { multiplier: number; ends_at: string; now: string };
+
+/** What a win paid. boost_minutes: 0 without an x2. */
+export type BonusReward = { coins: number; boost_minutes: number; multiplier: number };
+
+export type FamousGameDetails = {
+  title: string;
+  description: string;
+  white: string;
+  black: string;
+  /** For "Now you are …". */
+  white_short: string;
+  black_short: string;
+  year: number | null;
+  event: string | null;
+};
+
+/** The game a wheel stopped on: what the player may know before playing it. */
+export type BonusGame =
+  | { type: "check_bombs" | "find_blunder"; details: Record<string, never> }
+  | { type: "famous_game"; details: FamousGameDetails }
+  | { type: "opening"; details: { name: string } };
+
+/** get_bonus, spin_bonus_wheel. game: null before the spin. */
+export type BonusInfo = {
+  wheel_id: string;
+  won: boolean;
+  /** What a win pays now. perfect_coins: an opening without a mistake (0: nothing left to earn), null in the other games. */
+  reward: BonusReward & { perfect_coins: number | null };
+  game: BonusGame | null;
+};
+
+export type CheckBombsStart = { attempt_id: string; type: "check_bombs"; start_fen: string; time_limit_seconds: number; max_wrong: number };
+export type FindBlunderStart = {
+  attempt_id: string;
+  type: "find_blunder";
+  start_fen: string;
+  guesses: number;
+  /** Guessed on an earlier visit. */
+  wrong_squares: string[];
+};
+/** hint: what the hints on the move to find have shown. coins: what a win pays now; null when it was won before. */
+export type FamousGameState = { hint: { level: number; from: string; to: string | null } | null; coins: number | null };
+export type FamousGameStart = FamousGameState & {
+  attempt_id: string;
+  type: "famous_game";
+  start_fen: string;
+  /** The game up to where the player is: never a move they have not found. */
+  moves: string[];
+  /** How many moves come before the player's first one. */
+  first_ply: number;
+  moves_to_find: number;
+  hints_per_move: number;
+};
+export type OpeningStart = {
+  attempt_id: string;
+  type: "opening";
+  start_fen: string;
+  moves: string[];
+  /** 0: the player is white, 1: black. */
+  first_ply: number;
+  /** What the lesson says about each move. */
+  comments: string[];
+  /** The test's accuracy that wins. */
+  pass_percent: number;
+};
+
+/** start_bonus_game. */
+export type BonusStart = CheckBombsStart | FindBlunderStart | FamousGameStart | OpeningStart;
+
+export type BonusAttemptStatus = PublicSchema["Enums"]["bonus_attempt_status"];
+/** What every answer says. reward: null for a loss, and for a win that pays nothing any more. */
+export type BonusVerdict = { status: BonusAttemptStatus; reward: BonusReward | null };
+/** solution: the blundered piece's square and the moves that punish it, once the attempt is over. */
+export type BlunderVerdict = BonusVerdict & { wrong_squares: string[]; solution: { square: string; moves: string[] } | null };
+/** reply: the opponent's answer to a right move; null after the last one. */
+export type FamousMoveVerdict = BonusVerdict & { right: boolean; reply: string | null };
+/** accuracy: 0 to 100; 100 only for a perfect test. */
+export type OpeningVerdict = BonusVerdict & { accuracy: number };

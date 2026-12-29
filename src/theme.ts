@@ -310,6 +310,34 @@ export const tubeColors = {
   markTrack: "#2A2D52",
 } as const;
 
+/** Bonus games (specs/036-bonus-games): the wheel on the map and on its screen, the x2, the games' own marks. */
+export const bonusColors = {
+  locked: "#3A3D54", // darkMapColors.lockedStep
+  lockedDark: "#282A3E",
+  lockedLight: "#62667F",
+  rim: "#FFD43B",
+  rimEdge: "#E8901A",
+  glow: "#FFC23A",
+  slices: { check_bombs: "#F07A5F", find_blunder: "#4C93E6", famous_game: "#2EB8A6", opening: "#A57CFF" },
+  icon: "#FFFFFF",
+  tick: "#40BE6E", // won
+  boost: "#7B5CE6", // the x2 on the map and on the result screen
+  boostEdge: "#5238B8",
+  boostText: "#FFD43B",
+  bomb: "#23263F",
+  bombShine: "#8A90B8",
+  fuse: "#FFB02E",
+  blast: "#FF8A2A", // a bomb going off
+  blastCore: "#FFF3C4",
+  blastEdge: "#FFD43B",
+  life: "#FF7A7A",
+  lifeLost: "#3A3D54",
+  timer: "#6EE7A0",
+  timerLow: "#FF7A7A",
+  whiteSide: "#FFFFFF", // who played a famous game
+  blackSide: "#23263F",
+} as const;
+
 /** The day streak screen (specs/024-day-streak-screen), after its mockup: fire on the dark wall. */
 export const dayStreakColors = {
   eyebrow: "#C9A7FF", // "DAILY STREAK" and the weekday names

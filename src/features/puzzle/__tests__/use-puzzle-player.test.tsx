@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Square } from "chess.js";
 import { act } from "react";
+import { AppState, type AppStateStatus } from "react-native";
 import { createRoot, type Root } from "test-renderer";
 
 import type { Journey } from "@/api/types";
@@ -125,7 +126,6 @@ async function open(listen?: (moment: readonly BoardEvent[]) => void) {
   });
   await settle(50);
   if (listen) player.events.subscribe(listen);
-  await act(async () => player.onBoardReady());
   await settle(1000);
 }
 
@@ -343,6 +343,93 @@ describe("a hint outlives the app", () => {
       expect.objectContaining({ status: "completed", hintCount: 0, hintsBefore: 1, brushRules: true }),
     ]);
     expect(mockRpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("ten minutes without a move", () => {
+  const IDLE_MS = 11 * 60_000;
+  const called = (name: string) => mockRpc.mock.calls.filter(([called]) => called === name).length;
+  /** The server's clock: an attempt left alone is refused, and the next start opens a new one on the same puzzle. */
+  let idleSince: number;
+
+  beforeEach(() => {
+    offlineStore().setUser("player-1");
+    puzzle = LONG_PUZZLE;
+    stakes = { brush_state: "open", had_mistake: false, brush_loss: 5, hints_taken: 0 };
+    idleSince = Date.now();
+    mockRpc.mockImplementation(async (name, args) => {
+      const idle = Date.now() - idleSince > 10 * 60_000;
+      const expired = { data: null, error: { message: "attempt_expired", code: "55000" } };
+      if (name === "record_wrong_move" || name === "record_puzzle_move") {
+        if (idle) return expired;
+        idleSince = Date.now();
+        if (name === "record_wrong_move") stakes = { ...stakes, had_mistake: true };
+      }
+      if (name === "record_hint") stakes = { ...stakes, hints_taken: args.p_hints_taken };
+      if (name === "start_puzzle_attempt" && idle) {
+        for (const attempt of attempts) if (attempt.status === "started") attempt.status = "expired";
+        idleSince = Date.now();
+      }
+      return { data: server(name, args), error: null };
+    });
+  });
+
+  /** The same puzzle, new attempt: the opponent has moved again and it is the player's turn. */
+  function expectStartedOver() {
+    expect(attempts).toEqual([
+      expect.objectContaining({ id: "attempt-1", status: "expired" }),
+      expect.objectContaining({ id: "attempt-2", status: "started" }),
+    ]);
+    expect(player.status).toBe("playing");
+    expect(player.interactive).toBe(true);
+    expect(player.restarted).toBe(true);
+    expect(player.engine).toMatchObject({ phase: "player", ply: 0, lastMove: { from: "g8", to: "g7" } });
+    expect(mockSounds[mockSounds.length - 1]).toBe("opponent:move");
+    // Nothing is saved, so nothing is lost.
+    expect(called("save_puzzle_attempt")).toBe(0);
+  }
+
+  it("a move the server refuses starts the puzzle over, and it can be solved", async () => {
+    await open();
+    await play("a1b1");
+    await settle(IDLE_MS);
+    await play("b1c1");
+    expectStartedOver();
+
+    for (const uci of ["a1b1", "b1c1", "c1d1", "d1e1"]) await play(uci);
+    expect(player.status).toBe("result");
+    expect(attempts[1]).toMatchObject({ status: "completed" });
+  });
+
+  it("the mistakes and hints before it are not forgotten, the refused move's included", async () => {
+    await open();
+    await act(async () => player.hint());
+    await settle(IDLE_MS);
+    await play("a1a2");
+    expectStartedOver();
+    // One hint is gone, and the wrong move the server did not take is told on the new attempt.
+    expect(player.hintsLeft).toBe(1);
+    expect(player.hintKeeps).toBeNull();
+    expect(mockRpc).toHaveBeenCalledWith("record_wrong_move", { p_attempt_id: "attempt-2" });
+  });
+
+  it("starts over when the app comes back to the front, too", async () => {
+    const listeners: ((state: AppStateStatus) => void)[] = [];
+    const listen = jest.spyOn(AppState, "addEventListener").mockImplementation(((_event: string, listener: (state: AppStateStatus) => void) => {
+      listeners.push(listener);
+      return { remove: () => listeners.splice(listeners.indexOf(listener), 1) };
+    }) as never);
+    await open();
+    await play("a1b1");
+    await act(async () => listeners.forEach((listener) => listener("background")));
+    await settle(IDLE_MS);
+    expect(attempts).toHaveLength(1);
+
+    await act(async () => listeners.forEach((listener) => listener("active")));
+    await settle(1000);
+    expectStartedOver();
+    // Not mockRestore: jest-expo's AppState is a mock already, and would be left without an implementation.
+    listen.mockImplementation((() => ({ remove: () => undefined })) as never);
   });
 });
 

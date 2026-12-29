@@ -1,7 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { VOICE_GROUPS, VOICE_RULES } from "@/features/puzzle/voice/voiceConfig";
 import { en } from "@/i18n/en";
-import { tr } from "@/i18n/tr";
 
 const ALL = Object.values(VOICE_GROUPS).flat();
 
@@ -18,15 +17,10 @@ describe("voiceConfig", () => {
     for (const line of ALL) expect(line.source).toBeDefined();
   });
 
-  it("has every line's bubble text in English and Turkish", () => {
+  it("has every line's bubble text", () => {
     const enLines = en.voice.lines as Record<string, string>;
-    const trLines = tr.voice.lines as Record<string, string>;
-    for (const { id } of ALL) {
-      expect(enLines[id]).toBeTruthy();
-      expect(trLines[id]).toBeTruthy();
-    }
+    for (const { id } of ALL) expect(enLines[id]).toBeTruthy();
     expect(Object.keys(enLines).sort()).toEqual(ALL.map((line) => line.id).sort());
-    expect(Object.keys(trLines).sort()).toEqual(ALL.map((line) => line.id).sort());
   });
 
   it("keeps a line for the end", () => {

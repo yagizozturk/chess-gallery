@@ -20,12 +20,14 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
-import type { GuessResult, Journey, JourneySection, SectionChapter } from "@/api/types";
+import type { GuessResult, Journey, JourneySection, SectionChapter, SectionWheel } from "@/api/types";
 import { Chunky } from "@/components/chunky";
 import { TAB_BAR_HEIGHT } from "@/components/tab-bar";
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/features/auth/auth-provider";
 import { SaveAccountReminder } from "@/features/auth/save-account-reminder";
+import { BoostChip } from "@/features/bonus/boost-chip";
+import { WheelNode } from "@/features/bonus/wheel-node";
 import { decorationUrl } from "@/features/map/decoration-url";
 import { decorationsByBend } from "@/features/map/decorations";
 import { figureBox, figureDecorations, figureMax, figuresByBend, sectionFigurePool, skiesByBend, wallAroundFigure } from "@/features/map/figures";
@@ -50,6 +52,8 @@ import {
   stepState,
   type StepRow,
   type StepState,
+  WHEEL_SIZE,
+  type WheelRow,
 } from "@/features/map/map-rows";
 import { PaintingViewer } from "@/features/map/painting-viewer";
 import { pathButtonHeight } from "@/features/map/path-button";
@@ -108,6 +112,8 @@ type StepPopupState = {
 
 type JourneyMapProps = {
   journey: Journey;
+  /** When the journey came from the server, by this phone's clock: the x2 counts down from there. */
+  fetchedAt: number;
   onUrlExpired: () => void;
   /** Offline solves wait for the sync (specs/030-offline-play): the bar's numbers are not final. */
   pendingSync?: boolean;
@@ -117,7 +123,7 @@ type JourneyMapProps = {
  * The whole journey as one list on a dark wall, climbed from the bottom: each section from its gate up
  * to its painting, the next section above it. The band at the top follows the section in the middle.
  */
-export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: JourneyMapProps) {
+export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = false }: JourneyMapProps) {
   const { t } = useTranslation();
   const online = useOnline();
   const toast = useToast();
@@ -342,6 +348,13 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
     }
   };
 
+  /** A wheel (specs/036-bonus-games): online only, once its step is solved. */
+  const onWheelPress = (wheel: SectionWheel) => {
+    if (!online) toast.show({ title: t("offline.needed"), message: t("bonus.offline"), tone: "info" });
+    else if (wheel.status === "locked") toast.show({ title: t("bonus.lockedTitle"), message: t("bonus.lockedMessage", { n: wheel.after_step }), tone: "info" });
+    else router.push({ pathname: "/bonus/[wheelId]", params: { wheelId: wheel.wheel_id } });
+  };
+
   const startPuzzle = () => {
     if (!popup) return;
     setPopup(null);
@@ -398,22 +411,14 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
     return id === stepAnim.nextId && stepAnim.phase === "glow" ? "glow" : undefined;
   };
 
+  /** A step's button; the final step's painting, with its button in front of it. */
   const renderStep = (row: StepRow) => {
     const section = sections[row.sectionIndex]!;
     const theme = sectionTheme(row.sectionIndex);
     const chapter = section.chapters[row.stepIndex]!;
-    const steps = section.chapters.length;
     const state = stepLook(chapter, stepState(chapter, section, currentId));
     const entrance = stepEntrance(chapter.chapter_id);
-    const x = stepCenterX(row.slot, steps, width);
-    const places = sidePlaces(steps, width);
-    const decorations = decorationsByBend(section.decorations, places.length, decorationUrl);
-    // The figures fill the hollows the decorations leave empty, up to FIGURE_SHARE of them; the Rive
-    // figures only in a section the player has reached.
-    const pool = sectionFigurePool(section.status, figurePool, riveFigurePool, reduceMotion);
-    const figures = figuresByBend(section.section_id, places, decorations, pool);
-    // Every hollow left gets a sky motif: no bare wall.
-    const skies = skiesByBend(section.section_id, places, decorations, figures, skyPool);
+    const x = stepCenterX(row.slot, row.points, width);
     const buttonHeight = pathButtonHeight(STEP_SIZE);
     /** The step's button centred on (centerX, centerY) of the row, and where its popup points. */
     const at = (centerX: number, centerY: number) => {
@@ -421,13 +426,12 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
       return { left: centerX - STEP_SIZE / 2, top, anchor: { x: centerX, top: row.offset + top, bottom: row.offset + top + buttonHeight } };
     };
 
-    let node;
     if (row.slot === 0) {
       const frame = finalPaintingSize(section);
       const playable = state === "current" || state === "open";
       // In front of the painting's lower left corner.
       const place = at(x - frame.width / 2 + 4, row.centerY + frame.height / 2 - 6);
-      node = (
+      return (
         <>
           <View style={[styles.place, { left: x - frame.width / 2, top: row.centerY - frame.height / 2 }]}>
             <FinalPainting section={section} onPress={() => openPainting(section.section_id)} onUrlExpired={onUrlExpired} />
@@ -447,22 +451,42 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
           ) : null}
         </>
       );
-    } else {
-      const place = at(x, row.centerY);
-      node = (
-        <View style={[styles.place, { left: place.left, top: place.top }]}>
-          <StepNode
-            number={chapter.order_index}
-            type={chapter.type}
-            state={state}
-            theme={theme}
-            entrance={entrance}
-            onPress={() => onStepPress(section, row, stepState(chapter, section, currentId), place.anchor)}
-          />
-        </View>
-      );
     }
+    const place = at(x, row.centerY);
+    return (
+      <View style={[styles.place, { left: place.left, top: place.top }]}>
+        <StepNode
+          number={chapter.order_index}
+          type={chapter.type}
+          state={state}
+          theme={theme}
+          entrance={entrance}
+          onPress={() => onStepPress(section, row, stepState(chapter, section, currentId), place.anchor)}
+        />
+      </View>
+    );
+  };
 
+  const renderWheel = (row: WheelRow) => {
+    const x = stepCenterX(row.slot, row.points, width);
+    return (
+      <View style={[styles.place, { left: x - WHEEL_SIZE / 2, top: row.centerY - WHEEL_SIZE / 2 }]}>
+        <WheelNode wheel={row.wheel} online={online} onPress={() => onWheelPress(row.wheel)} />
+      </View>
+    );
+  };
+
+  /** A point of the route, a step or a wheel, with what stands beside it. */
+  const renderPoint = (row: StepRow | WheelRow) => {
+    const section = sections[row.sectionIndex]!;
+    const places = sidePlaces(row.points, width);
+    const decorations = decorationsByBend(section.decorations, places.length, decorationUrl);
+    // The figures fill the hollows the decorations leave empty, up to FIGURE_SHARE of them; the Rive
+    // figures only in a section the player has reached.
+    const pool = sectionFigurePool(section.status, figurePool, riveFigurePool, reduceMotion);
+    const figures = figuresByBend(section.section_id, places, decorations, pool);
+    // Every hollow left gets a sky motif: no bare wall.
+    const skies = skiesByBend(section.section_id, places, decorations, figures, skyPool);
     return (
       <View style={{ height: row.height }}>
         {/* Under the steps: the wall wiped around a figure must not hide a button. */}
@@ -470,7 +494,7 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
           const decoration = decorations[bend] ?? figures[bend] ?? skies[bend];
           if (!decoration) return null;
           if (!decoration.figure) return place.slot === row.slot ? <SideDecoration key={bend} decoration={decoration} place={place} /> : null;
-          const box = figureBox(steps, width, bend, decoration.aspect, decoration.shape, figureMax(decoration));
+          const box = figureBox(row.points, width, bend, decoration.aspect, decoration.shape, figureMax(decoration));
           if (box?.slot !== row.slot) return null;
           return (
             <Fragment key={bend}>
@@ -485,13 +509,13 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
             </Fragment>
           );
         })}
-        {node}
+        {row.type === "step" ? renderStep(row) : renderWheel(row)}
       </View>
     );
   };
 
   const renderRow = ({ item: row }: { item: MapRow }) => {
-    if (row.type === "step") return renderStep(row);
+    if (row.type === "step" || row.type === "wheel") return renderPoint(row);
     const section = sections[row.sectionIndex]!;
     if (row.type === "divider") {
       return <SectionDivider number={row.sectionIndex + 1} name={section.name} theme={sectionTheme(row.sectionIndex)} height={row.height} />;
@@ -556,6 +580,12 @@ export function JourneyMap({ journey, onUrlExpired, pendingSync = false }: Journ
         <View pointerEvents="none" style={styles.offlineBanner}>
           <OfflineBanner />
         </View>
+        {/* Offline solves are not doubled. */}
+        {online ? (
+          <View pointerEvents="none" style={styles.boost}>
+            <BoostChip boost={journey.boost} fetchedAt={fetchedAt} />
+          </View>
+        ) : null}
         {popup ? (
           <StepPopup
             key={popup.chapterId}
@@ -640,6 +670,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: darkMapColors.background },
   list: { flex: 1, overflow: "hidden" },
   offlineBanner: { position: "absolute", top: spacing.sm, left: 0, right: 0, alignItems: "center" },
+  boost: { position: "absolute", top: spacing.sm, right: spacing.lg },
   place: { position: "absolute" },
   wipe: { position: "absolute", backgroundColor: darkMapColors.background },
   returnHost: { position: "absolute", right: spacing.lg, bottom: spacing.lg },

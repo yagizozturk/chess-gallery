@@ -11,6 +11,8 @@ export type ResultView = {
   net: number | null;
   /** A painting or achievement bonus is part of the number. */
   bonus: boolean;
+  /** 2 when a wheel's x2 doubled what the puzzle earned (specs/036-bonus-games), else 1. */
+  multiplier: number;
   /** The painting comes first, its new tile opening; else the screen starts with the tube. */
   opensTile: boolean;
 };
@@ -32,6 +34,7 @@ export function resultView(result: SaveAttemptResult): ResultView {
     heading: quit ? "quit" : outcome === "loss" ? "hard" : outcome === "hints" ? "hinted" : "solved",
     net: result.pending || quiet ? null : net,
     bonus: !result.pending && bonus,
+    multiplier: coins.puzzle > 0 ? (coins.multiplier ?? 1) : 1,
     opensTile: result.revealed_tile_index !== null,
   };
 }

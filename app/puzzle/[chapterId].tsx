@@ -372,23 +372,21 @@ export default function PuzzleScreen() {
             >
               <View style={[styles.frame, { backgroundColor: boardTheme.frame, borderBottomColor: boardTheme.frameEdge }]}>
                 {engine ? (
-                  <View onLayout={player.onBoardReady}>
-                    <GalleryBoard
-                      key={assignment?.attempt_id}
-                      ref={player.boardRef}
-                      // The starting position only: later positions come through the board's own moves.
-                      fen={assignment?.start_fen ?? engine.fen}
-                      orientation={orientation}
-                      size={boardSize}
-                      interactive={player.interactive}
-                      marks={player.marks}
-                      coordinates={coordinates}
-                      cornerRadius={BOARD_RADIUS}
-                      underlay={events ? <BoardUnderEffects events={events} squareSize={squareSize} orientation={orientation} /> : null}
-                      overlay={events ? <BoardOverEffects events={events} squareSize={squareSize} orientation={orientation} /> : null}
-                      onMove={player.onMove}
-                    />
-                  </View>
+                  <GalleryBoard
+                    key={assignment?.attempt_id}
+                    ref={player.boardRef}
+                    // The starting position only: later positions come through the board's own moves.
+                    fen={assignment?.start_fen ?? engine.fen}
+                    orientation={orientation}
+                    size={boardSize}
+                    interactive={player.interactive}
+                    marks={player.marks}
+                    coordinates={coordinates}
+                    cornerRadius={BOARD_RADIUS}
+                    underlay={events ? <BoardUnderEffects events={events} squareSize={squareSize} orientation={orientation} /> : null}
+                    overlay={events ? <BoardOverEffects events={events} squareSize={squareSize} orientation={orientation} /> : null}
+                    onMove={player.onMove}
+                  />
                 ) : (
                   <View style={[styles.boardPlaceholder, { width: boardSize, height: boardSize, backgroundColor: boardTheme.dark }]}>
                     <ActivityIndicator color={puzzleColors.text} />

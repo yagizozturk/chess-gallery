@@ -23,6 +23,8 @@ export type PuzzleSpec = {
   moves: string | Uci[];
   /** Hints taken in it on an earlier visit that never ended: they count towards the puzzle's two. */
   hintsBefore?: number;
+  /** Hints in the whole line, if not a puzzle's two (each move still has two at most). */
+  maxHints?: number;
 };
 
 export type Phase =
@@ -49,8 +51,9 @@ export type PuzzleState = {
   readonly lastMove: LastMove | null;
   readonly correctMoveCount: number;
   readonly wrongMoveCount: number;
-  /** Hints taken in the whole puzzle (at most MAX_HINTS_PER_PUZZLE). */
+  /** Hints taken in the whole puzzle, at most `maxHints`. */
   readonly hintCount: number;
+  readonly maxHints: number;
   /** Those of them taken on an earlier visit. */
   readonly hintsBefore: number;
   /** Hints shown for the current move (0, 1 = piece, 2 = target square). */
@@ -110,7 +113,8 @@ export function createPuzzle(spec: PuzzleSpec): PuzzleState {
   }
 
   const startFen = new Chess(spec.startFen).fen();
-  const hintsBefore = Math.min(MAX_HINTS_PER_PUZZLE, Math.max(0, spec.hintsBefore ?? 0));
+  const maxHints = spec.maxHints ?? MAX_HINTS_PER_PUZZLE;
+  const hintsBefore = Math.min(maxHints, Math.max(0, spec.hintsBefore ?? 0));
   const afterSetup = spec.setupMove ? play(startFen, spec.setupMove)!.fen : startFen;
 
   return {
@@ -124,6 +128,7 @@ export function createPuzzle(spec: PuzzleSpec): PuzzleState {
     correctMoveCount: 0,
     wrongMoveCount: 0,
     hintCount: hintsBefore,
+    maxHints,
     hintsBefore,
     hintLevel: 0,
     streak: 0,
@@ -203,7 +208,7 @@ export function applyReply(state: PuzzleState): PuzzleState {
 
 /** Hints the player can still take in this puzzle. */
 export function hintsLeft(state: PuzzleState): number {
-  return Math.max(0, MAX_HINTS_PER_PUZZLE - state.hintCount);
+  return Math.max(0, state.maxHints - state.hintCount);
 }
 
 /**
