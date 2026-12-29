@@ -56,9 +56,8 @@ export function FamousGame({ start, game, onDone }: Omit<BonusGameProps<FamousGa
 
   const [{ hint, coins }, setHelp] = useState({ hint: start.hint, coins: start.coins });
   const [hints, setHints] = useState(0);
-  const [wrong, setWrong] = useState(0);
   const [marks, setMarks] = useState<BoardMark[]>([]);
-  const [last, setLast] = useState<"right" | "wrong" | null>(null);
+  const [last, setLast] = useState<"right" | "other" | null>(null);
   /** A move waits for its verdict, or for the reply. */
   const [busy, setBusy] = useState(false);
   const [won, setWon] = useState<FamousMoveVerdict | null>(null);
@@ -80,16 +79,13 @@ export function FamousGame({ start, game, onDone }: Omit<BonusGameProps<FamousGa
       await step(wait(Math.max(0, at + move.slideMs - Date.now())));
       const landed = { ...move, slideMs: 0 };
 
+      // Not the move of the game, which does not make it a bad one: nothing here says "wrong".
       if (!verdict.right) {
-        feedback.wrong();
-        if (effectsOn) effects.wrongMove(landed);
-        setLast("wrong");
-        setWrong((count) => count + 1);
-        setMarks([move.from, move.to].map((square) => ({ square, tone: "wrong" })));
+        feedback.opponentMoved(moveSound(move.fenBefore, uci));
+        setLast("other");
         await step(wait(WRONG_MOVE_MS));
         const { fen, lastMove } = shownAt(timeline);
         boardRef.current?.reset(fen, { lastMove, slideBack: { from: move.from, to: move.to } });
-        setMarks([]);
         setBusy(false);
         return;
       }
@@ -164,13 +160,13 @@ export function FamousGame({ start, game, onDone }: Omit<BonusGameProps<FamousGa
     if (won) return { text: t("bonus.famous.won", { name }), tone: "correct", long: true };
     if (!latest) return { text: t("bonus.famous.looking"), tone: "plain" };
     if (last === "right") return { text: t("bonus.famous.right"), tone: "correct" };
-    if (last === "wrong") return { text: t("bonus.famous.wrong", { name }), tone: "wrong" };
+    if (last === "other") return { text: t("bonus.famous.other", { name }), tone: "plain", long: true };
     return { text: t("bonus.famous.now", { name }), tone: "plain" };
   })();
   const solved = won !== null || found === start.moves_to_find;
   const watched = useMemo(
-    () => ({ correct: found, wrong, hints, solved, mate: solved && matedKing(timeline.fens.at(-1)!) !== null, waiting: playing }),
-    [found, wrong, hints, solved, playing, timeline.fens],
+    () => ({ correct: found, wrong: 0, hints, solved, mate: solved && matedKing(timeline.fens.at(-1)!) !== null, waiting: playing }),
+    [found, hints, solved, playing, timeline.fens],
   );
 
   const hintMarks: BoardMark[] = [];

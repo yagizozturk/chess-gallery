@@ -16,6 +16,6 @@
       { "move": "d6", "comment": "Black protects e5 the same way and frees the other bishop." },
       { "move": "O-O", "comment": "Castle! Your king is safe now, and your rook joins the game." }
     ],
-    "approved": false
+    "approved": true
   }
 ]

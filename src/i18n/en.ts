@@ -507,7 +507,7 @@ export const en = {
       skipWatch: "Go to my move",
       now: "Now you are {{name}}. Find the next move!",
       right: "Yes, that's the move!",
-      wrong: "{{name}} played something else. Try again.",
+      other: "Good idea, but {{name}} played something else. Try again.",
       looking: "Go forward to the latest move to play on.",
       won: "You played like {{name}}! Look through the game, or continue.",
     },

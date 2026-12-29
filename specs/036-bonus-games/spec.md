@@ -51,3 +51,4 @@ Haritada adımların arasında çarklar durur. Çark bir kere çevrilir, küçü
 18. x2 geri sayımı çevrimdışında görünmez, çünkü x2 çevrimdışı çözümde işlemez.
 19. Hatayı bul'da oyuncunun şah altında olduğu konumlar elenir: şah çeken taş cevabı ele verebilir.
 20. Şah bombaları kaybedilince kaçırılan kareler önce gösterilir, sonra hepsi patlar. Tahtanın sarsılması tahta efektleri açıkken olur.
+21. Ünlü maçta maçtakinden farklı hamle "yanlış" sayılmaz: "Good idea, but Morphy played something else. Try again.", isim maçın kazananı. Hamle düz hamle sesiyle oynanıp geri kayar; kırmızı kare, hata sesi, hata efekti ve üzgün Master yok. Hamlenin iyi mi kötü mü olduğuna bakılmaz, motor yok.
