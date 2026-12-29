@@ -62,6 +62,7 @@ React Native (Expo, TypeScript) satranç puzzle oyunu. Oyuncu puzzle çözdükç
 - Her tabloda RLS açık. Oyuncu verisine istemci doğrudan yazamaz, yazma sadece SECURITY DEFINER RPC'lerle.
 - TypeScript strict, Expo Router.
 - Spec Kit hafif kullanılır: specify → plan → tasks → implement. clarify/analyze sadece büyük özelliklerde.
+- node_modules elle değiştirilmez: düzeltme patches/ altında (patch-package), `npm ci` sonunda kendiliğinden uygulanır, EAS'ta da. Şu an tek yama expo-modules-jsi (Xcode 26.2'de derlenmiyor); paket güncellenince gerek kalıp kalmadığına bakılır.
 - Emin olmadığın tasarım kararlarını uydurma, soru olarak işaretle.
 - Remote: https://github.com/yagizozturk/chess-gallery (origin, main branch). Yoksa ekle.
 - Her dilim veya karar seti bittiğinde, testler geçtikten sonra commit'le ve origin/main'e push'la.
