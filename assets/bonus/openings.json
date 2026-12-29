@@ -1,0 +1,21 @@
+[
+  {
+    "key": "italian-game",
+    "name": "Italian Game",
+    "side": "white",
+    "moves": [
+      { "move": "e4", "comment": "The king's pawn takes the center. It opens a way for your bishop and queen." },
+      { "move": "e5", "comment": "Black does the same and takes a share of the center." },
+      { "move": "Nf3", "comment": "The knight comes out and attacks the pawn on e5." },
+      { "move": "Nc6", "comment": "Black's knight comes out and protects that pawn." },
+      { "move": "Bc4", "comment": "The bishop aims at f7. Only the black king protects that square." },
+      { "move": "Bc5", "comment": "Black's bishop does the same: it aims at f2, next to your king." },
+      { "move": "c3", "comment": "A small, useful move. It gets ready to push a pawn to d4 later." },
+      { "move": "Nf6", "comment": "Black's second knight comes out and attacks your pawn on e4." },
+      { "move": "d3", "comment": "This pawn protects e4 and opens a way for your other bishop." },
+      { "move": "d6", "comment": "Black protects e5 the same way and frees the other bishop." },
+      { "move": "O-O", "comment": "Castle! Your king is safe now, and your rook joins the game." }
+    ],
+    "approved": false
+  }
+]

@@ -15,6 +15,7 @@ import {
   type PuzzleState,
   requestHint,
 } from "@/features/puzzle/engine/puzzle-engine";
+import type { Uci } from "@/features/puzzle/engine/uci";
 
 // Plays one line (puzzle-engine.ts) on the board: the setup move, the verdict on each move of the player,
 // the replies, the hints, with their sounds, marks and effects. Where the line comes from and what its end
@@ -37,7 +38,7 @@ type LinePlayerOptions = {
   /** The board effects are on. */
   effects: boolean;
   /** The player made a legal move, right or wrong; before anything is shown. */
-  onPlayed?: (wrong: boolean) => void;
+  onPlayed?: (wrong: boolean, move: Uci) => void;
   /** A hint was taken; the line's hints so far. */
   onHint?: (hintCount: number) => void;
   /** The line is solved, a moment after its last move. */
@@ -154,7 +155,7 @@ export function useLinePlayer({ effects, ...handlers }: LinePlayerOptions) {
       const state = engineRef.current;
       if (!state) return;
       const outcome = playMove(state, move.uci);
-      if (outcome.kind !== "illegal") handlersRef.current.onPlayed?.(outcome.kind === "wrong");
+      if (outcome.kind !== "illegal") handlersRef.current.onPlayed?.(outcome.kind === "wrong", move.uci);
 
       switch (outcome.kind) {
         case "illegal":

@@ -13,7 +13,7 @@ import type { MasterWatch } from "@/features/puzzle/mentor/master-cues";
 import { Mentor, type MentorStatus } from "@/features/puzzle/mentor/mentor";
 import { PuzzleButton } from "@/features/puzzle/puzzle-ui";
 import { useBoardTheme } from "@/features/settings/board-theme-setting";
-import { bonusColors, colors, puzzleColors, spacing } from "@/theme";
+import { bonusColors, colors, playFonts, puzzleColors, spacing } from "@/theme";
 
 // What the bonus games share on the screen (specs/036-bonus-games): the Master over a framed board, as on
 // the puzzle screen, with the game's own row under it.
@@ -69,6 +69,12 @@ export function Lives({ left, total }: { left: number; total: number }) {
       ))}
     </View>
   );
+}
+
+/** How many of the player's moves are found: "Moves 2/6". */
+export function MovesFound({ found, total }: { found: number; total: number }) {
+  const { t } = useTranslation();
+  return <AppText style={styles.moves}>{t("puzzle.moves", { found, total })}</AppText>;
 }
 
 /** One move back, one move forward, through what was on the board. */
@@ -136,6 +142,7 @@ const styles = StyleSheet.create({
   frame: { padding: BOARD_FRAME, borderRadius: BOARD_RADIUS + BOARD_FRAME, borderBottomWidth: FRAME_EDGE },
   below: { flex: 1, justifyContent: "center", gap: spacing.md, paddingBottom: spacing.sm },
   lives: { flexDirection: "row", gap: 4 },
+  moves: { fontFamily: playFonts.bodyBold, fontSize: 15, lineHeight: 20, color: colors.textMuted },
   look: { flexDirection: "row", gap: spacing.sm },
   lookFace: { width: 52, height: 56, alignItems: "center", justifyContent: "center" },
   failed: { gap: spacing.sm },

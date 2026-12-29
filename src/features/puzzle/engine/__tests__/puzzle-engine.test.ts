@@ -161,6 +161,13 @@ describe("hints", () => {
     expect(attemptCounters(state).hintCount).toBe(2);
   });
 
+  it("allows more when the line says so, still two for a move", () => {
+    let state = started({ ...FORK, maxHints: 4 });
+    state = requestHint(requestHint(state)!.state)!.state;
+    expect(hintsLeft(state)).toBe(2);
+    expect(requestHint(state)).toBeNull();
+  });
+
   it("spreads the two hints over the moves", () => {
     // One hint on the first move leaves one for the second: its piece only.
     let state = requestHint(started(FORK))!.state;

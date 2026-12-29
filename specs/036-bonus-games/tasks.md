@@ -5,5 +5,5 @@
 - [x] T003 DB, çark, harita noktası, ödül, Skip
 - [x] T004 Şah bombaları, Hatayı bul
 - [x] T005 Ünlü maç
-- [ ] T006 Açılış
+- [x] T006 Açılış
 - [ ] T007 claude.md ve spec güncellemesi, simülatörde baştan sona deneme

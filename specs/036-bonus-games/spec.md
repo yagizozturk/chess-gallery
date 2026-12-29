@@ -43,3 +43,6 @@ Haritada adımların arasında çarklar durur. Çark bir kere çevrilir, küçü
 10. Ünlü maçta sadece maçta oynanan hamle doğrudur; tek istisna mat eden son hamle: orada mat eden her hamle kabul edilir (Fischer'in maçında iki mat var).
 11. Ünlü maç kazanılınca sonuç kartı hemen gelmez: oyuncu maçta gezer, ödülü "Continue" ile görür. Fırça o anda sunucuda çoktan verilmiştir.
 12. Turnuvası olmayan (serbest) maçlarda `event` null kalır, şehir yazılmaz.
+13. Derste rakibin cevabından sonra "Next" ile geçilir: yorumu okumak için süre sınırı olmasın. Oyuncunun hamlesinin yorumu, o hamleyi oynayana kadar balonda kalır.
+14. Derste tahta efektleri yok (oyun değil, anlatım); testte ayara göre var.
+15. Açılışa haritadan her girişte ders baştan başlar; testi hemen yeniden denemek (Try again) dersi atlar. Dersi atlama butonu yok, istenmedi.

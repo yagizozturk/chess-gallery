@@ -33,7 +33,12 @@ const TAIL_HEIGHT = 20;
 // The bubble's height is fixed, so its text may only grow so much.
 const MAX_FONT_SCALE = 1.3;
 
-export type MentorStatus = { text: string; tone: "plain" | "correct" | "wrong" };
+export type MentorStatus = {
+  text: string;
+  tone: "plain" | "correct" | "wrong";
+  /** A sentence to read, not a call: smaller letters, on three lines. */
+  long?: boolean;
+};
 
 type MentorProps = {
   /** The effects' stream; null when the effects are off (the bubble says the status only). */
@@ -74,6 +79,7 @@ export function Mentor({ events, status, watch, width, voiceText = null }: Mento
   const text = voiceText ?? (said ? lineText(said.line) : status.text);
   const color = voiceText ? puzzleColors.bubbleText : said ? LINE_COLORS[said.line.kind] : TONE_COLORS[status.tone];
   const big = voiceText === null && said !== null;
+  const long = voiceText === null && said === null && status.long;
 
   // Each game text makes the bubble swell a little.
   useEffect(() => {
@@ -100,11 +106,11 @@ export function Mentor({ events, status, watch, width, voiceText = null }: Mento
           style={styles.textBox}
         >
           <Text
-            numberOfLines={2}
+            numberOfLines={long ? 3 : 2}
             adjustsFontSizeToFit
             minimumFontScale={0.55}
             maxFontSizeMultiplier={MAX_FONT_SCALE}
-            style={[styles.text, big ? styles.bigText : null, { color }]}
+            style={[styles.text, big ? styles.bigText : null, long ? styles.longText : null, { color }]}
           >
             {text}
           </Text>
@@ -175,5 +181,6 @@ const styles = StyleSheet.create({
   tail: { position: "absolute", left: -TAIL_WIDTH + 4, bottom: 10 },
   textBox: { alignItems: "center" },
   text: { fontFamily: playFonts.heading, fontSize: 24, lineHeight: 29, textAlign: "center", includeFontPadding: false },
+  longText: { fontFamily: playFonts.bodyBold, fontSize: 17, lineHeight: 21 },
   bigText: { fontSize: 32, lineHeight: 38 },
 });

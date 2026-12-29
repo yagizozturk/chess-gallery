@@ -9,7 +9,7 @@ import type { FamousGameDetails, FamousGameStart, FamousMoveVerdict } from "@/ap
 import { AppText } from "@/components/app-text";
 import { GamePlayers } from "@/features/bonus/games/game-players";
 import { MoveGameLayout } from "@/features/bonus/games/move-game-layout";
-import { LookButtons, SendFailed, useSender } from "@/features/bonus/games/parts";
+import { LookButtons, MovesFound, SendFailed, useSender } from "@/features/bonus/games/parts";
 import { addMoves, isAtLatest, isAtStart, lookFurther, shownAt, startTimeline } from "@/features/bonus/games/timeline";
 import type { BonusGameProps } from "@/features/bonus/games/types";
 import { useBoardScript, wait } from "@/features/bonus/games/use-board-script";
@@ -194,7 +194,7 @@ export function FamousGame({ start, game, onDone }: Omit<BonusGameProps<FamousGa
       <View style={styles.row}>
         <GamePlayers game={game} side={side} />
         <View style={styles.numbers}>
-          <AppText style={styles.moves}>{t("puzzle.moves", { found, total: start.moves_to_find })}</AppText>
+          <MovesFound found={found} total={start.moves_to_find} />
           {coins === null ? null : (
             <View style={styles.prize} accessible accessibilityLabel={`${t("bonus.prize")}: ${t("common.coins", { count: coins })}`}>
               <Image source={BRUSH} style={styles.brush} contentFit="contain" />
@@ -233,7 +233,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   main: { flex: 1 },
   numbers: { alignItems: "flex-end", gap: 2 },
-  moves: { fontFamily: playFonts.bodyBold, fontSize: 15, lineHeight: 20, color: colors.textMuted },
   prize: { flexDirection: "row", alignItems: "center", gap: 4 },
   brush: { width: 20, height: 20 },
   coins: { fontFamily: playFonts.heading, fontSize: 19, lineHeight: 24, color: colors.text, fontVariant: ["tabular-nums"] },
