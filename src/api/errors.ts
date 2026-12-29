@@ -16,6 +16,13 @@ export class RpcError extends Error {
   }
 }
 
+/** Answers the player can put right (the screen says how), and the attempt's own clock: not problems. */
+const EXPECTED = new Set(["display_name_taken", "display_name_empty", "display_name_too_long", "attempt_expired"]);
+
+export function isExpectedError(error: unknown): boolean {
+  return error instanceof RpcError && EXPECTED.has(error.code);
+}
+
 /** Unwraps a PostgREST result, throwing RpcError on failure. */
 export function unwrap<T>(result: { data: T; error: PostgrestError | null }): T {
   if (result.error) throw new RpcError(result.error);

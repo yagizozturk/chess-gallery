@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase";
 export function useCompleteOnboarding() {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: ["complete_onboarding"],
     mutationFn: async (input: { startLevel: StartLevel; displayName?: string }) =>
       unwrap(
         await supabase.rpc("complete_onboarding", {

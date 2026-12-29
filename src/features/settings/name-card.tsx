@@ -2,7 +2,7 @@ import { type ComponentRef, type Ref, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Keyboard, StyleSheet, TextInput } from "react-native";
 
-import { RpcError } from "@/api/errors";
+import { isExpectedError, RpcError } from "@/api/errors";
 import { useProfile, useSetDisplayName } from "@/api/profile";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
@@ -46,13 +46,15 @@ export function NameCard({ inputRef }: { inputRef?: Ref<NameInput> }) {
   };
 
   const error = setName.error;
+  // Not one the player can put right by another name: the button tries again.
+  const failed = error !== null && !isExpectedError(error);
   const errorText =
     error instanceof RpcError && error.code === "display_name_taken"
       ? t("settings.nameTaken")
       : error instanceof RpcError && error.code === "display_name_too_long"
         ? t("settings.nameTooLong")
         : error
-          ? t("settings.nameError", { message: error.message })
+          ? t("settings.nameError")
           : null;
 
   return (
@@ -83,7 +85,7 @@ export function NameCard({ inputRef }: { inputRef?: Ref<NameInput> }) {
       ) : null}
       <Button
         variant="secondary"
-        title={t("settings.nameSave")}
+        title={t(failed ? "common.retry" : "settings.nameSave")}
         disabled={!changed}
         loading={setName.isPending}
         onPress={save}

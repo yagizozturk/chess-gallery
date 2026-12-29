@@ -3,7 +3,6 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import * as Crypto from "expo-crypto";
 import { Platform } from "react-native";
 
-import i18n from "@/i18n";
 import { env } from "@/lib/env";
 
 // Native sign-in sheets that hand back an ID token for Supabase (specs/027). Nothing here talks to
@@ -25,11 +24,12 @@ export type ProviderCredential = {
 export type CredentialResult =
   | { ok: true; credential: ProviderCredential }
   | { ok: false; cancelled: true }
-  | { ok: false; cancelled?: false; error: string };
+  | { ok: false; cancelled?: false; error: unknown };
 
 const CANCELLED = { ok: false, cancelled: true } as const;
 
-function failure(error: string): CredentialResult {
+/** `error` is for Sentry only (account.ts), never shown. */
+function failure(error: unknown): CredentialResult {
   return { ok: false, error };
 }
 
@@ -57,9 +57,9 @@ export async function appleCredential(scopes = [AppleAuthentication.AppleAuthent
     credential = await AppleAuthentication.signInAsync({ requestedScopes: scopes, nonce: hashedNonce });
   } catch (error) {
     if (isErrorWithCode(error) && error.code === "ERR_REQUEST_CANCELED") return CANCELLED;
-    return failure(i18n.t("account.appleFailed"));
+    return failure(error);
   }
-  if (!credential.identityToken) return failure(i18n.t("account.noToken", { provider: "Apple" }));
+  if (!credential.identityToken) return failure(new Error("Apple returned no identity token"));
   return {
     ok: true,
     credential: {
@@ -88,7 +88,7 @@ function configureGoogle() {
  * cannot pass a nonce on iOS, but its token carries one: Supabase needs "Skip nonce checks" on for Google.
  */
 export async function googleCredential(): Promise<CredentialResult> {
-  if (!isGoogleAvailable()) return failure(i18n.t("account.googleMissing"));
+  if (!isGoogleAvailable()) return failure(new Error("Google sign-in is not set up in this build"));
   configureGoogle();
   try {
     if (Platform.OS === "android") await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
@@ -97,12 +97,12 @@ export async function googleCredential(): Promise<CredentialResult> {
     const response = await GoogleSignin.signIn();
     if (response.type === "cancelled") return CANCELLED;
     const token = response.data.idToken;
-    if (!token) return failure(i18n.t("account.noToken", { provider: "Google" }));
+    if (!token) return failure(new Error("Google returned no identity token"));
     return { ok: true, credential: { provider: "google", token } };
   } catch (error) {
     if (isErrorWithCode(error) && error.code === statusCodes.SIGN_IN_CANCELLED) return CANCELLED;
     if (isErrorWithCode(error) && error.code === statusCodes.IN_PROGRESS) return CANCELLED;
-    return failure(error instanceof Error ? error.message : i18n.t("account.googleFailed"));
+    return failure(error);
   }
 }
 

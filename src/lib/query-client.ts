@@ -1,11 +1,21 @@
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
-import { focusManager, type Query, QueryClient } from "@tanstack/react-query";
+import { focusManager, MutationCache, type Query, QueryCache, QueryClient } from "@tanstack/react-query";
 import type { PersistQueryClientProviderProps } from "@tanstack/react-query-persist-client";
 import { AppState, Platform } from "react-native";
 
+import { isExpectedError } from "@/api/errors";
+import { reportError } from "@/lib/error-tracking";
 import { deviceStore } from "@/lib/kv-store";
 
+// The screens tell the player in plain words; what really went wrong goes to Sentry from here, once per
+// failed call (after its retries). Only the key's name: the rest may hold ids.
+function report(error: unknown, key: readonly unknown[] | undefined): void {
+  if (!isExpectedError(error)) reportError(error, String(key?.[0] ?? "mutation"));
+}
+
 export const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: (error, query) => report(error, query.queryKey) }),
+  mutationCache: new MutationCache({ onError: (error, _variables, _context, mutation) => report(error, mutation.options.mutationKey) }),
   defaultOptions: {
     queries: { retry: 1, staleTime: 30_000 },
     mutations: { retry: 0 },

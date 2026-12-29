@@ -338,7 +338,7 @@ export default function PuzzleScreen() {
         ) : player.status === "error" ? (
           <View style={styles.center}>
             <AppText style={styles.errorTitle}>{t("puzzle.loadError")}</AppText>
-            {player.error ? <AppText style={styles.errorDetail}>{player.error.message}</AppText> : null}
+            <AppText style={styles.unavailableDetail}>{t("common.errorMessage")}</AppText>
             <PuzzleButton title={t("common.back")} onPress={() => router.back()} />
           </View>
         ) : (

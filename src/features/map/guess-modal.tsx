@@ -148,10 +148,10 @@ export function GuessModal({ section, number, visible, onClose, onDismissed }: G
               ) : null}
               {guess.error ? (
                 <AppText variant="caption" style={styles.error}>
-                  {t("guess.error", { message: guess.error.message })}
+                  {t("guess.error")}
                 </AppText>
               ) : null}
-              <Button title={t("guess.submit")} loading={guess.isPending} disabled={!text.trim()} onPress={submit} />
+              <Button title={t(guess.error ? "common.retry" : "guess.submit")} loading={guess.isPending} disabled={!text.trim()} onPress={submit} />
             </View>
             <Chunky
               color={colors.violet}

@@ -11,8 +11,8 @@ import { queryKeys } from "@/api/keys";
 import { useLeaderboard } from "@/api/leaderboard";
 import type { LeaderboardEntry, LeaderboardPeriod } from "@/api/types";
 import { AppText } from "@/components/app-text";
-import { Button } from "@/components/button";
 import { Card } from "@/components/card";
+import { RetryNotice } from "@/components/retry-notice";
 import { SegmentedSwitch } from "@/components/segmented-switch";
 import { countdown } from "@/features/leaderboard/countdown";
 import { useOnline } from "@/lib/network";
@@ -119,13 +119,7 @@ export default function LeaderboardScreen() {
           </View>
         ) : board.isError ? (
           <View style={styles.center}>
-            <AppText variant="title" style={styles.centerText}>
-              {t("loading.errorTitle")}
-            </AppText>
-            <AppText variant="caption" style={styles.centerText}>
-              {board.error.message}
-            </AppText>
-            <Button title={t("common.retry")} onPress={() => void board.refetch()} />
+            <RetryNotice title={t("loading.errorTitle")} message={t("common.errorMessage")} onRetry={() => board.refetch()} />
           </View>
         ) : (
           <ActivityIndicator style={styles.center} color={colors.gold} size="large" />

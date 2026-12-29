@@ -3,20 +3,20 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/app-text";
-import { Button } from "@/components/button";
+import { RetryNotice } from "@/components/retry-notice";
 import { Screen } from "@/components/screen";
 import { useAppRouteState } from "@/features/auth/use-app-route-state";
 import { colors, spacing } from "@/theme";
 
 export default function LoadingScreen() {
   const { t } = useTranslation();
-  const { error, offline, retry } = useAppRouteState();
+  const { failed, offline, retry } = useAppRouteState();
   // Back online after a failed start offline: try again by itself.
   const wasOffline = useRef(offline);
   useEffect(() => {
-    if (wasOffline.current && !offline && error) retry();
+    if (wasOffline.current && !offline && failed) retry();
     wasOffline.current = offline;
-  }, [offline, error, retry]);
+  }, [offline, failed, retry]);
 
   return (
     <Screen>
@@ -31,16 +31,8 @@ export default function LoadingScreen() {
               {t("offline.firstLaunch")}
             </AppText>
           </>
-        ) : error ? (
-          <>
-            <AppText variant="title" style={styles.text}>
-              {t("loading.errorTitle")}
-            </AppText>
-            <AppText variant="caption" style={styles.text}>
-              {error}
-            </AppText>
-            <Button title={t("common.retry")} onPress={retry} />
-          </>
+        ) : failed ? (
+          <RetryNotice title={t("loading.errorTitle")} message={t("common.errorMessage")} onRetry={retry} />
         ) : (
           <ActivityIndicator color={colors.gold} size="large" />
         )}

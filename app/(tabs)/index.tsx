@@ -4,7 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { queryKeys } from "@/api/keys";
 import { AppText } from "@/components/app-text";
-import { Button } from "@/components/button";
+import { RetryNotice } from "@/components/retry-notice";
 import { JourneyMap } from "@/features/map/journey-map";
 import { usePlayJourney } from "@/features/offline/use-play-journey";
 import { useJourneyOpenSound } from "@/features/sound/journey-open-sound";
@@ -46,15 +46,7 @@ export default function MapScreen() {
       ) : journey.isPending ? (
         <ActivityIndicator color={colors.gold} size="large" />
       ) : journey.isError ? (
-        <>
-          <AppText variant="title" style={styles.centerText}>
-            {t("loading.errorTitle")}
-          </AppText>
-          <AppText variant="caption" style={styles.centerText}>
-            {journey.error.message}
-          </AppText>
-          <Button title={t("common.retry")} onPress={() => void journey.refetch()} />
-        </>
+        <RetryNotice title={t("loading.errorTitle")} message={t("common.errorMessage")} onRetry={() => journey.refetch()} />
       ) : (
         <AppText style={styles.empty}>{t("map.empty")}</AppText>
       )}

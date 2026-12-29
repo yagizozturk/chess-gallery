@@ -36,6 +36,14 @@ export function reportProblem(message: string, extra?: Record<string, unknown>):
   Sentry.captureMessage(message, { level: "warning", extra });
 }
 
+/**
+ * An error the player was told about in plain words: its own text and stack go here. `where`: the call or
+ * the flow it came from.
+ */
+export function reportError(error: unknown, where: string): void {
+  Sentry.captureException(error, { tags: { where } });
+}
+
 /** The signed-in player's id on every report (null: nobody). */
 export function setErrorUser(userId: string | null): void {
   Sentry.setUser(userId ? { id: userId } : null);

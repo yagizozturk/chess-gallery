@@ -99,12 +99,10 @@ export default function LevelScreen() {
 
       <View style={styles.footer}>
         {completeOnboarding.error ? (
-          <Text style={styles.error}>
-            {t("onboarding.level.error", { message: completeOnboarding.error.message })}
-          </Text>
+          <Text style={styles.error}>{t("onboarding.level.error")}</Text>
         ) : null}
         <PlayButton
-          title={t("onboarding.level.submit")}
+          title={t(completeOnboarding.error ? "common.retry" : "onboarding.level.submit")}
           icon={<ArrowRight size={26} strokeWidth={3.5} color={playColors.onButton} />}
           disabled={level === null}
           loading={completeOnboarding.isPending}

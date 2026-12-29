@@ -7,7 +7,7 @@ import {
   type ProviderCredential,
   providerCredential,
 } from "@/features/auth/credentials";
-import i18n from "@/i18n";
+import { reportError } from "@/lib/error-tracking";
 import { supabase } from "@/lib/supabase";
 
 // The account flows against Supabase (specs/027). Needs on the project: anonymous sign-ins, manual
@@ -19,7 +19,13 @@ export type ConnectOutcome =
   | { kind: "cancelled" }
   /** The identity belongs to another player: the caller asks, then switchAccount(credential). */
   | { kind: "taken"; credential: ProviderCredential }
-  | { kind: "error"; message: string };
+  /** Told in plain words; what went wrong has gone to Sentry. */
+  | { kind: "error" };
+
+function failed(error: unknown, where: string): { kind: "error" } {
+  reportError(error, where);
+  return { kind: "error" };
+}
 
 /**
  * Saves the signed-in player under an Apple/Google identity: the identity is linked to this user, so
@@ -27,12 +33,12 @@ export type ConnectOutcome =
  */
 export async function connectAccount(provider: AccountProvider): Promise<ConnectOutcome> {
   const result = await providerCredential(provider);
-  if (!result.ok) return result.cancelled ? { kind: "cancelled" } : { kind: "error", message: result.error };
+  if (!result.ok) return result.cancelled ? { kind: "cancelled" } : failed(result.error, `connect_${provider}`);
   const { credential } = result;
   const { error } = await supabase.auth.linkIdentity({ provider, token: credential.token, nonce: credential.nonce });
   if (!error) return { kind: "linked" };
   if (isIdentityTaken(error)) return { kind: "taken", credential };
-  return { kind: "error", message: error.message };
+  return failed(error, `connect_${provider}`);
 }
 
 /**
@@ -40,17 +46,20 @@ export async function connectAccount(provider: AccountProvider): Promise<Connect
  * deleted with its own (still valid) token: it could never be reached again, and would stay on the
  * leaderboard. A saved account left behind stays; the player can sign back in to it.
  */
-export async function switchAccount(credential: ProviderCredential): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function switchAccount(credential: ProviderCredential): Promise<{ ok: boolean }> {
   const previous = (await supabase.auth.getSession()).data.session;
   const { error } = await supabase.auth.signInWithIdToken({
     provider: credential.provider,
     token: credential.token,
     nonce: credential.nonce,
   });
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    reportError(error, "switch_account");
+    return { ok: false };
+  }
   if (previous?.user.is_anonymous) {
     void invokeDeleteAccount({}, previous.access_token).then((result) => {
-      if (!result.ok) console.warn("[account] the guest left behind was not deleted:", result.error);
+      if (!result.ok) reportError(result.error, "delete_left_guest");
     });
   }
   return { ok: true };
@@ -65,7 +74,7 @@ export async function signOut(): Promise<void> {
 export type DeleteOutcome =
   | { kind: "deleted"; appleRevoked: boolean | null }
   | { kind: "cancelled" }
-  | { kind: "error"; message: string };
+  | { kind: "error" };
 
 /**
  * Deletes the player and all their data (delete-account), then signs out here so a new guest starts.
@@ -74,18 +83,18 @@ export type DeleteOutcome =
  */
 export async function deleteAccount(): Promise<DeleteOutcome> {
   const user = (await supabase.auth.getSession()).data.session?.user;
-  if (!user) return { kind: "error", message: i18n.t("account.noSession") };
+  if (!user) return failed(new Error("No session"), "delete_account");
   const providers = linkedProviders(user.identities);
 
   let appleCode: string | undefined;
   if (providers.includes("apple") && (await isAppleAvailable())) {
     const apple = await appleCredential([]);
-    if (!apple.ok) return apple.cancelled ? { kind: "cancelled" } : { kind: "error", message: apple.error };
+    if (!apple.ok) return apple.cancelled ? { kind: "cancelled" } : failed(apple.error, "delete_account_apple");
     appleCode = apple.credential.authorizationCode ?? undefined;
   }
 
   const result = await invokeDeleteAccount(appleCode ? { apple_authorization_code: appleCode } : {});
-  if (!result.ok) return { kind: "error", message: result.error };
+  if (!result.ok) return failed(result.error, "delete_account");
 
   if (providers.includes("google")) await forgetGoogle({ revoke: true });
   // The user is gone on the server: this only clears the device (a 401/404 from logout is ignored).
@@ -99,11 +108,11 @@ type DeleteResponse = { deleted: boolean; apple_revoked: boolean | null };
 async function invokeDeleteAccount(
   body: { apple_authorization_code?: string },
   accessToken?: string,
-): Promise<{ ok: true; appleRevoked: boolean | null } | { ok: false; error: string }> {
+): Promise<{ ok: true; appleRevoked: boolean | null } | { ok: false; error: unknown }> {
   const { data, error } = await supabase.functions.invoke<DeleteResponse>("delete-account", {
     body,
     headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
   });
-  if (error || !data?.deleted) return { ok: false, error: error?.message ?? i18n.t("account.deleteFailed") };
+  if (error || !data?.deleted) return { ok: false, error: error ?? new Error("delete-account did not delete") };
   return { ok: true, appleRevoked: data.apple_revoked };
 }

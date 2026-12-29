@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-nat
 
 import { AppText } from "@/components/app-text";
 import { Card } from "@/components/card";
+import { retryAlert } from "@/components/retry-alert";
 import { useToast } from "@/components/toast";
 import { requireOnline } from "@/features/offline/require-online";
 import { deleteAccount } from "@/features/auth/account";
@@ -24,7 +25,7 @@ export function DeleteAccountCard() {
     setDeleting(true);
     const outcome = await deleteAccount();
     setDeleting(false);
-    if (outcome.kind === "error") Alert.alert(t("account.deleteFailedTitle"), outcome.message);
+    if (outcome.kind === "error") retryAlert(t, t("account.deleteFailedTitle"), () => void run());
     else if (outcome.kind === "deleted") toast.show({ title: t("account.deletedTitle"), message: t("account.deletedBody"), tone: "info" });
   };
 

@@ -61,7 +61,7 @@ function RootLayout() {
 // Routing with Stack.Protected: when a guard turns false its screens leave the history and the
 // player lands on the first screen allowed. Only one group is open at a time.
 function RootNavigator() {
-  const { state, error, offline } = useAppRouteState();
+  const { state, failed, offline } = useAppRouteState();
   // The days the app is used, for the review prompt (specs/029).
   useActiveDays();
 
@@ -95,7 +95,7 @@ function RootNavigator() {
       {/* Offline play's background work: the sync, the pack. */}
       <OfflineSync active={state === "app"} />
       {/* After a cold start: the logo over the first screen for a moment; it hides the native splash. */}
-      <AppSplash ready={state !== "loading" || !!error || offline} />
+      <AppSplash ready={state !== "loading" || failed || offline} />
     </View>
   );
 }

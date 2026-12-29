@@ -3,6 +3,7 @@ import type { Translation } from "@/i18n/en";
 export const tr: Translation = {
   common: {
     retry: "Tekrar dene",
+    errorMessage: "Bir sorun oldu. Biraz sonra tekrar dene.",
     close: "Kapat",
     cancel: "Vazgeç",
     back: "Geri",
@@ -24,7 +25,7 @@ export const tr: Translation = {
       titleAccent: "seviyen",
       subtitle: "Puzzle'lar sen oynadıkça sana uyar.",
       submit: "Devam",
-      error: "Kaydedilemedi: {{message}}",
+      error: "Seviyen kaydedilemedi. Tekrar dene.",
     },
   },
   levels: {
@@ -119,7 +120,7 @@ export const tr: Translation = {
     nameSaved: "Kullanıcı adın kaydedildi",
     nameTaken: "Bu ad alınmış, başka bir tane dene.",
     nameTooLong: "En fazla 40 karakter.",
-    nameError: "Kaydedilemedi: {{message}}",
+    nameError: "Kullanıcı adın kaydedilemedi. Tekrar dene.",
   },
   account: {
     section: "Hesap",
@@ -138,11 +139,6 @@ export const tr: Translation = {
       "Bu {{provider}} hesabı başka bir oyuncuya ait. O hesaba geçersen bu telefondaki misafir ilerlemen (tablolar, fırçalar, unvan) silinir. İki hesap birleştirilmez.",
     takenAccount: "Bu {{provider}} hesabı başka bir oyuncuya ait. O hesaba geçilsin mi? Şu anki hesabın silinmez, sonra tekrar giriş yapabilirsin.",
     switch: "Hesaba geç",
-    appleFailed: "Apple ile bağlanılamadı.",
-    googleFailed: "Google ile bağlanılamadı.",
-    googleMissing: "Bu sürümde Google girişi ayarlı değil.",
-    noToken: "{{provider}} kimlik bilgisi vermedi.",
-    noSession: "Giriş yapılmamış.",
     haveAccount: "Zaten hesabım var",
     signInTitle: "Tekrar hoş geldin",
     signInBody: "Yolculuğunu kaydettiğin hesapla giriş yap, kaldığın yerden devam et.",
@@ -166,7 +162,6 @@ export const tr: Translation = {
     deleteConfirm: "Hesabımı sil",
     deletedTitle: "Hesabın silindi",
     deletedBody: "Bütün verilerin silindi. Yeni bir misafir olarak baştan başlıyorsun.",
-    deleteFailed: "Hesap silinemedi.",
     deleteFailedTitle: "Hesabın silinemedi",
   },
   licenses: {
@@ -233,7 +228,7 @@ export const tr: Translation = {
     submit: "Tahmin et",
     wrongTitle: "Olmadı",
     wrongBody: "Tekrar dene ya da önce birkaç kare daha aç.",
-    error: "Tahmin gönderilemedi: {{message}}",
+    error: "Tahminin gönderilemedi. Tekrar dene.",
   },
   achievements: {
     painting_guessed: "Tabloyu Bildin",

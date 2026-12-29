@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Alert } from "react-native";
 
 import { useProfile } from "@/api/profile";
+import { retryAlert } from "@/components/retry-alert";
 import { useToast } from "@/components/toast";
 import { requireOnline } from "@/features/offline/require-online";
 import { connectAccount, switchAccount } from "@/features/auth/account";
@@ -41,7 +42,7 @@ export function useConnectAccount({ onLinked, onSwitched }: Options = {}) {
         case "cancelled":
           return;
         case "error":
-          Alert.alert(t("account.connectFailed", { provider: name }), outcome.message);
+          retryAlert(t, t("account.connectFailed", { provider: name }), () => void connect(provider));
           return;
         case "linked":
           track("account_linked", { provider });
@@ -52,7 +53,7 @@ export function useConnectAccount({ onLinked, onSwitched }: Options = {}) {
           const prompt = switchPrompt(!!user.is_anonymous, profile?.start_level != null);
           if (prompt !== "quiet" && !(await confirmSwitch(t, prompt, name))) return;
           const result = await switchAccount(outcome.credential);
-          if (!result.ok) Alert.alert(t("account.switchFailed"), result.error);
+          if (!result.ok) retryAlert(t, t("account.switchFailed"), () => void connect(provider));
           else if (onSwitched) onSwitched(provider);
           else toast.show({ title: t("account.switchedTitle"), message: t("account.switchedBody", { provider: name }), tone: "success" });
         }

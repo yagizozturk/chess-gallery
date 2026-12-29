@@ -2,6 +2,8 @@
 export const en = {
   common: {
     retry: "Try again",
+    // Under the title of any error: never the technical text.
+    errorMessage: "Something went wrong. Try again in a moment.",
     close: "Close",
     cancel: "Cancel",
     back: "Back",
@@ -23,7 +25,7 @@ export const en = {
       titleAccent: "level?",
       subtitle: "Puzzles adapt as you play.",
       submit: "Continue",
-      error: "Couldn't save: {{message}}",
+      error: "Couldn't save your level. Try again.",
     },
   },
   levels: {
@@ -118,7 +120,7 @@ export const en = {
     nameSaved: "Username saved",
     nameTaken: "That name is taken. Try another one.",
     nameTooLong: "At most 40 characters.",
-    nameError: "Couldn't save: {{message}}",
+    nameError: "Couldn't save your username. Try again.",
   },
   account: {
     section: "Account",
@@ -137,11 +139,6 @@ export const en = {
       "This {{provider}} account belongs to another player. If you switch to it, the guest progress on this phone (paintings, brushes, title) will be deleted. The two accounts are not merged.",
     takenAccount: "This {{provider}} account belongs to another player. Switch to it? Your current account stays; you can sign back in to it later.",
     switch: "Switch account",
-    appleFailed: "Couldn't connect to Apple.",
-    googleFailed: "Couldn't connect to Google.",
-    googleMissing: "Google sign-in isn't set up in this build.",
-    noToken: "{{provider}} didn't return an identity token.",
-    noSession: "You're not signed in.",
     haveAccount: "I already have an account",
     signInTitle: "Welcome back",
     signInBody: "Sign in with the account you saved your journey to and carry on where you left off.",
@@ -165,7 +162,6 @@ export const en = {
     deleteConfirm: "Delete my account",
     deletedTitle: "Account deleted",
     deletedBody: "All your data is gone. You're starting fresh as a new guest.",
-    deleteFailed: "The account could not be deleted.",
     deleteFailedTitle: "Couldn't delete your account",
   },
   licenses: {
@@ -232,7 +228,7 @@ export const en = {
     submit: "Guess",
     wrongTitle: "Not quite",
     wrongBody: "Try again, or open more tiles first.",
-    error: "Couldn't send the guess: {{message}}",
+    error: "Couldn't send your guess. Try again.",
   },
   achievements: {
     painting_guessed: "Painting Guessed",

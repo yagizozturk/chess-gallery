@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { queryKeys } from "@/api/keys";
 import { AppText } from "@/components/app-text";
-import { Button } from "@/components/button";
+import { RetryNotice } from "@/components/retry-notice";
 import { SegmentedSwitch } from "@/components/segmented-switch";
 import { type GalleryFilter, type GalleryItem, galleryItems, unlockedCount } from "@/features/gallery/gallery-items";
 import { PaintingCard } from "@/features/gallery/painting-card";
@@ -111,13 +111,7 @@ export default function GalleryScreen() {
         </>
       ) : journey.isError ? (
         <View style={styles.center}>
-          <AppText variant="title" style={styles.centerText}>
-            {t("loading.errorTitle")}
-          </AppText>
-          <AppText variant="caption" style={styles.centerText}>
-            {journey.error.message}
-          </AppText>
-          <Button title={t("common.retry")} onPress={() => void journey.refetch()} />
+          <RetryNotice title={t("loading.errorTitle")} message={t("common.errorMessage")} onRetry={() => journey.refetch()} />
         </View>
       ) : (
         <ActivityIndicator style={styles.center} color={colors.gold} size="large" />

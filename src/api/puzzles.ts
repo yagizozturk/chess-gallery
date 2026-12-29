@@ -19,6 +19,7 @@ function single(rows: PuzzleAssignment[] | null): PuzzleAssignment {
  */
 export function useStartPuzzleAttempt() {
   return useMutation({
+    mutationKey: ["start_puzzle_attempt"],
     mutationFn: async (chapterId: string) =>
       single(unwrap(await supabase.rpc("start_puzzle_attempt", { p_chapter_id: chapterId })) as PuzzleAssignment[] | null),
     retry: 1,

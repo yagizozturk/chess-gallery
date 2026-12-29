@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { identifyUser } from "@/lib/analytics";
-import { setErrorUser } from "@/lib/error-tracking";
+import { reportError, setErrorUser } from "@/lib/error-tracking";
 import { largeSecureStore } from "@/lib/large-secure-store";
 import { supabase } from "@/lib/supabase";
 
@@ -11,9 +11,9 @@ import { supabase } from "@/lib/supabase";
 // in anonymously. The guest can later link Apple/Google and keep the same user id and progress
 // (specs/027, features/auth/account.ts).
 export type AuthState =
-  | { status: "initializing"; session: null; error: null }
-  | { status: "signed-in"; session: Session; error: null }
-  | { status: "error"; session: null; error: string };
+  | { status: "initializing"; session: null }
+  | { status: "signed-in"; session: Session }
+  | { status: "error"; session: null };
 
 type AuthContextValue = AuthState & {
   /** Retry the anonymous sign-in after an error. */
@@ -27,9 +27,11 @@ type AuthContextValue = AuthState & {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-async function signInAnonymously(): Promise<string | null> {
+/** Whether it worked; what went wrong goes to Sentry. */
+async function signInAnonymously(): Promise<boolean> {
   const { error } = await supabase.auth.signInAnonymously();
-  return error ? error.message : null;
+  if (error) reportError(error, "sign_in_anonymously");
+  return !error;
 }
 
 /**
@@ -52,7 +54,7 @@ async function storedSession(): Promise<Session | null> {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
-  const [state, setState] = useState<AuthState>({ status: "initializing", session: null, error: null });
+  const [state, setState] = useState<AuthState>({ status: "initializing", session: null });
   /** The last signed-in user, to notice when another player takes over the device. */
   const lastUserId = useRef<string | null>(null);
 
@@ -62,11 +64,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const startAnonymous = useCallback(() => {
     if (signingIn.current) return;
     signingIn.current = true;
-    setState({ status: "initializing", session: null, error: null });
-    void signInAnonymously().then((error) => {
+    setState({ status: "initializing", session: null });
+    void signInAnonymously().then((signedIn) => {
       signingIn.current = false;
       // Success arrives through onAuthStateChange (SIGNED_IN).
-      if (error) setState({ status: "error", session: null, error });
+      if (!signedIn) setState({ status: "error", session: null });
     });
   }, []);
 
@@ -79,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     if (lastUserId.current && lastUserId.current !== stored.user.id) queryClient.clear();
     lastUserId.current = stored.user.id;
-    setState({ status: "signed-in", session: stored, error: null });
+    setState({ status: "signed-in", session: stored });
   }, [queryClient, startAnonymous]);
 
   useEffect(() => {
@@ -90,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Supabase, so it is safe inside this callback.
         if (lastUserId.current && lastUserId.current !== session.user.id) queryClient.clear();
         lastUserId.current = session.user.id;
-        setState({ status: "signed-in", session, error: null });
+        setState({ status: "signed-in", session });
         return;
       }
       if (event === "INITIAL_SESSION") {

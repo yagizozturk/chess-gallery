@@ -60,6 +60,7 @@ export function useDayStreak(userId: string | null, count: number): DayStreak | 
 export function useSetDisplayName() {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: ["set_display_name"],
     mutationFn: async (displayName: string) =>
       unwrap(await supabase.rpc("set_display_name", { p_display_name: displayName })) as unknown as Profile,
     onSuccess: ({ id, display_name, start_level }) => {

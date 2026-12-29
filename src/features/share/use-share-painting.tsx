@@ -1,15 +1,17 @@
 import * as Sharing from "expo-sharing";
 import { type ReactNode, useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, PixelRatio, Platform, Share, StyleSheet, View } from "react-native";
+import { PixelRatio, Platform, Share, StyleSheet, View } from "react-native";
 import { captureRef } from "react-native-view-shot";
 
 import type { JourneySection } from "@/api/types";
+import { retryAlert } from "@/components/retry-alert";
 import type { SectionTheme } from "@/features/map/section-theme";
 import { CARD, ShareCard, type ShareCardHandle } from "@/features/share/share-card";
 import { type ShareKind, shareGrid, shareMessage } from "@/features/share/share-text";
 import { track } from "@/lib/analytics";
 import { env } from "@/lib/env";
+import { reportError } from "@/lib/error-tracking";
 import { colors } from "@/theme";
 
 /** The image's size in pixels: a phone's story / status format. */
@@ -68,12 +70,13 @@ export function useSharePainting(): { share: (job: Job) => void; busy: boolean; 
         await Sharing.shareAsync(uri, { mimeType: "image/jpeg", dialogTitle: t("share.button") });
       }
     } catch (error) {
-      Alert.alert(t("share.failed"), error instanceof Error ? error.message : String(error));
+      reportError(error, "share");
+      retryAlert(t, t("share.failed"), () => share(job));
     } finally {
       running.current = false;
       setJob(null);
     }
-  }, [job, t]);
+  }, [job, share, t]);
 
   const card = job ? (
     <>

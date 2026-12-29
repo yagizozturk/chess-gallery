@@ -10,6 +10,7 @@ import { supabase } from "@/lib/supabase";
 export function useGuessPainting() {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: ["guess_painting"],
     mutationFn: async (input: { sectionId: string; text: string }) =>
       unwrap(
         await supabase.rpc("guess_painting", {
