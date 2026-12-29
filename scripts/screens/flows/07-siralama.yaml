@@ -2,26 +2,26 @@ appId: com.chessgallery.app
 name: 07-siralama
 ---
 - runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":3,"brushes":560,"cleanStreak":3}' } }
-- tapOn: "Sıralama"
+- tapOn: "Leaderboard"
 - runFlow: { file: parts/wait.yaml, env: { MS: "2500" } }
 - takeScreenshot: 01-haftalik
 - swipe: { start: "50%,75%", end: "50%,25%", duration: 600 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "1000" } }
 - takeScreenshot: 02-haftalik-devami
 - swipe: { start: "50%,30%", end: "50%,85%", duration: 600 }
-- tapOn: "Tüm Zamanlar"
+- tapOn: "All Time"
 - runFlow: { file: parts/wait.yaml, env: { MS: "2000" } }
 - takeScreenshot: 03-tum-zamanlar
 
 - runFlow: { file: parts/start.yaml, env: { SCENE: '{}' } }
 - runScript: { file: parts/control.js, env: { ACTION: quiet, BODY: '{"quiet":true}' } }
-- tapOn: "Sıralama"
+- tapOn: "Leaderboard"
 - runFlow: { file: parts/wait.yaml, env: { MS: "2500" } }
 - takeScreenshot: 04-bos-hafta
 - runScript: { file: parts/control.js, env: { ACTION: quiet, BODY: '{"quiet":false}' } }
 
 - runFlow: { file: parts/start.yaml, env: { SCENE: '{}' } }
 - runScript: { file: parts/control.js, env: { ACTION: fail, BODY: '{"match":"get_leaderboard"}' } }
-- tapOn: "Sıralama"
-- extendedWaitUntil: { visible: "Tekrar dene", timeout: 20000 }
+- tapOn: "Leaderboard"
+- extendedWaitUntil: { visible: "Try again", timeout: 20000 }
 - takeScreenshot: 05-siralama-hatasi

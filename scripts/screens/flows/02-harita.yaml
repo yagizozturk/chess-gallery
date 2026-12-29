@@ -6,24 +6,24 @@ name: 02-harita
 
 - runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":3,"brushes":150,"cleanStreak":3,"puzzle":"attack"}' } }
 - takeScreenshot: 02-devam-eden-harita
-- tapOn: { text: "Adım .*", selected: true }
+- tapOn: { text: "Step .*", selected: true }
 - runFlow: { file: parts/wait.yaml, env: { MS: "900" } }
 - takeScreenshot: 03-adim-penceresi
 # Beside the popup: it closes.
 - tapOn: { point: "8%,86%", waitToSettleTimeoutMs: 100 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "500" } }
 - runScript: { file: parts/control.js, env: { ACTION: catch, BODY: '{"name":"02-harita/04-cozulmus-adim-bildirimi"}' } }
-- tapOn: "Adım 3, .*"
+- tapOn: "Step 3, .*"
 - runScript: { file: parts/control.js, env: { ACTION: caught } }
 - runFlow: { file: parts/wait.yaml, env: { MS: "3600" } }
 - runScript: { file: parts/control.js, env: { ACTION: catch, BODY: '{"name":"02-harita/05-siradaki-olmayan-adim-bildirimi"}' } }
-- tapOn: "Adım 6, .*"
+- tapOn: "Step 5, .*"
 - runScript: { file: parts/control.js, env: { ACTION: caught } }
 - runFlow: { file: parts/wait.yaml, env: { MS: "3600" } }
-- tapOn: "Tabloyu tam ekran gör"
+- tapOn: "View the painting full screen"
 - runFlow: { file: parts/wait.yaml, env: { MS: "1200" } }
 - takeScreenshot: 06-acilmamis-tablo
-- tapOn: "Devam et"
+- tapOn: "Continue"
 - runFlow: { file: parts/wait.yaml, env: { MS: "800" } }
 - swipe: { start: "50%,40%", end: "50%,82%", duration: 700 }
 - swipe: { start: "50%,40%", end: "50%,82%", duration: 700 }
@@ -45,7 +45,7 @@ name: 02-harita
 - runScript: { file: parts/control.js, env: { ACTION: scene, BODY: '{}' } }
 - runScript: { file: parts/control.js, env: { ACTION: fail, BODY: '{"match":"rpc/get_journey"}' } }
 - runFlow: parts/launch.yaml
-- extendedWaitUntil: { visible: "Tekrar dene", timeout: 15000 }
+- extendedWaitUntil: { visible: "Try again", timeout: 15000 }
 - takeScreenshot: 11-harita-hatasi
 
 - runScript: { file: parts/control.js, env: { ACTION: scene, BODY: '{}' } }

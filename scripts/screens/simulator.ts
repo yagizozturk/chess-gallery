@@ -1,5 +1,5 @@
 /**
- * The simulator of the screen map (npm run screens) and the app on it: its own iPhone, in Turkish, with a
+ * The simulator of the screen map (npm run screens) and the app on it: its own iPhone, in English, with a
  * fixed clock in the status bar, and a Release build that knows only the screens stack.
  */
 import { spawnSync } from "node:child_process";
@@ -34,11 +34,12 @@ export function bootSimulator(): string {
   const id = find()?.udid ?? simctl("create", NAME, DEVICE_TYPE);
   if (find()?.state !== "Booted") simctl("boot", id);
   simctl("bootstatus", id, "-b");
-  const language = ["-g", "AppleLanguages"];
-  // A new simulator takes the Mac's languages.
-  if (!/^\(\s*"?tr-TR/.test(simctl("spawn", id, "defaults", "read", ...language))) {
-    simctl("spawn", id, "defaults", "write", ...language, "-array", "tr-TR");
-    simctl("spawn", id, "defaults", "write", "-g", "AppleLocale", "-string", "tr_TR");
+  // A new simulator takes the Mac's languages and keyboards.
+  const settings = simctl("spawn", id, "defaults", "read", "-g");
+  if (!/AppleLanguages =\s*\(\s*"en-US"/.test(settings) || !/AppleKeyboards =\s*\(\s*"en_US@/.test(settings)) {
+    simctl("spawn", id, "defaults", "write", "-g", "AppleLanguages", "-array", "en-US");
+    simctl("spawn", id, "defaults", "write", "-g", "AppleLocale", "-string", "en_US");
+    simctl("spawn", id, "defaults", "write", "-g", "AppleKeyboards", "-array", "en_US@sw=QWERTY;hw=Automatic", "emoji@sw=Emoji");
     // The system's own texts (alerts, the share sheet) follow after a restart.
     simctl("shutdown", id);
     simctl("boot", id);
@@ -81,6 +82,8 @@ export function buildApp(id: string, anonKey: string): void {
         EXPO_PUBLIC_SUPABASE_ANON_KEY: anonKey,
         EXPO_PUBLIC_POSTHOG_KEY: "",
         EXPO_PUBLIC_SENTRY_DSN: "",
+        // Without one the Google button is hidden. No flow signs in, so any id does, also where there is no .env.
+        EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: "screens.apps.googleusercontent.com",
         SENTRY_DISABLE_AUTO_UPLOAD: "true",
         EXPO_NO_TELEMETRY: "1",
       },

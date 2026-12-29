@@ -2,6 +2,6 @@
 appId: com.chessgallery.app
 ---
 - launchApp: { clearState: true, clearKeychain: true }
-- extendedWaitUntil: { visible: "Harita", timeout: 40000 }
+- extendedWaitUntil: { visible: "Map", timeout: 40000 }
 # The map is there under the splash, which leaves once Lisa has moved her knight.
 - runFlow: { file: wait.yaml, env: { MS: "4000" } }

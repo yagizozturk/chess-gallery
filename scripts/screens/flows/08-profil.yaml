@@ -2,40 +2,40 @@ appId: com.chessgallery.app
 name: 08-profil
 ---
 - runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":6,"brushes":380,"cleanStreak":3,"days":4,"playedToday":true}' } }
-- tapOn: "Profil"
+- tapOn: "Profile"
 - runFlow: { file: parts/wait.yaml, env: { MS: "2000" } }
 - takeScreenshot: 01-profil
 # The road of the titles is closed until its card is tapped.
-- scrollUntilVisible: { element: "Unvanın.*", direction: DOWN, speed: 20, centerElement: true }
-- tapOn: "Unvanın.*"
-- scrollUntilVisible: { element: "Gün serisi.*", direction: DOWN, speed: 20, centerElement: true }
+- scrollUntilVisible: { element: "Your title.*", direction: DOWN, speed: 20, centerElement: true }
+- tapOn: "Your title.*"
+- scrollUntilVisible: { element: "Day streak.*", direction: DOWN, speed: 20, centerElement: true }
 - runFlow: { file: parts/wait.yaml, env: { MS: "800" } }
 - takeScreenshot: 02-unvan-yolu-ve-istatistikler
-- tapOn: "Gün serisi.*"
+- tapOn: "Day streak.*"
 - runFlow: { file: parts/wait.yaml, env: { MS: "3500" } }
 - takeScreenshot: 03-gun-serisi-tekrar
-- tapOn: "Devam"
+- tapOn: "Continue"
 - runFlow: { file: parts/wait.yaml, env: { MS: "900" } }
-- scrollUntilVisible: { element: "Google ile devam et", direction: DOWN, speed: 20, centerElement: true }
+- scrollUntilVisible: { element: "Continue with Google", direction: DOWN, speed: 20, centerElement: true }
 - runFlow: { file: parts/wait.yaml, env: { MS: "800" } }
 - takeScreenshot: 04-hesap-ve-kullanici-adi
-- scrollUntilVisible: { element: "Karakter sesi", direction: DOWN, speed: 20, centerElement: true }
+- scrollUntilVisible: { element: "Character voice", direction: DOWN, speed: 20, centerElement: true }
 - runFlow: { file: parts/wait.yaml, env: { MS: "800" } }
 - takeScreenshot: 05-ayarlar
-- scrollUntilVisible: { element: "Kare adları", direction: DOWN, speed: 20, centerElement: true }
+- scrollUntilVisible: { element: "Square names", direction: DOWN, speed: 20, centerElement: true }
 - runFlow: { file: parts/wait.yaml, env: { MS: "800" } }
 - takeScreenshot: 06-ayarlar-tahta-ve-taslar
-- scrollUntilVisible: { element: "Taşlar: .*", direction: DOWN, speed: 20, centerElement: true }
-- tapOn: "Taşlar: .*"
+- scrollUntilVisible: { element: "Pieces: .*", direction: DOWN, speed: 20, centerElement: true }
+- tapOn: "Pieces: .*"
 - runFlow: { file: parts/wait.yaml, env: { MS: "1200" } }
 - takeScreenshot: 07-taslar
-- tapOn: "Geri"
+- tapOn: "Back"
 - runFlow: { file: parts/wait.yaml, env: { MS: "900" } }
 - swipe: { start: "50%,75%", end: "50%,10%", duration: 400 }
 - swipe: { start: "50%,75%", end: "50%,10%", duration: 400 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "1500" } }
 - takeScreenshot: 08-ayarlar-sonu
-- tapOn: "Lisanslar"
+- tapOn: "Licences"
 - runFlow: { file: parts/wait.yaml, env: { MS: "1500" } }
 - takeScreenshot: 09-lisanslar
 - tapOn: { point: "50%,30%" }
@@ -44,52 +44,52 @@ name: 08-profil
 
 # The visitor's name.
 - runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":3,"brushes":150}' } }
-- tapOn: "Profil"
+- tapOn: "Profile"
 - runFlow: { file: parts/wait.yaml, env: { MS: "1500" } }
 - tapOn: { point: "50%,45%" }
 - runFlow: { file: parts/wait.yaml, env: { MS: "1500" } }
 - takeScreenshot: 11-ad-degistirme
 - eraseText: 40
-- inputText: "Rüya Tuval"
+- inputText: "Dream Canvas"
 # Above the keyboard.
-- tapOn: "Kaydet"
-- extendedWaitUntil: { visible: "Bu ad alınmış.*", timeout: 10000 }
+- tapOn: "Save"
+- extendedWaitUntil: { visible: "That name is taken.*", timeout: 10000 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "800" } }
 - takeScreenshot: 12-ad-alinmis
 - runFlow: { file: parts/wait.yaml, env: { MS: "800" } }
-- tapOn: { text: "Kullanıcı adı", index: 1 }
+- tapOn: { text: "Username", index: 1 }
 - eraseText: 40
-- inputText: "Cesur Piyon"
+- inputText: "Brave Pawn"
 - runScript: { file: parts/control.js, env: { ACTION: snap, BODY: '{"match":"set_display_name","ms":900,"name":"08-profil/13-ad-kaydedildi"}' } }
-- tapOn: "Kaydet"
+- tapOn: "Save"
 - runFlow: { file: parts/wait.yaml, env: { MS: "2000" } }
 
 # The account deleted.
-- scrollUntilVisible: { element: "Hesabımı sil", direction: DOWN, speed: 60 }
+- scrollUntilVisible: { element: "Delete my account", direction: DOWN, speed: 60 }
 - swipe: { start: "50%,75%", end: "50%,20%", duration: 400 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "1200" } }
-- tapOn: "Hesabımı sil"
+- tapOn: "Delete my account"
 - runFlow: { file: parts/wait.yaml, env: { MS: "800" } }
 - takeScreenshot: 14-hesap-silme-uyarisi
-- tapOn: "Devam et"
+- tapOn: "Continue"
 - runFlow: { file: parts/wait.yaml, env: { MS: "800" } }
 - takeScreenshot: 15-hesap-silme-son-uyari
 - runScript: { file: parts/control.js, env: { ACTION: snap, BODY: '{"match":"delete-account","ms":1800,"name":"08-profil/16-hesap-silindi"}' } }
-- tapOn: { text: "Hesabımı sil", index: 0 }
+- tapOn: { text: "Delete my account", index: 0 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "6000" } }
 
 # A saved account.
 - runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":3,"brushes":150,"linked":true}' } }
 - launchApp
-- extendedWaitUntil: { visible: "Harita", timeout: 40000 }
+- extendedWaitUntil: { visible: "Map", timeout: 40000 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "4000" } }
-- tapOn: "Profil"
+- tapOn: "Profile"
 - runFlow: { file: parts/wait.yaml, env: { MS: "1500" } }
 - takeScreenshot: 17-kayitli-hesap-profili
-- tapOn: "Çıkış yap"
+- tapOn: "Log out"
 - runFlow: { file: parts/wait.yaml, env: { MS: "800" } }
 - takeScreenshot: 18-cikis-uyarisi
-- tapOn: "Vazgeç"
-- scrollUntilVisible: { element: "Google ile giriş yapıldı", direction: DOWN, speed: 20, centerElement: true }
+- tapOn: "Cancel"
+- scrollUntilVisible: { element: "Signed in with Google", direction: DOWN, speed: 20, centerElement: true }
 - runFlow: { file: parts/wait.yaml, env: { MS: "800" } }
 - takeScreenshot: 19-kayitli-hesap-karti

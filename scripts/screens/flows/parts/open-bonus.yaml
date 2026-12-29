@@ -1,0 +1,7 @@
+# From the map: the open wheel, already spun, and what its game is. Its solution is in output.answer.
+appId: com.chessgallery.app
+---
+- tapOn: { id: "wheel-open", retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: "Play", timeout: 10000 }
+- runFlow: { file: wait.yaml, env: { MS: "800" } }
+- runScript: { file: control.js, env: { ACTION: bonus } }

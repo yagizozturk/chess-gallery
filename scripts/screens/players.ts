@@ -16,6 +16,16 @@ const PUZZLES = {
   promotion: "13f7d7f4-ab40-52ef-a7e9-cd7d1ed19fb1",
 } as const;
 
+/** A bonus game of each kind (bonus_games.source_key), picked for the same reasons. */
+const BONUS_GAMES = {
+  /** Three squares to find: Maestro's taps are slow and the clock runs. */
+  bombs: "check_bombs:01LYN",
+  blunder: "find_blunder:000hf",
+  /** Two moves to find. */
+  famous: "famous_game:morphy-opera-1858",
+  opening: "opening:italian-game",
+} as const;
+
 export type PlayerState = {
   /** false: the guest stays on the welcome screen. */
   onboarded?: boolean;
@@ -33,14 +43,16 @@ export type PlayerState = {
   playedToday?: boolean;
   /** The puzzle of the step to play. */
   puzzle?: keyof typeof PUZZLES;
+  /** The first open wheel has been spun and gave this game. Without it the wheel waits for its spin. */
+  bonus?: keyof typeof BONUS_GAMES;
   /** The account is saved with Google (the app sees it at the next launch). */
   linked?: boolean;
 };
 
 /** Other visitors for the leaderboard: name, brushes. */
 const RIVALS: [string, number][] = [
-  ["Rüya Tuval", 1340], ["Sessiz Palet", 1120], ["Mavi Atölye", 905], ["Gece Bekçisi", 760], ["Altın Çerçeve", 640], ["Küçük Piyon", 515],
-  ["Fırtınalı Deniz", 430], ["Ayçiçeği", 320], ["Kayıp At", 240], ["Suluboya", 150], ["Çapraz Fil", 85], ["Yeni Ziyaretçi", 20],
+  ["Dream Canvas", 1340], ["Quiet Palette", 1120], ["Blue Studio", 905], ["Night Guard", 760], ["Golden Frame", 640], ["Little Pawn", 515],
+  ["Stormy Sea", 430], ["Sunflower", 320], ["Lost Knight", 240], ["Watercolor", 150], ["Crossing Bishop", 85], ["New Visitor", 20],
 ];
 
 const quote = (value: string) => `'${value.replaceAll("'", "''")}'`;
@@ -64,7 +76,7 @@ export function preparePlayer(userId: string, state: PlayerState): void {
     // Never handed out by chance: a player gets one only when the scene asks for it.
     `update public.puzzles set is_active = false where is_active and id in (${Object.values(PUZZLES).map(quote).join(", ")})`,
     `select set_config('request.jwt.claims', '{"sub":"${userId}","role":"authenticated"}', false)`,
-    `select public.complete_onboarding('medium', ${quote(state.name ?? "Neşeli Ressam")})`,
+    `select public.complete_onboarding('medium', ${quote(state.name ?? "Cheerful Painter")})`,
     `do $$
      declare v_attempt record; v_moves integer; v_section record;
      begin
@@ -106,8 +118,18 @@ export function preparePlayer(userId: string, state: PlayerState): void {
        values (${id}, '${PUZZLES[state.puzzle]}', private.current_chapter_id(${id}), 'started')`,
     );
   }
+  if (state.bonus) {
+    statements.push(
+      `insert into public.player_wheels (user_id, wheel_id, game_id)
+       select ${id}, w.id, (select g.id from public.bonus_games g where g.source_key = ${quote(BONUS_GAMES[state.bonus])})
+       from public.bonus_wheels w join public.sections s on s.id = w.section_id
+       where private.wheel_open(${id}, w) order by s.order_index, w.after_step limit 1`,
+      // The longest clock for Check bombs.
+      `update public.player_ratings set rating = 900 where user_id = ${id}`,
+    );
+  }
   if (state.linked) {
-    const email = "neseli.ressam@example.com";
+    const email = "cheerful.painter@example.com";
     statements.push(
       `insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
        values ('screens-${userId}', ${id}, '{"sub":"screens-${userId}","email":"${email}"}', 'google', now(), now(), now())`,
@@ -131,6 +153,14 @@ export function seedRivals(): void {
 
 /** The board (testID chess-board) on the simulator's screen, in points. Maestro takes no computed place inside an element. */
 const BOARD = { x: 21, y: 251, square: 45 };
+/** It stands lower in a bonus game, whose header is taller. */
+const BONUS_BOARD = { ...BOARD, y: 259 };
+
+/** Where a square is on the screen, for the side the board is seen from. */
+function pointOf(board: typeof BOARD, side: "w" | "b"): (square: string) => string {
+  const middle = (start: number, cell: number) => Math.round(start + ((side === "b" ? 7 - cell : cell) + 0.5) * board.square);
+  return (square) => `${middle(board.x, "abcdefgh".indexOf(square[0]!))},${middle(board.y, 8 - Number(square[1]))}`;
+}
 
 /** Where to tap for a move, in points on the screen. */
 type Tap = { from: string; to: string; promotion: string };
@@ -144,19 +174,34 @@ export function solution(userId: string): { moves: Tap[]; wrong: Tap } {
   const chess = new Chess(fen);
   const play = (uci: string) => chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
   if (setup) play(setup);
-  const black = chess.turn() === "b";
-  const point = (square: string) => {
-    const column = "abcdefgh".indexOf(square[0]!);
-    const row = 8 - Number(square[1]);
-    const middle = (start: number, cell: number) => Math.round(start + ((black ? 7 - cell : cell) + 0.5) * BOARD.square);
-    return `${middle(BOARD.x, column)},${middle(BOARD.y, row)}`;
-  };
+  return tapsFor(chess, line.trim().split(/\s+/), pointOf(BOARD, chess.turn()));
+}
+
+/** `line` from the position on: every second move is the player's. */
+function tapsFor(chess: Chess, line: string[], point: (square: string) => string): { moves: Tap[]; wrong: Tap } {
   const tap = (uci: string): Tap => ({ from: point(uci.slice(0, 2)), to: point(uci.slice(2, 4)), promotion: uci[4] ?? "" });
-  const uci = line.trim().split(/\s+/);
   // A quiet move of a piece: no capture, no check, nothing that could pass for a solution.
-  const quiet = chess.moves({ verbose: true }).find((move) => !move.captured && !/[+#=]/.test(move.san) && move.piece !== "k" && !uci[0]!.startsWith(`${move.from}${move.to}`));
-  if (!quiet) throw new Error("No quiet wrong move in this puzzle");
-  return { moves: uci.filter((_, index) => index % 2 === 0).map(tap), wrong: tap(`${quiet.from as Square}${quiet.to as Square}`) };
+  const quiet = chess.moves({ verbose: true }).find((move) => !move.captured && !/[+#=]/.test(move.san) && move.piece !== "k" && !line[0]!.startsWith(`${move.from}${move.to}`));
+  if (!quiet) throw new Error("No quiet wrong move in this position");
+  return { moves: line.filter((_, index) => index % 2 === 0).map(tap), wrong: tap(`${quiet.from as Square}${quiet.to as Square}`) };
+}
+
+/** The bonus game the player's wheel gave: its moves as above, or its right squares and as many wrong ones. */
+export function bonusSolution(userId: string): { moves: Tap[]; wrong: Tap } | { right: string[]; wrong: string[] } {
+  const row = sql(`select g.start_fen || '|' || array_to_string(g.answer_squares, ' ') || '|' || array_to_string(g.moves, ' ') || '|' || coalesce(g.first_ply, 0)
+    from public.player_wheels pw join public.bonus_games g on g.id = pw.game_id where pw.user_id = '${userId}' order by pw.spun_at desc limit 1`);
+  const [fen, answers, line, firstPly] = row.split("|") as [string, string, string, string];
+  const chess = new Chess(fen);
+  if (answers) {
+    const point = pointOf(BONUS_BOARD, chess.turn());
+    const right = answers.split(" ");
+    // The other side's pieces: a guess on any other square costs nothing in Find the blunder.
+    const wrong = chess.board().flat().filter((piece) => piece !== null && piece.color !== chess.turn() && !right.includes(piece.square));
+    return { right: right.map(point), wrong: wrong.map((piece) => point(piece!.square)) };
+  }
+  const uci = line.split(" ");
+  for (const move of uci.slice(0, Number(firstPly))) chess.move({ from: move.slice(0, 2), to: move.slice(2, 4), promotion: move[4] });
+  return tapsFor(chess, uci.slice(Number(firstPly)), pointOf(BONUS_BOARD, chess.turn()));
 }
 
 /** The attempt on screen has had no move for 11 minutes: the next one is refused and the puzzle starts over. */

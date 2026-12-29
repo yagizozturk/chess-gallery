@@ -64,15 +64,17 @@ export function stackKeys(): { anonKey: string; serviceKey: string } | null {
 function syncContent(): void {
   const env = { SUPABASE_WORKDIR: WORKDIR };
   run("npx", ["tsx", "scripts/seed-images.ts"], env);
-  for (const script of ["paintings", "gates", "section-names", "decorations", "figures", "painting-descriptions", "painting-facts"]) {
+  for (const script of ["paintings", "gates", "section-names", "decorations", "figures", "painting-descriptions", "painting-facts", "bonus-wheels", "famous-games", "openings"]) {
     run("npx", ["tsx", `scripts/sync-${script}.ts`, "--target", "local"], env);
   }
+  run("npx", ["tsx", "scripts/generate-bonus-games.ts", "--target", "local"], env);
 }
 
 /** Starts the stack from nothing: today's migrations, the seed, the paintings. */
 export function startStack(): { anonKey: string; serviceKey: string } {
-  stopStack({ keepData: false });
+  // The folder first: in a new checkout there is none yet, and the last run's data would come back without today's migrations.
   writeWorkdir();
+  stopStack({ keepData: false });
   run("npx", ["supabase", "start", "--workdir", WORKDIR, "-x", EXCLUDE]);
   const keys = stackKeys();
   if (!keys) throw new Error("The screens stack did not start");

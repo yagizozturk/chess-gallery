@@ -5,4 +5,4 @@ const response = http.post("http://127.0.0.1:56420/__screens/" + ACTION, {
   body: typeof BODY === "undefined" ? "{}" : BODY,
 });
 if (!response.ok) throw new Error(ACTION + ": " + response.body);
-if (ACTION === "solution") output.answer = json(response.body);
+if (ACTION === "solution" || ACTION === "bonus") output.answer = json(response.body);

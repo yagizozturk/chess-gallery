@@ -8,8 +8,8 @@ name: 04-sonuc
 - runFlow: parts/solve.yaml
 - runFlow: parts/result.yaml
 - takeScreenshot: 02-basyapit
-- tapOn: "Tekrar oyna"
-- extendedWaitUntil: { visible: "Hamleler 0/.*", timeout: 15000 }
+- tapOn: "Play again"
+- extendedWaitUntil: { visible: "Moves 0/.*", timeout: 15000 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "1500" } }
 - runScript: { file: parts/control.js, env: { ACTION: solution } }
 - runFlow: parts/solve.yaml
@@ -18,7 +18,7 @@ name: 04-sonuc
 
 - runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":2,"brushes":120,"cleanStreak":2,"days":2,"playedToday":true,"puzzle":"attack"}' } }
 - runFlow: parts/open-step.yaml
-- tapOn: "İpucu.*"
+- tapOn: "Hint.*"
 - runFlow: { file: parts/wait.yaml, env: { MS: "600" } }
 - runFlow: parts/solve.yaml
 - runFlow: parts/result.yaml
@@ -34,10 +34,10 @@ name: 04-sonuc
 
 - runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":2,"brushes":160,"cleanStreak":2,"days":2,"playedToday":true,"puzzle":"attack"}' } }
 - runFlow: parts/open-step.yaml
-- tapOn: "Vazgeç"
+- tapOn: "Give up"
 - runFlow: { file: parts/wait.yaml, env: { MS: "700" } }
-# The alert's own "Vazgeç".
-- tapOn: { point: "50%,55%" }
+# The alert's own "Give up".
+- tapOn: { point: "68%,58%" }
 - runFlow: parts/result.yaml
 - takeScreenshot: 06-vazgecildi-kayip
 
@@ -52,7 +52,7 @@ name: 04-sonuc
 - runFlow: parts/open-step.yaml
 - runFlow: parts/solve.yaml
 - runFlow: parts/result.yaml
-- tapOn: "Devam"
+- tapOn: "Continue"
 - runFlow: { file: parts/wait.yaml, env: { MS: "2000" } }
 - takeScreenshot: 09-yeni-unvan
 
@@ -60,7 +60,7 @@ name: 04-sonuc
 - runFlow: parts/open-step.yaml
 - runFlow: parts/solve.yaml
 - runFlow: parts/result.yaml
-- tapOn: "Devam"
+- tapOn: "Continue"
 - runFlow: { file: parts/wait.yaml, env: { MS: "3500" } }
 - takeScreenshot: 10-gun-serisi
 
@@ -68,6 +68,6 @@ name: 04-sonuc
 - runFlow: parts/open-step.yaml
 - runFlow: parts/solve.yaml
 - runFlow: parts/result.yaml
-- tapOn: "Devam"
+- tapOn: "Continue"
 - runFlow: { file: parts/wait.yaml, env: { MS: "3500" } }
 - takeScreenshot: 11-puzzle-serisi
