@@ -334,6 +334,8 @@ export const bonusColors = {
   lifeLost: "#3A3D54",
   timer: "#6EE7A0",
   timerLow: "#FF7A7A",
+  whiteSide: "#FFFFFF", // who played a famous game
+  blackSide: "#23263F",
 } as const;
 
 /** The day streak screen (specs/024-day-streak-screen), after its mockup: fire on the dark wall. */

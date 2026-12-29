@@ -298,6 +298,8 @@ export type Boost = { multiplier: number; ends_at: string; now: string };
 export type BonusReward = { coins: number; boost_minutes: number; multiplier: number };
 
 export type FamousGameDetails = {
+  title: string;
+  description: string;
   white: string;
   black: string;
   /** For "Now you are …". */

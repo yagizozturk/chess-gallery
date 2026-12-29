@@ -75,7 +75,10 @@ create table public.bonus_games (
     check (array_to_string(moves, ' ', '?') ~ '^([a-h][1-8][a-h][1-8][qrbn]?( [a-h][1-8][a-h][1-8][qrbn]?)*)?$'),
   -- famous_game, opening: how many moves come before the player's first one. Theirs is every second from there.
   first_ply integer check (first_ply >= 0),
-  -- What the player may know from the start. famous_game: white, black, white_short, black_short, year, event.
+  -- famous_game: the moves that mate as well as its last one, right too.
+  other_mates text[] not null default '{}',
+  -- What the player may know from the start. famous_game: title, description, white, black, white_short,
+  -- black_short, year, event.
   -- opening: name, comments (one for each move).
   details jsonb not null default '{}',
   is_active boolean not null default true,
@@ -87,7 +90,7 @@ create table public.bonus_games (
       -- The player's own move is the last one.
       when 'famous_game' then cardinality(answer_squares) = 0 and first_ply is not null
         and cardinality(moves) > first_ply and (cardinality(moves) - first_ply) % 2 = 1
-        and details ?& array['white', 'black', 'white_short', 'black_short', 'year', 'event']
+        and details ?& array['title', 'description', 'white', 'black', 'white_short', 'black_short', 'year', 'event']
       when 'opening' then cardinality(answer_squares) = 0 and first_ply in (0, 1)
         and cardinality(moves) > first_ply and (cardinality(moves) - first_ply) % 2 = 1
         and details ? 'name' and jsonb_array_length(details -> 'comments') = cardinality(moves)
@@ -771,7 +774,8 @@ begin
     raise exception 'invalid_ply' using errcode = '22023';
   end if;
 
-  v_right := lower(p_move) = v_game.moves[p_ply + 1];
+  v_right := lower(p_move) = v_game.moves[p_ply + 1]
+    or (p_ply + 1 = cardinality(v_game.moves) and lower(p_move) = any(v_game.other_mates));
   if v_right and v_attempt.status = 'started' and p_ply = v_attempt.ply then
     v_attempt.ply := least(p_ply + 2, cardinality(v_game.moves));
     if v_attempt.ply = cardinality(v_game.moves) then

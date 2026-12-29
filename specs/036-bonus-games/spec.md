@@ -38,5 +38,8 @@ Haritada adımların arasında çarklar durur. Çark bir kere çevrilir, küçü
 5. Ünlü maçta izleme, yarım kalan denemeye dönünce tekrarlanmaz, kalınan yerden sürer.
 6. Kazanılmış bonus aynı oyunla tekrar oynanır.
 7. İçerik script'i her bölüme çarkını koyar ve planda olmayan çarkı siler, ama bir oyuncunun çevirdiği çarkı silmez.
-8. Oyunların başlık ve açıklamaları uygulamanın dilindedir (`en.ts`), DB'de sadece içerik durur (oyuncu adları, yıl, yorumlar).
+8. Oyun türlerinin başlığı ve açıklaması uygulamada (`en.ts`), tek tek maçların başlığı ve açıklaması içerikte (JSON → DB), sadece İngilizce.
 9. Açılış testinde rakip taraf (siyah) hamlelerini kendi oynar, ipucu butonu iki seviye gösterir (önce taş, sonra kare); ilk seviyesi bile hamleyi yarım puana düşürür.
+10. Ünlü maçta sadece maçta oynanan hamle doğrudur; tek istisna mat eden son hamle: orada mat eden her hamle kabul edilir (Fischer'in maçında iki mat var).
+11. Ünlü maç kazanılınca sonuç kartı hemen gelmez: oyuncu maçta gezer, ödülü "Continue" ile görür. Fırça o anda sunucuda çoktan verilmiştir.
+12. Turnuvası olmayan (serbest) maçlarda `event` null kalır, şehir yazılmaz.

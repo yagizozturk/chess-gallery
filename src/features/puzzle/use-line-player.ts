@@ -25,9 +25,9 @@ import {
 /** Pause before the setup move, so the player sees the position first. */
 const SETUP_DELAY_MS = 300;
 /** Pause between a correct move and the opponent's reply. */
-const REPLY_DELAY_MS = 350;
+export const REPLY_DELAY_MS = 350;
 /** How long a wrong move stays on the board before it is taken back. */
-const WRONG_MOVE_MS = 450;
+export const WRONG_MOVE_MS = 450;
 /** Pause between the solving move and onSolved. */
 const RESULT_DELAY_MS = 650;
 

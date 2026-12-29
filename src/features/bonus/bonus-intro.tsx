@@ -12,17 +12,19 @@ import { colors, playFonts, puzzleColors, spacing } from "@/theme";
 
 const BADGE = 96;
 
-/** What the game is about, under its title: who played a famous game and where, the opening's name. */
-function aboutGame(game: BonusGame, t: TFunction): { name: string | null; place: string | null } {
+/** Under the game's title: its own name, who played it and where, and what there is to do. */
+function aboutGame(game: BonusGame, t: TFunction): { name?: string; facts: string[]; about: string } {
+  const about = t(`bonus.games.${game.type}.about`);
   switch (game.type) {
     case "famous_game": {
-      const { white, black, event, year } = game.details;
-      return { name: t("bonus.versus", { white, black }), place: [event, year].filter((part) => part !== null).join(", ") || null };
+      const { title, description, white, black, event, year } = game.details;
+      const place = [event, year].filter((part) => part !== null).join(", ");
+      return { name: title, facts: [t("bonus.versus", { white, black }), place].filter((fact) => fact !== ""), about: `${about} ${description}` };
     }
     case "opening":
-      return { name: game.details.name, place: null };
+      return { name: game.details.name, facts: [], about };
     default:
-      return { name: null, place: null };
+      return { facts: [], about };
   }
 }
 
@@ -31,7 +33,7 @@ type BonusIntroProps = { info: BonusInfo; game: BonusGame; loading: boolean; fai
 /** The game the wheel stopped on, before it starts: what it is, the prize, Play (specs/036-bonus-games). */
 export function BonusIntro({ info, game, loading, failed, onStart }: BonusIntroProps) {
   const { t } = useTranslation();
-  const { name, place } = aboutGame(game, t);
+  const { name, facts, about } = aboutGame(game, t);
   return (
     <View style={styles.root}>
       <GameBadge game={game.type} size={BADGE} />
@@ -40,8 +42,12 @@ export function BonusIntro({ info, game, loading, failed, onStart }: BonusIntroP
           {t(`bonus.games.${game.type}.title`)}
         </AppText>
         {name ? <AppText style={styles.name}>{name}</AppText> : null}
-        {place ? <AppText style={styles.muted}>{place}</AppText> : null}
-        <AppText style={styles.center}>{t(`bonus.games.${game.type}.about`)}</AppText>
+        {facts.map((fact) => (
+          <AppText key={fact} style={styles.muted}>
+            {fact}
+          </AppText>
+        ))}
+        <AppText style={styles.center}>{about}</AppText>
       </View>
       <Card style={styles.prize}>
         <Prize info={info} hints={game.type === "famous_game"} />

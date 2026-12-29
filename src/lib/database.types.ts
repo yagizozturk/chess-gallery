@@ -67,14 +67,14 @@ isOneToOne: false
                   ]
                 },"bonus_games": {
                   Row: {
-                    "answer_squares": (string)[],"created_at": string,"details": NonNullable<Json>,"first_ply": number | null,"id": string,"is_active": boolean,"moves": (string)[],"source_key": string,"start_fen": string,"type": Database["public"]['Enums']["bonus_game_type"]
+                    "answer_squares": (string)[],"created_at": string,"details": NonNullable<Json>,"first_ply": number | null,"id": string,"is_active": boolean,"moves": (string)[],"other_mates": (string)[],"source_key": string,"start_fen": string,"type": Database["public"]['Enums']["bonus_game_type"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "answer_squares"?: (string)[],"created_at"?: string,"details"?: NonNullable<Json>,"first_ply"?: number | null,"id"?: string,"is_active"?: boolean,"moves"?: (string)[],"source_key": string,"start_fen": string,"type": Database["public"]['Enums']["bonus_game_type"]
+                    "answer_squares"?: (string)[],"created_at"?: string,"details"?: NonNullable<Json>,"first_ply"?: number | null,"id"?: string,"is_active"?: boolean,"moves"?: (string)[],"other_mates"?: (string)[],"source_key": string,"start_fen": string,"type": Database["public"]['Enums']["bonus_game_type"]
                   }
                   Update: {
-                    "answer_squares"?: (string)[],"created_at"?: string,"details"?: NonNullable<Json>,"first_ply"?: number | null,"id"?: string,"is_active"?: boolean,"moves"?: (string)[],"source_key"?: string,"start_fen"?: string,"type"?: Database["public"]['Enums']["bonus_game_type"]
+                    "answer_squares"?: (string)[],"created_at"?: string,"details"?: NonNullable<Json>,"first_ply"?: number | null,"id"?: string,"is_active"?: boolean,"moves"?: (string)[],"other_mates"?: (string)[],"source_key"?: string,"start_fen"?: string,"type"?: Database["public"]['Enums']["bonus_game_type"]
                   }
                   Relationships: [
                     

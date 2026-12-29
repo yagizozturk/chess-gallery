@@ -13,6 +13,7 @@ import { parseArgs } from "node:util";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { blunderPosition, bombsPosition, type PuzzleLine } from "../src/features/bonus/game-positions.ts";
+import { saveBonusGames } from "./lib/bonus-content.ts";
 import { connect, parseTarget } from "./lib/supabase-target.ts";
 
 const { values: args } = parseArgs({
@@ -31,7 +32,7 @@ const PAGE = 1000;
 const TYPES = ["check_bombs", "find_blunder"] as const;
 type GameType = (typeof TYPES)[number];
 type Puzzle = { source_id: string; rating: number; move_sequences: { start_fen: string; setup_move: string | null; moves: string } };
-type Game = { type: GameType; source_key: string; start_fen: string; answer_squares: string[]; moves: string[]; is_active: true };
+type Game = { type: GameType; source_key: string; start_fen: string; answer_squares: string[]; moves: string[] };
 
 function makeGame(type: GameType, puzzle: Puzzle): Pick<Game, "start_fen" | "answer_squares" | "moves"> | null {
   const { start_fen, setup_move, moves } = puzzle.move_sequences;
@@ -91,7 +92,7 @@ async function main(): Promise<void> {
       const game = used.has(puzzle) ? null : makeGame(type, puzzle);
       if (!game) continue;
       used.add(puzzle);
-      games[type].push({ type, source_key: key, ...game, is_active: true });
+      games[type].push({ type, source_key: key, ...game });
     }
   };
   for (const type of TYPES) collect(type, (key) => existing.has(key), Infinity);
@@ -100,15 +101,7 @@ async function main(): Promise<void> {
   for (const type of TYPES) {
     if (games[type].length < MIN_COUNT) throw new Error(`${type}: only ${games[type].length} puzzles fit, at least ${MIN_COUNT} are needed`);
   }
-  const all = TYPES.flatMap((type) => games[type]);
-  const saved = await client.from("bonus_games").upsert(all, { onConflict: "source_key" });
-  if (saved.error) throw saved.error;
-  const kept = new Set(all.map((game) => game.source_key));
-  const off = [...existing].filter((key) => !kept.has(key));
-  if (off.length > 0) {
-    const turnedOff = await client.from("bonus_games").update({ is_active: false }).in("source_key", off);
-    if (turnedOff.error) throw turnedOff.error;
-  }
+  const off = await saveBonusGames(client, TYPES, TYPES.flatMap((type) => games[type]));
 
   for (const type of TYPES) {
     const added = games[type].filter((game) => !existing.has(game.source_key)).length;

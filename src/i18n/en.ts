@@ -446,7 +446,7 @@ export const en = {
       },
       famous_game: {
         title: "Famous game",
-        about: "Watch the game, then find the moves that won it.",
+        about: "Watch the game, then find the moves that decided it.",
       },
       opening: {
         title: "Learn an opening",
@@ -454,6 +454,10 @@ export const en = {
       },
     },
     versus: "{{white}} – {{black}}",
+    sides: { w: "White", b: "Black" },
+    you: "You",
+    lookBack: "One move back",
+    lookForward: "One move forward",
     prize: "Prize",
     perfectPrize_one: "{{count}} brush for a perfect test",
     perfectPrize_other: "{{count}} brushes for a perfect test",
@@ -497,6 +501,15 @@ export const en = {
       wrong_other: "Not that one. {{count}} guesses left.",
       won: "That's the one! Watch why.",
       lost: "It was this one. Watch why.",
+    },
+    famous: {
+      watching: "Watch the game. Your turn comes soon!",
+      skipWatch: "Go to my move",
+      now: "Now you are {{name}}. Find the next move!",
+      right: "Yes, that's the move!",
+      wrong: "{{name}} played something else. Try again.",
+      looking: "Go forward to the latest move to play on.",
+      won: "You played like {{name}}! Look through the game, or continue.",
     },
     opening: {
       lost: "You need {{pass}}% to win. Try again as often as you like.",

@@ -6,13 +6,14 @@ import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText } from "@/components/app-text";
+import { Chunky } from "@/components/chunky";
 import type { BoardEvents } from "@/features/puzzle/board/effects/events";
 import { useBoardSize } from "@/features/puzzle/board/use-board-size";
 import type { MasterWatch } from "@/features/puzzle/mentor/master-cues";
 import { Mentor, type MentorStatus } from "@/features/puzzle/mentor/mentor";
 import { PuzzleButton } from "@/features/puzzle/puzzle-ui";
 import { useBoardTheme } from "@/features/settings/board-theme-setting";
-import { bonusColors, puzzleColors, spacing } from "@/theme";
+import { bonusColors, colors, puzzleColors, spacing } from "@/theme";
 
 // What the bonus games share on the screen (specs/036-bonus-games): the Master over a framed board, as on
 // the puzzle screen, with the game's own row under it.
@@ -70,6 +71,34 @@ export function Lives({ left, total }: { left: number; total: number }) {
   );
 }
 
+/** One move back, one move forward, through what was on the board. */
+export function LookButtons({ back, forward, onLook }: { back: boolean; forward: boolean; onLook: (by: -1 | 1) => void }) {
+  const { t } = useTranslation();
+  const buttons = [
+    { by: -1, on: back, label: t("bonus.lookBack"), icon: { ios: "chevron.left", android: "arrow_back_ios_new" } },
+    { by: 1, on: forward, label: t("bonus.lookForward"), icon: { ios: "chevron.right", android: "arrow_forward_ios" } },
+  ] as const;
+  return (
+    <View style={styles.look}>
+      {buttons.map(({ by, on, label, icon }) => (
+        <Chunky
+          key={by}
+          testID={by === -1 ? "look-back" : "look-forward"}
+          color={on ? colors.violet : puzzleColors.disabled}
+          edgeColor={on ? colors.violetEdge : puzzleColors.disabledEdge}
+          disabled={!on}
+          pressSound={false}
+          onPress={() => onLook(by)}
+          accessibilityLabel={label}
+          faceStyle={styles.lookFace}
+        >
+          <SymbolView name={icon} size={24} weight="heavy" tintColor={on ? colors.text : colors.textMuted} />
+        </Chunky>
+      ))}
+    </View>
+  );
+}
+
 /** Sends a game's answers to the server. One that did not get through can be sent again as it was. */
 export function useSender<Input, Verdict>(
   { mutate, variables, isPending, isPaused, isError }: UseMutationResult<Verdict, Error, Input>,
@@ -107,6 +136,8 @@ const styles = StyleSheet.create({
   frame: { padding: BOARD_FRAME, borderRadius: BOARD_RADIUS + BOARD_FRAME, borderBottomWidth: FRAME_EDGE },
   below: { flex: 1, justifyContent: "center", gap: spacing.md, paddingBottom: spacing.sm },
   lives: { flexDirection: "row", gap: 4 },
+  look: { flexDirection: "row", gap: spacing.sm },
+  lookFace: { width: 52, height: 56, alignItems: "center", justifyContent: "center" },
   failed: { gap: spacing.sm },
   failedText: { color: puzzleColors.wrong, textAlign: "center" },
 });

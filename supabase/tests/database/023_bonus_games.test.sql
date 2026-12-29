@@ -77,9 +77,11 @@ insert into public.bonus_games (type, source_key, start_fen, answer_squares, mov
   ('find_blunder', 't:f1', '6k1/5ppp/p7/8/8/8/8/3RR1K1 w - - 0 1', '{a6}', '{e1e8}', null, '{}'),
   ('find_blunder', 't:f2', '6k1/5ppp/p7/8/8/8/8/3RR1K1 w - - 0 1', '{a6}', '{e1e8}', null, '{}'),
   ('famous_game', 't:g1', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', '{}', '{e2e4,e7e5,g1f3,b8c6,f1b5}', 2,
-    '{"white":"White Player","black":"Black Player","white_short":"White","black_short":"Black","year":null,"event":null}'),
+    '{"title":"Title","description":"About it.","white":"White Player","black":"Black Player","white_short":"White","black_short":"Black","year":null,"event":null}'),
   ('opening', 't:o1', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', '{}', '{e2e4,e7e5,g1f3,b8c6,f1c4}', 0,
     '{"name":"Test Opening","comments":["a","b","c","d","e"]}');
+-- As if 3. Ba6 mated as well as 3. Bb5.
+update public.bonus_games set other_mates = '{f1a6}' where source_key = 't:g1';
 insert into public.bonus_wheels (id, section_id, after_step)
 select pg_temp.wheel(n), s.id, n from public.sections s, generate_series(1, 8) n where s.order_index = 1;
 
@@ -299,7 +301,9 @@ select is(pg_temp.bonus_coins(), 35, 'paid once');
 select is(pg_temp.boost_left(), 30, 'the x2 stops at 30 minutes');
 select pg_temp.keep('g', public.start_bonus_game(pg_temp.wheel(3)));
 select is((select v -> 'coins' from t where k = 'g'), 'null'::jsonb, 'again: no prize');
+select is(public.submit_famous_move(pg_temp.id('g'), 2, 'f1a6') ->> 'right', 'false', 'the other mate counts only as the last move');
 select public.submit_famous_move(pg_temp.id('g'), 2, 'g1f3');
+select is(public.submit_famous_move(pg_temp.id('g'), 4, 'f1a6') ->> 'right', 'true', 'there it is right too');
 select is(public.submit_famous_move(pg_temp.id('g'), 4, 'f1b5') -> 'reward', 'null'::jsonb, 'a clean replay does not make up for the hints');
 
 -- -----------------------------------------------------------------------------

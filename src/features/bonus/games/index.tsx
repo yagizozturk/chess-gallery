@@ -1,4 +1,5 @@
 import { CheckBombsGame } from "@/features/bonus/games/check-bombs";
+import { FamousGame } from "@/features/bonus/games/famous-game";
 import { FindBlunderGame } from "@/features/bonus/games/find-blunder";
 import type { BonusGameProps } from "@/features/bonus/games/types";
 
@@ -9,6 +10,8 @@ export function BonusGameView({ start, ...props }: BonusGameProps) {
       return <CheckBombsGame start={start} {...props} />;
     case "find_blunder":
       return <FindBlunderGame start={start} {...props} />;
+    case "famous_game":
+      return props.info.game?.type === "famous_game" ? <FamousGame start={start} game={props.info.game.details} onDone={props.onDone} /> : null;
     default:
       return null;
   }
