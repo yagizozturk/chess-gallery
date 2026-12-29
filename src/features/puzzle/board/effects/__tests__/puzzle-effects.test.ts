@@ -5,7 +5,6 @@ import { createPuzzleEffects, type PuzzleEffects, type PuzzleEffectsOptions } fr
 import { BRILLIANT_MS, LAND_AFTER_SLIDE_MS } from "@/features/puzzle/board/effects/timing";
 import type { BoardMove } from "@/features/puzzle/board/gallery-board";
 import { en } from "@/i18n/en";
-import { tr } from "@/i18n/tr";
 
 // What each moment of a puzzle publishes on the board event stream.
 
@@ -189,8 +188,7 @@ describe("the solving move", () => {
     expect(eventOf(moments[0]!, "resign")).toBeUndefined();
   });
 
-  it("every line the other side can say is translated", () => {
+  it("every line the other side can say has its text", () => {
     expect(Object.keys(en.puzzle.effects.reactions)).toHaveLength(RESIGN_LINES);
-    expect(Object.keys(tr.puzzle.effects.reactions)).toHaveLength(RESIGN_LINES);
   });
 });

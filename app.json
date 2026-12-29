@@ -41,12 +41,10 @@
         {
           "supportedLocales": {
             "ios": [
-              "en",
-              "tr"
+              "en"
             ],
             "android": [
-              "en",
-              "tr"
+              "en"
             ]
           }
         }

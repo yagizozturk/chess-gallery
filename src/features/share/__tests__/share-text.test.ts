@@ -1,7 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 
 import { en } from "@/i18n/en";
-import { tr } from "@/i18n/tr";
 import { shareGrid, shareMessage } from "@/features/share/share-text";
 
 // The words that go with the share card (specs/029-growth-basics, FR-015).
@@ -22,11 +21,9 @@ describe("share text", () => {
   });
 
   it("never names the painting in the text", () => {
-    for (const strings of [en, tr]) {
-      for (const text of [strings.share.textGuess, strings.share.textComplete_one, strings.share.textComplete_other]) {
-        expect(text).not.toMatch(/title|painting|artist/);
-        expect(text.startsWith("Chess Gallery · ")).toBe(true);
-      }
+    for (const text of [en.share.textGuess, en.share.textComplete_one, en.share.textComplete_other]) {
+      expect(text).not.toMatch(/title|painting|artist/);
+      expect(text.startsWith("Chess Gallery · ")).toBe(true);
     }
   });
 });

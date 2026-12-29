@@ -1,6 +1,9 @@
 import type { Translation } from "@/i18n/en";
 
-export const tr: Translation = {
+type Partly<T> = { [K in keyof T]?: T[K] extends string ? string : Partly<T[K]> };
+
+/** Turkish as it was when the app became English only (i18n/index.ts): not loaded, and texts newer than that are missing. */
+export const tr: Partly<Translation> = {
   common: {
     retry: "Tekrar dene",
     close: "Kapat",
