@@ -46,3 +46,8 @@ Haritada adımların arasında çarklar durur. Çark bir kere çevrilir, küçü
 13. Derste rakibin cevabından sonra "Next" ile geçilir: yorumu okumak için süre sınırı olmasın. Oyuncunun hamlesinin yorumu, o hamleyi oynayana kadar balonda kalır.
 14. Açılışta (ders ve test) tahta efektleri yok: efektlerin son sahnesinde rakip pes ediyor, oysa açılışta kimse kaybetmez. Ünlü maçta ayara göre var.
 15. Açılışa haritadan her girişte ders baştan başlar; testi hemen yeniden denemek (Try again) dersi atlar. Dersi atlama butonu yok, istenmedi.
+16. Bonus ekranlarında ayrı geri butonu yok: başlıktaki "Skip" aynı işi yapar.
+17. Ünlü maçta izleme bitince ya da atlanınca düğmeler 0,7 sn kapalı kalır: "Go to my move"a dokunan yanlışlıkla ipucu alıp 3 fırça kaybetmesin.
+18. x2 geri sayımı çevrimdışında görünmez, çünkü x2 çevrimdışı çözümde işlemez.
+19. Hatayı bul'da oyuncunun şah altında olduğu konumlar elenir: şah çeken taş cevabı ele verebilir.
+20. Şah bombaları kaybedilince kaçırılan kareler önce gösterilir, sonra hepsi patlar. Tahtanın sarsılması tahta efektleri açıkken olur.

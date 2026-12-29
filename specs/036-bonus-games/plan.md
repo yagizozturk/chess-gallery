@@ -9,7 +9,8 @@
 - `get_journey` + `sections[].wheels`, `boost`. `finish_attempt` + x2 (`coins.multiplier`).
 
 ## Uygulama
-- `src/features/puzzle/use-line-player.ts`: bir hamle dizisini tahtada oynatan ortak hook. Adımların puzzle'ı (`use-puzzle-player.ts`), ünlü maç, ders ve test bunu kullanır.
+- `src/features/puzzle/use-line-player.ts`: bütün hamleleri bilinen bir diziyi tahtada oynatan ortak hook. Adımların puzzle'ı (`use-puzzle-player.ts`) ve açılış testi bunu kullanır.
+- Ünlü maç bunu kullanamaz, çünkü bulunmamış hamle uygulamada yok: hamleyi sunucu denetler (`famous-game.tsx`), izleme `use-watch.ts`, gezinme `timeline.ts`. Ders `use-lesson.ts`, adımlarının sırası `lesson.ts`.
 - `src/features/bonus/`: ekranın akışı, çark, sonuç, x2; `games/` altında her oyun kendi modülünde; kurallar saf ve testli dosyalarda; geçici ikonlar tek dosyada (`bonus-art.tsx`).
 - Rota `app/bonus/[wheelId].tsx`.
 
