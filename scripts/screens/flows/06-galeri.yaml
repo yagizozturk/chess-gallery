@@ -1,0 +1,44 @@
+appId: com.chessgallery.app
+name: 06-galeri
+---
+- runFlow: { file: parts/start.yaml, env: { SCENE: '{}' } }
+- tapOn: "Galerim"
+- runFlow: { file: parts/wait.yaml, env: { MS: "2000" } }
+- takeScreenshot: 01-ilk-galeri
+- tapOn: "Açık"
+- runFlow: { file: parts/wait.yaml, env: { MS: "600" } }
+- takeScreenshot: 02-acik-tablo-yok
+
+- runFlow: { file: parts/start.yaml, env: { SCENE: '{"named":4,"brushes":320}' } }
+- tapOn: "Şimdi değil"
+- runFlow: { file: parts/wait.yaml, env: { MS: "900" } }
+- tapOn: "Galerim"
+- runFlow: { file: parts/wait.yaml, env: { MS: "3000" } }
+- takeScreenshot: 03-galeri
+- tapOn: "İnci Küpeli Kız"
+- runFlow: { file: parts/wait.yaml, env: { MS: "2500" } }
+- takeScreenshot: 04-tablo-detayi
+- swipe: { start: "50%,75%", end: "50%,20%", duration: 600 }
+- runFlow: { file: parts/wait.yaml, env: { MS: "1200" } }
+- takeScreenshot: 05-tablo-detayi-bilgi
+- tapOn: "Galeriye Dön"
+- runFlow: { file: parts/wait.yaml, env: { MS: "900" } }
+- tapOn: { text: "Kilitli", index: 1 }
+- runFlow: { file: parts/wait.yaml, env: { MS: "1500" } }
+- takeScreenshot: 06-kilitli-tablo
+
+- runFlow: { file: parts/start.yaml, env: { SCENE: '{"named":32,"brushes":3000}' } }
+- tapOn: "Şimdi değil"
+- runFlow: { file: parts/wait.yaml, env: { MS: "900" } }
+- tapOn: "Galerim"
+- runFlow: { file: parts/wait.yaml, env: { MS: "3000" } }
+- tapOn: "Kilitli"
+- runFlow: { file: parts/wait.yaml, env: { MS: "600" } }
+- takeScreenshot: 07-kilitli-tablo-kalmadi
+
+- runScript: { file: parts/control.js, env: { ACTION: scene, BODY: '{}' } }
+- runScript: { file: parts/control.js, env: { ACTION: fail, BODY: '{"match":"rpc/get_journey"}' } }
+- runFlow: parts/launch.yaml
+- tapOn: "Galerim"
+- extendedWaitUntil: { visible: "Tekrar dene", timeout: 20000 }
+- takeScreenshot: 08-galeri-hatasi

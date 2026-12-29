@@ -1,0 +1,12 @@
+# From the map: the step to play, its popup, Start, until the player's turn. Its solution is in output.answer.
+# The popup is not in the accessibility tree, so Start is tapped by its place: over a step in the middle
+# of the screen (START: another place, for a step near an end of the map).
+appId: com.chessgallery.app
+---
+- tapOn: { text: "Adım .*|Büyük Açılış", selected: true }
+- runFlow: { file: wait.yaml, env: { MS: "800" } }
+- tapOn: { point: "${typeof START === 'undefined' ? '50%,56%' : START}" }
+- extendedWaitUntil: { visible: "Hamleler 0/.*", timeout: 15000 }
+# The opponent's move.
+- runFlow: { file: wait.yaml, env: { MS: "1500" } }
+- runScript: { file: control.js, env: { ACTION: solution } }

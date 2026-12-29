@@ -1,0 +1,4 @@
+# A pause of MS milliseconds: the map and the figures never stand still, so Maestro cannot tell when a screen is ready.
+appId: com.chessgallery.app
+---
+- runScript: { file: control.js, env: { ACTION: wait, BODY: "${MS}" } }

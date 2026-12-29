@@ -1,0 +1,5 @@
+# One move on the board: the piece's square, then where it goes, in points on the screen.
+appId: com.chessgallery.app
+---
+- tapOn: { point: "${FROM}", waitToSettleTimeoutMs: 100 }
+- tapOn: { point: "${TO}", waitToSettleTimeoutMs: 100 }

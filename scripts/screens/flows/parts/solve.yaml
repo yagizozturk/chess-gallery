@@ -1,0 +1,15 @@
+# The puzzle on screen, solved from the first move (after open-step.yaml).
+appId: com.chessgallery.app
+---
+- evalScript: "${output.move = 0}"
+- repeat:
+    while: { true: "${output.move < output.answer.moves.length}" }
+    commands:
+      - runFlow: { file: move.yaml, env: { FROM: "${output.answer.moves[output.move].from}", TO: "${output.answer.moves[output.move].to}" } }
+      - runFlow:
+          when: { true: "${output.answer.moves[output.move].promotion !== ''}" }
+          commands:
+            - tapOn: { id: "promote-${output.answer.moves[output.move].promotion}" }
+      # The opponent's answer.
+      - runFlow: { file: wait.yaml, env: { MS: "900" } }
+      - evalScript: "${output.move = output.move + 1}"

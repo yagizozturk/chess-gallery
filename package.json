@@ -25,6 +25,7 @@
     "painting:sync": "tsx scripts/sync-paintings.ts",
     "dev:device-signing": "tsx scripts/device-signing.ts",
     "db:types:remote": "supabase gen types --lang typescript --schema public --remote > src/lib/database.types.ts",
+    "screens": "tsx scripts/screens/refresh.ts",
     "licenses": "tsx scripts/generate-licenses.ts",
     "test": "jest",
     "test:delete-account": "tsx scripts/test-delete-account.ts"

@@ -1,0 +1,73 @@
+appId: com.chessgallery.app
+name: 04-sonuc
+---
+# Solved without a mistake or a hint, fast, after a long streak: all three bars are full.
+- runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":2,"brushes":120,"cleanStreak":7,"days":2,"playedToday":true,"puzzle":"mate"}' } }
+- runFlow: parts/open-step.yaml
+- runScript: { file: parts/control.js, env: { ACTION: snap, BODY: '{"match":"save_puzzle_attempt","ms":3700,"name":"04-sonuc/01-acilan-kare"}' } }
+- runFlow: parts/solve.yaml
+- runFlow: parts/result.yaml
+- takeScreenshot: 02-basyapit
+- tapOn: "Tekrar oyna"
+- extendedWaitUntil: { visible: "Hamleler 0/.*", timeout: 15000 }
+- runFlow: { file: parts/wait.yaml, env: { MS: "1500" } }
+- runScript: { file: parts/control.js, env: { ACTION: solution } }
+- runFlow: parts/solve.yaml
+- runFlow: parts/result.yaml
+- takeScreenshot: 03-tekrar-cozum
+
+- runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":2,"brushes":120,"cleanStreak":2,"days":2,"playedToday":true,"puzzle":"attack"}' } }
+- runFlow: parts/open-step.yaml
+- tapOn: "İpucu.*"
+- runFlow: { file: parts/wait.yaml, env: { MS: "600" } }
+- runFlow: parts/solve.yaml
+- runFlow: parts/result.yaml
+- takeScreenshot: 04-ipucuyla-cozum
+
+- runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":2,"brushes":160,"cleanStreak":2,"days":2,"playedToday":true,"puzzle":"attack"}' } }
+- runFlow: parts/open-step.yaml
+- runFlow: { file: parts/move.yaml, env: { FROM: "${output.answer.wrong.from}", TO: "${output.answer.wrong.to}" } }
+- runFlow: { file: parts/wait.yaml, env: { MS: "1500" } }
+- runFlow: parts/solve.yaml
+- runFlow: parts/result.yaml
+- takeScreenshot: 05-hatali-cozum-kayip
+
+- runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":2,"brushes":160,"cleanStreak":2,"days":2,"playedToday":true,"puzzle":"attack"}' } }
+- runFlow: parts/open-step.yaml
+- tapOn: "Vazgeç"
+- runFlow: { file: parts/wait.yaml, env: { MS: "700" } }
+# The alert's own "Vazgeç".
+- tapOn: { point: "50%,55%" }
+- runFlow: parts/result.yaml
+- takeScreenshot: 06-vazgecildi-kayip
+
+- runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":2,"brushes":195,"cleanStreak":2,"days":2,"playedToday":true,"puzzle":"mate"}' } }
+- runFlow: parts/open-step.yaml
+- runScript: { file: parts/control.js, env: { ACTION: snap, BODY: '{"match":"save_puzzle_attempt","ms":5300,"name":"04-sonuc/07-kademe-atladi"}' } }
+- runFlow: parts/solve.yaml
+- runFlow: parts/result.yaml
+- takeScreenshot: 08-kademe-atladi-unvan-yolu
+
+- runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":2,"brushes":445,"cleanStreak":2,"days":2,"playedToday":true,"puzzle":"mate"}' } }
+- runFlow: parts/open-step.yaml
+- runFlow: parts/solve.yaml
+- runFlow: parts/result.yaml
+- tapOn: "Devam"
+- runFlow: { file: parts/wait.yaml, env: { MS: "2000" } }
+- takeScreenshot: 09-yeni-unvan
+
+- runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":3,"brushes":150,"cleanStreak":1,"days":3,"puzzle":"mate"}' } }
+- runFlow: parts/open-step.yaml
+- runFlow: parts/solve.yaml
+- runFlow: parts/result.yaml
+- tapOn: "Devam"
+- runFlow: { file: parts/wait.yaml, env: { MS: "3500" } }
+- takeScreenshot: 10-gun-serisi
+
+- runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":3,"brushes":150,"cleanStreak":4,"days":2,"playedToday":true,"puzzle":"mate"}' } }
+- runFlow: parts/open-step.yaml
+- runFlow: parts/solve.yaml
+- runFlow: parts/result.yaml
+- tapOn: "Devam"
+- runFlow: { file: parts/wait.yaml, env: { MS: "3500" } }
+- takeScreenshot: 11-puzzle-serisi

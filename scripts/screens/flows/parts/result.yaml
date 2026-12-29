@@ -1,0 +1,5 @@
+# After solve.yaml: the result screen, once everything on it stands still.
+appId: com.chessgallery.app
+---
+- extendedWaitUntil: { visible: "Devam", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { MS: "7000" } }

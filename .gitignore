@@ -25,6 +25,9 @@ scripts/data/*.tiff
 # Images downloaded by scripts/sync-paintings.ts
 scripts/data/paintings/
 
+# The screen map's own stack, build and work files (npm run screens)
+.screens/
+
 # Expo
 .expo/
 dist/

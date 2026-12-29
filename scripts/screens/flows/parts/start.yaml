@@ -1,0 +1,5 @@
+# A new guest in the state SCENE asks for (scripts/screens/players.ts), on the map.
+appId: com.chessgallery.app
+---
+- runScript: { file: control.js, env: { ACTION: scene, BODY: "${SCENE}" } }
+- runFlow: launch.yaml
