@@ -68,14 +68,15 @@ export function StepPopup({ chapterId, number, total, theme, anchor, side, scrol
       : null;
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+    // Modal here, not on the card: VoiceOver leaves the map behind and keeps the popup and its close area.
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none" accessibilityViewIsModal onAccessibilityEscape={onClose}>
       <Pressable
         style={StyleSheet.absoluteFill}
         onPressIn={onClose}
         accessibilityRole="button"
         accessibilityLabel={t("common.close")}
       />
-      <Animated.View pointerEvents="box-none" style={[styles.anchor, follow]}>
+      <Animated.View pointerEvents="box-none" style={[styles.anchor, side === "below" ? styles.anchorBelow : styles.anchorAbove, follow]}>
         <Animated.View
           entering={popupEntering}
           style={[
@@ -83,7 +84,6 @@ export function StepPopup({ chapterId, number, total, theme, anchor, side, scrol
             side === "below" ? { top: POPUP_GAP + ARROW / 2 } : { bottom: POPUP_GAP + ARROW / 2 },
             { left: box.left, width: box.width, backgroundColor: theme.accent, borderBottomColor: theme.accentDark },
           ]}
-          accessibilityViewIsModal
         >
           <View
             pointerEvents="none"
@@ -132,7 +132,11 @@ export function StepPopup({ chapterId, number, total, theme, anchor, side, scrol
 }
 
 const styles = StyleSheet.create({
-  anchor: { position: "absolute", left: 0, right: 0, top: 0, height: 0 },
+  // As tall as the list and to one side of the step, so the card is inside it: VoiceOver does not find
+  // what hangs out of a view without a height.
+  anchor: { position: "absolute", left: 0, right: 0, height: "100%" },
+  anchorBelow: { top: 0 },
+  anchorAbove: { bottom: "100%" },
   card: {
     position: "absolute",
     paddingHorizontal: spacing.xl,
