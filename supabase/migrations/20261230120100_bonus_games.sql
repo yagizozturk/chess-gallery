@@ -137,7 +137,7 @@ create table public.bonus_attempts (
   wheel_id uuid not null references public.bonus_wheels (id) on delete cascade,
   game_id uuid not null references public.bonus_games (id) on delete restrict,
   status public.bonus_attempt_status not null default 'started',
-  -- check_bombs, find_blunder: the squares tapped, each once.
+  -- check_bombs: the squares tapped. find_blunder: the wrong guesses. Each once.
   squares text[] not null default '{}',
   -- check_bombs: decided when the clock starts.
   time_limit_seconds integer,

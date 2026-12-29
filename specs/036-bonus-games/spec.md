@@ -1,6 +1,6 @@
 # Feature Specification: Bonus oyunlar
 
-**Feature Branch**: `bonus-games-v2` | **Created**: 2026-12-29 | **Status**: Uygulanıyor
+**Feature Branch**: `bonus-games-v2` | **Created**: 2026-12-29 | **Status**: Uygulandı
 `bonus-games` branch'indeki denemenin (034) temiz yeniden yazımı. O branch'ten kod birleştirilmedi.
 
 ## Özet

@@ -88,5 +88,5 @@ const styles = StyleSheet.create({
   card: { alignItems: "center", padding: spacing.xl },
   center: { textAlign: "center" },
   body: { textAlign: "center", color: colors.textMuted },
-  buttons: { alignSelf: "stretch", gap: spacing.md },
+  buttons: { alignSelf: "stretch", gap: spacing.md, marginTop: spacing.sm },
 });
