@@ -25,6 +25,7 @@ export default function MapScreen() {
     return (
       <JourneyMap
         journey={data}
+        fetchedAt={journey.dataUpdatedAt}
         pendingSync={pendingSync}
         onUrlExpired={() => void queryClient.invalidateQueries({ queryKey: queryKeys.journeyAll })}
       />

@@ -56,7 +56,7 @@ const FRAME_EDGE = 5;
 const LIFT = 70;
 const MAX_TUBE = 320;
 const MIN_TUBE = 130;
-const BONUS_HEIGHT = 28;
+const CHIP_HEIGHT = 28;
 const MAX_ROAD_ROW = 40;
 /** How much larger the road begins: the view draws back to all of it. */
 const ROAD_ZOOM = 1.3;
@@ -304,9 +304,12 @@ function Result({ result, accuracy, hints, mistakes, section, rules, coins, onUr
   const shownAccuracy = Math.round(result.coins.breakdown?.accuracy ?? accuracy);
   // A puzzle given up has no accuracy worth a word.
   const facts = view.heading === "quit" ? timeText : t("puzzle.result.timeAccuracy", { time: timeText, accuracy: shownAccuracy });
+  // Beside the number: a wheel's x2 (specs/036-bonus-games), a painting's bonus.
+  const chips = [view.multiplier > 1 ? t("bonus.times", { n: view.multiplier }) : null, view.bonus ? t("puzzle.result.bonus") : null].filter((chip) => chip !== null);
+  const chipsHeight = chips.length * CHIP_HEIGHT + (chips.length - 1) * spacing.xs;
   const spoken = [
     view.net === null ? null : t("puzzle.result.netA11y", { count: Math.abs(view.net), net: formatNet(view.net) }),
-    view.bonus ? t("puzzle.result.bonus") : null,
+    ...chips,
     pending ? t("offline.pending") : null,
     t("titles.from", { count: after }),
     toNext,
@@ -368,15 +371,17 @@ function Result({ result, accuracy, hints, mistakes, section, rules, coins, onUr
               <Animated.View style={[StyleSheet.absoluteFill, besideStyle]}>
                 <TotalMark shape={shape} fill={fill} total={total} x={tubeX} y={tubeY} />
               </Animated.View>
-              {view.bonus ? (
+              {chips.length > 0 ? (
                 <Animated.View
-                  style={[styles.bonusPlace, { left: tubeX + shape.bowlRadius + spacing.sm, top: tubeY + shape.bowlY - BONUS_HEIGHT / 2 + 6 }, bonusStyle]}
+                  style={[styles.chips, { left: tubeX + shape.bowlRadius + spacing.sm, top: tubeY + shape.bowlY - chipsHeight / 2 + 6 }, bonusStyle]}
                 >
-                  <View style={styles.bonus}>
-                    <AppText style={styles.bonusText} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                      {t("puzzle.result.bonus")}
-                    </AppText>
-                  </View>
+                  {chips.map((chip) => (
+                    <View key={chip} style={styles.chip}>
+                      <AppText style={styles.chipText} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                        {chip}
+                      </AppText>
+                    </View>
+                  ))}
                 </Animated.View>
               ) : null}
               {masterpiece ? (
@@ -484,9 +489,9 @@ const styles = StyleSheet.create({
   road: { position: "absolute", left: 0, right: 0 },
   seal: { position: "absolute" },
   net: { fontFamily: playFonts.heading, fontSize: 34, lineHeight: 42, color: colors.text, textAlign: "center", fontVariant: ["tabular-nums"] },
-  bonusPlace: { position: "absolute", height: BONUS_HEIGHT },
-  bonus: { height: BONUS_HEIGHT, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: BONUS_HEIGHT / 2, backgroundColor: colors.violet },
-  bonusText: { fontFamily: playFonts.bodyBold, fontSize: 16, lineHeight: 20, color: colors.text },
+  chips: { position: "absolute", gap: spacing.xs, alignItems: "flex-start" },
+  chip: { height: CHIP_HEIGHT, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: CHIP_HEIGHT / 2, backgroundColor: colors.violet },
+  chipText: { fontFamily: playFonts.bodyBold, fontSize: 16, lineHeight: 20, color: colors.text },
   words: { alignItems: "center", gap: spacing.md },
   instead: { minHeight: MARKS_HEIGHT, alignItems: "center", gap: 2 },
   title: { fontFamily: playFonts.heading, fontSize: 24, lineHeight: 30, color: colors.text, textAlign: "center" },

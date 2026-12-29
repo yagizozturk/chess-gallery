@@ -12,7 +12,7 @@ const result = (coins: Partial<SaveAttemptResult["coins"]>, extra: Partial<SaveA
 
 describe("resultView", () => {
   it("shows what a clean solve earned", () => {
-    expect(resultView(result({ total: 14, puzzle: 14, outcome: "gain" }))).toEqual({ heading: "solved", net: 14, bonus: false, opensTile: true });
+    expect(resultView(result({ total: 14, puzzle: 14, outcome: "gain" }))).toEqual({ heading: "solved", net: 14, bonus: false, multiplier: 1, opensTile: true });
   });
 
   it("shows 0 after two hints", () => {
@@ -34,8 +34,14 @@ describe("resultView", () => {
       heading: "quit",
       net: -5,
       bonus: false,
+      multiplier: 1,
       opensTile: false,
     });
+  });
+
+  it("says when a wheel's x2 doubled the puzzle, not when there was nothing to double", () => {
+    expect(resultView(result({ total: 28, puzzle: 28, multiplier: 2, outcome: "gain" }))).toMatchObject({ net: 28, multiplier: 2 });
+    expect(resultView(result({ lost: 4, multiplier: 2, outcome: "loss" }))).toMatchObject({ net: -4, multiplier: 1 });
   });
 
   it("shows no number on a replay, an already lost puzzle, or before the sync", () => {

@@ -1,4 +1,4 @@
-// English strings (the fallback language). tr.ts must have the same keys (checked by its type).
+// English strings, the app's only language for now (i18n/index.ts). tr.ts is not kept up with new keys.
 export const en = {
   common: {
     retry: "Try again",
@@ -424,6 +424,61 @@ export const en = {
     playedElsewhere_other: "{{count}} steps were played on another device",
     resultPending: "Your brushes are counted when you are back online.",
     firstLaunch: "Connect to the internet to set up your gallery.",
+  },
+  // Bonus games (specs/036-bonus-games).
+  bonus: {
+    wheel: "Bonus wheel",
+    states: { locked: "Locked", open: "Ready to play", won: "Won" },
+    lockedTitle: "Bonus locked",
+    lockedMessage: "Solve step {{n}} to open it.",
+    offline: "Bonus games are played online.",
+    skip: "Skip",
+    spin: "Spin",
+    spinHint: "Spin once. The game it stops on is yours.",
+    games: {
+      check_bombs: {
+        title: "Check bombs",
+        about: "Put a bomb on every square where you can give check. Three misses and it's over. Be quick!",
+      },
+      find_blunder: {
+        title: "Find the blunder",
+        about: "Your opponent has just made a mistake. Which piece made it? You have two guesses.",
+      },
+      famous_game: {
+        title: "Famous game",
+        about: "Watch the game, then find the moves that won it.",
+      },
+      opening: {
+        title: "Learn an opening",
+        about: "Learn it move by move. Then play it from memory to win your brushes.",
+      },
+    },
+    versus: "{{white}} – {{black}}",
+    prize: "Prize",
+    perfectPrize_one: "{{count}} brush for a perfect test",
+    perfectPrize_other: "{{count}} brushes for a perfect test",
+    perfectLeft_one: "Already won. A perfect test earns {{count}} more brush.",
+    perfectLeft_other: "Already won. A perfect test earns {{count}} more brushes.",
+    hintCost: "Each hint takes a little off the prize.",
+    alreadyWon: "You already have this prize. Play it for fun!",
+    start: "Play",
+    loadError: "Couldn't load the bonus.",
+    sendError: "Couldn't reach the gallery.",
+    // The x2 on puzzle brushes.
+    times: "x{{n}}",
+    boost: "x{{n}} puzzle brushes for {{minutes}} min",
+    boostLeft: "x{{n}} puzzle brushes, {{time}} left",
+    wonTitle: "Bonus won!",
+    perfectTitle: "Perfect!",
+    lostTitle: "So close!",
+    lostBody: "Try again as often as you like.",
+    accuracy: "{{percent}}% accuracy",
+    tryAgain: "Try again",
+    tryPerfect: "Try for a perfect test",
+    continue: "Continue",
+    opening: {
+      lost: "You need {{pass}}% to win. Try again as often as you like.",
+    },
   },
   // Titles (specs/035-title-bar): the brushes fill the title bar.
   titles: {
