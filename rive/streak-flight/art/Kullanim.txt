@@ -1,0 +1,5 @@
+Ucus.svg katmanlı ana sahne. Ucus-Demo.svg dosyasını tarayıcıda açarak hareketi izle.
+Katmanlar klasöründe 600 × 1066 ortak koordinat sistemi kullanıldı. Dosyaları numara sırasıyla aynı konuma yerleştir. İlk dosya en arkada. İçe aktarırken boş kenarları kırpma.
+At.svg şeffaf uçuş grubu. At-Dik.svg itiş alevi olmayan dik karakter.
+Rive için statik Ucus.svg ile başla. Demo tarayıcıda CSS ile çalışır. Rive zaman çizelgesini ayrıca oluştur.
+flight grubunu 2,3 saniyede 12 px sağa ve 26 px yukarı taşıyıp geri getir. Yele katmanlarını farklı gecikmelerle -2° ile 3° arasında döndür. Yerel merkez (502,280). Alt alevleri (444,640) noktasından dikey %91–109 arasında uzat. Göz merkezden 3 saniyede bir kapanır. Hız çizgileri ve korlar sol alta kayar.
