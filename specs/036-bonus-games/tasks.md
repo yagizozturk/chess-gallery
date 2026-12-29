@@ -3,7 +3,7 @@
 - [x] T001 Dil: sadece İngilizce
 - [x] T002 Oynatıcının başlatma ve kaydetmeden ayrılması
 - [x] T003 DB, çark, harita noktası, ödül, Skip
-- [ ] T004 Şah bombaları, Hatayı bul
+- [x] T004 Şah bombaları, Hatayı bul
 - [ ] T005 Ünlü maç
 - [ ] T006 Açılış
 - [ ] T007 claude.md ve spec güncellemesi, simülatörde baştan sona deneme
