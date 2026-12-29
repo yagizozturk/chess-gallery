@@ -19,7 +19,7 @@ Haritada yolun üstünde, adımların arasında sandıklar ve çarklar durur (Du
 - FR-010 Rozetler: her tipte ilk kazanış ve 10. kazanış (farklı bonuslar sayılır). Mevcut `achievements` tablosu, fırça ödülleri 0.
 - FR-011 Çevrimdışında düğüm kilitli görünür, dokununca "Bonus oyunlar internetle oynanır".
 - FR-012 "Hareketi azalt" açıkken çark dönmez, sonucu gösterir; bombalar animasyonsuz iz bırakır; düğümün ışığı durur; konfeti yok.
-- FR-013 Metinler tr + en.
+- FR-013 Metinler İngilizce (uygulama şimdilik sadece İngilizce, 2026-12-29); Türkçeleri tr.ts'te ve DB'de duruyor ama gösterilmiyor.
 
 ## Sayılar
 Hepsi `app_config`'de, `bonus_` ile başlar: ödüller, ipucu bedeli (`bonus_hint_cost`) ve taban (`bonus_min_coins`), x2 süresi ve sınırı, yanlış ve tahmin hakkı, çark ağırlıkları (varsayılan 3 / 3 / 3, ünlü maç 1).

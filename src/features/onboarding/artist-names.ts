@@ -1,8 +1,9 @@
-import { currentLanguage, type Language } from "@/i18n";
+import { currentLanguage } from "@/i18n";
 
 // Artist-themed display name suggestions, at most 40 characters:
 // tr "<sıfat> <sanatçı>" ("Sessiz Vermeer"), en "<adjective> <artist>" ("Quiet Vermeer").
-const ADJECTIVES: Record<Language, readonly string[]> = {
+// The app speaks English only for now (src/i18n/index.ts); the Turkish ones wait.
+const ADJECTIVES: Record<"en" | "tr", readonly string[]> = {
   tr: [
     "Sessiz", "Cesur", "Altın", "Mavi", "Yıldızlı", "Gizemli", "Parlak", "Usta", "Sabırlı", "Meraklı",
     "Kızıl", "Gece", "Şafak", "Zümrüt", "Fildişi", "Pastel", "Çılgın", "Bilge", "Hayalperest", "Gölgeli",

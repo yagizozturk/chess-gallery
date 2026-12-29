@@ -54,6 +54,7 @@ React Native (Expo, TypeScript) satranç puzzle oyunu. Oyuncu puzzle çözdükç
 - Supabase migration-first: şema sadece supabase/migrations/*.sql içinde. Lokal: `supabase start` (Docker), reset: `supabase db reset`, bulut: `supabase db push`.
 - Her tabloda RLS açık. Oyuncu verisine istemci doğrudan yazamaz, yazma sadece SECURITY DEFINER RPC'lerle.
 - TypeScript strict, Expo Router.
+- Dil: uygulama şimdilik sadece İngilizce, telefonun dili ne olursa olsun (src/i18n/index.ts; iOS/Android `supportedLocales` da sadece en). Türkçe metinler (tr.ts, JSON ve DB'deki `tr` alanları) duruyor ama gösterilmiyor; tr.ts'in tipi ve testler tamlığını istediği için yeni anahtar oraya da yazılır.
 - Spec Kit hafif kullanılır: specify → plan → tasks → implement. clarify/analyze sadece büyük özelliklerde.
 - Emin olmadığın tasarım kararlarını uydurma, soru olarak işaretle.
 - Remote: https://github.com/yagizozturk/chess-gallery (origin, main branch). Yoksa ekle.
