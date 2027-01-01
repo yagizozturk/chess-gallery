@@ -6,6 +6,8 @@ export const queryKeys = {
   /** Prefix of the rating query. */
   ratingAll: ["rating"] as const,
   rating: (userId: string) => ["rating", userId] as const,
+  /** How the player's lessons ended (specs/038-learn-the-basics). */
+  basics: (userId: string) => ["basics", userId] as const,
   /** Prefix of every journey query. */
   journeyAll: ["journey"] as const,
   journey: (locale: Language) => ["journey", locale] as const,

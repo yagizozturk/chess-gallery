@@ -338,6 +338,34 @@ export const bonusColors = {
   blackSide: "#23263F",
 } as const;
 
+/**
+ * "Learn the Basics" (specs/038-learn-the-basics). section: its colour on the map, none of sectionPalettes', so the
+ * sections after it keep theirs. The rest is drawn on the board and has to read over both squares of every
+ * board theme: the gold squares a piece can go to, the red ones a king may not, the arrow, the stars, the
+ * bishop's paint (a colour for each stroke).
+ */
+export const basicsColors = {
+  section: { name: "sky", accent: "#38B6E3", accentDark: "#166A8C", bandEdge: "#0C455D" },
+  lit: "rgba(255, 205, 41, 0.72)",
+  litEdge: "rgba(255, 246, 216, 0.85)",
+  target: "rgba(255, 200, 30, 0.86)",
+  targetEdge: "#FFF6D8",
+  danger: "rgba(224, 48, 63, 0.66)",
+  dangerMark: "#FFFFFF",
+  arrow: "#FF7A1A",
+  arrowEdge: "#FFF8E8",
+  /** The L of the jump just made. */
+  trace: "#FFE27A",
+  traceEdge: "#8A5A10",
+  star: "#FFD43B",
+  starEdge: "#D9820C",
+  starShine: "#FFF6CF",
+  paint: ["#FF6FB0", "#8B5CF0", "#1EC5DA"],
+  /** The light a pawn becomes a queen in. */
+  light: "#FFF3C4",
+  lightGlow: "#FFC93A",
+} as const;
+
 /** The day streak screen (specs/024-day-streak-screen), after its mockup: fire on the dark wall. */
 export const dayStreakColors = {
   eyebrow: "#C9A7FF", // "DAILY STREAK" and the weekday names

@@ -7,6 +7,7 @@ import {
   type ProviderCredential,
   providerCredential,
 } from "@/features/auth/credentials";
+import { basicsStore } from "@/features/basics/store";
 import { reportError } from "@/lib/error-tracking";
 import { supabase } from "@/lib/supabase";
 
@@ -58,6 +59,7 @@ export async function switchAccount(credential: ProviderCredential): Promise<{ o
     return { ok: false };
   }
   if (previous?.user.is_anonymous) {
+    basicsStore().forget(previous.user.id);
     void invokeDeleteAccount({}, previous.access_token).then((result) => {
       if (!result.ok) reportError(result.error, "delete_left_guest");
     });
@@ -95,6 +97,7 @@ export async function deleteAccount(): Promise<DeleteOutcome> {
 
   const result = await invokeDeleteAccount(appleCode ? { apple_authorization_code: appleCode } : {});
   if (!result.ok) return failed(result.error, "delete_account");
+  basicsStore().forget(user.id);
 
   if (providers.includes("google")) await forgetGoogle({ revoke: true });
   // The user is gone on the server: this only clears the device (a 401/404 from logout is ignored).

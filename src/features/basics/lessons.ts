@@ -191,9 +191,9 @@ export const LESSONS: readonly Lesson[] = [
     solution: ["c1f4", "f4c7", "c7a5"],
     arrow: null,
     highlight: [],
-    bubble: "Paint a path to the stars: the bishop never leaves its color.",
+    bubble: "Paint a path to the stars: the bishop never leaves its colour.",
     then: ["Two stars left!", "One star left!"],
-    wrong: { straight: "The bishop stays on its color. Try a diagonal." },
+    wrong: { straight: "The bishop stays on its colour. Try a diagonal." },
     tile: 20,
   },
   // ---- Queen -----------------------------------------------------------------------------------

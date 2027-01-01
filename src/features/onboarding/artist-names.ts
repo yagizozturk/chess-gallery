@@ -14,8 +14,10 @@ const ADJECTIVES: Record<"en" | "tr", readonly string[]> = {
   ],
 };
 
+// Not the painter of the lessons' painting: a player new to chess finds that name out after the last lesson
+// (specs/038-learn-the-basics).
 const ARTISTS = [
-  "Vermeer", "Rembrandt", "Monet", "Klimt", "Caravaggio", "Turner", "Hokusai", "Botticelli", "Velázquez", "Goya",
+  "Vermeer", "Rembrandt", "Monet", "Klimt", "Caravaggio", "Turner", "Cassatt", "Botticelli", "Velázquez", "Goya",
   "Cézanne", "Renoir", "Degas", "Van Gogh", "Raphael", "Titian", "Bruegel", "Dürer", "Hamdi Bey", "Seurat",
 ] as const;
 

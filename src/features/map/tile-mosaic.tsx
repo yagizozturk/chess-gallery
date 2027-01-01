@@ -10,8 +10,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { imageCacheKey } from "@/api/signed-urls";
 import { ClothCover } from "@/features/map/art";
+import { imageSource } from "@/features/map/image-source";
 
 export type MosaicTile = { tile_index: number; url: string | null };
 
@@ -77,7 +77,7 @@ export function TileMosaic({
       <View key={index} style={[styles.cell, { left, top, width: cellWidth, height: cellHeight }]}>
         {url && !uncovered ? (
           <Image
-            source={{ uri: url, cacheKey: imageCacheKey(url) }}
+            source={imageSource(url)}
             style={StyleSheet.absoluteFill}
             contentFit="fill"
             transition={200}
@@ -97,7 +97,7 @@ export function TileMosaic({
     <View style={{ width, height }}>
       {showFull ? (
         <Image
-          source={{ uri: fullImageUrl, cacheKey: imageCacheKey(fullImageUrl) }}
+          source={imageSource(fullImageUrl)}
           style={StyleSheet.absoluteFill}
           contentFit="fill"
           transition={400}

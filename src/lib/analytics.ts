@@ -16,6 +16,14 @@ export type AnalyticsEvents = {
   first_puzzle_started: { level: StartLevel };
   first_puzzle_solved: { level: StartLevel };
   first_puzzle_quit: { level: StartLevel };
+  /**
+   * "Learn the Basics" (specs/038-learn-the-basics): the first lesson opened, a lesson done for the first time,
+   * given up with "I already know this" (lesson: the one they were at), all 24 done. Each once per player.
+   */
+  basics_started: Record<string, never>;
+  basics_lesson_completed: { lesson: string; wrong: number; duration_ms: number };
+  basics_skipped: { lesson: string };
+  basics_completed: Record<string, never>;
   /** restart: the idle attempt expired and the same puzzle started over on a new one. offline: from the pack (specs/030). */
   puzzle_started: { puzzle_rating: number; theme: string | null; restart: boolean; offline: boolean };
   /** first_solve: this solve completed the step (a replay does not). coins: every coin the save paid (what a puzzle takes is brush_lost). */
