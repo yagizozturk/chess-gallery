@@ -102,7 +102,7 @@ export function TileOpening({ lesson, index, first, section, onNext }: TileOpeni
 
   const tiles = t("map.tilesOpen", { open: section.tiles_open, total: section.total_tiles });
   return (
-    <Animated.View entering={FadeIn.duration(180)} style={styles.screen} accessibilityViewIsModal>
+    <Animated.View entering={FadeIn.duration(180)} style={styles.screen}>
       {/* Nothing under it is touched. */}
       <Pressable style={StyleSheet.absoluteFill} accessible={false} />
       <View style={styles.words} accessible accessibilityRole="header" accessibilityLiveRegion="polite">

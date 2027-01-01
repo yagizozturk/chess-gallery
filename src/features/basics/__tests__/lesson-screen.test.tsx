@@ -389,6 +389,20 @@ describe("the 24 lessons, one after the other", () => {
     expect(screen()).not.toContain("Your first piece!");
   });
 
+  it("while a tile opens, the board under it is not read aloud and Back still is", async () => {
+    const hidden = () => root.container.queryAll(({ props }) => props.accessibilityElementsHidden === true && props.importantForAccessibility === "no-hide-descendants");
+    const place = "Rook, lesson 1 of 4";
+    await open("rook-1");
+    expect(screen()).toContain(place);
+    expect(hidden().some((view) => view.queryAll(({ props }) => props.accessibilityLabel === place).length > 0)).toBe(false);
+    await solve(0);
+    expect(hidden().some((view) => view.queryAll(({ props }) => props.accessibilityLabel === place).length > 0)).toBe(true);
+    expect(hidden().some((view) => view.queryAll(({ props }) => props.testID === "back" || props.testID === "next").length > 0)).toBe(false);
+    expect(root.container.queryAll(({ props }) => props.accessibilityViewIsModal === true)).toHaveLength(0);
+    await press("back");
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
   it("the same with the board effects off", async () => {
     mockEffects = false;
     await open("rook-1");

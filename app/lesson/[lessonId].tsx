@@ -86,7 +86,10 @@ export default function LessonScreen() {
       <SafeAreaView style={styles.fill} edges={["top", "bottom"]}>
         <ScreenHeader title={t("basics.title")} onBack={leave} />
         <View style={styles.fill}>
-          <LessonPlay key={current.visit} lesson={lesson} index={index} section={section} arrived={arrived} onDone={onDone} />
+          {/* A tile lies over the board: nothing under it is read aloud, Back above it still is. */}
+          <View style={styles.fill} accessibilityElementsHidden={opened !== null} importantForAccessibility={opened ? "no-hide-descendants" : "auto"}>
+            <LessonPlay key={current.visit} lesson={lesson} index={index} section={section} arrived={arrived} onDone={onDone} />
+          </View>
           {opened ? <TileOpening lesson={lesson} index={index} first={opened.first} section={section} onNext={onNext} /> : null}
         </View>
       </SafeAreaView>
