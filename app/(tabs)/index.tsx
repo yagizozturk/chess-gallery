@@ -1,13 +1,16 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { queryKeys } from "@/api/keys";
 import { RetryNotice } from "@/components/retry-notice";
+import { withBasics } from "@/features/basics/basics-section";
+import { useBasics } from "@/features/basics/use-basics";
 import { JourneyMap } from "@/features/map/journey-map";
 import { usePlayJourney } from "@/features/offline/use-play-journey";
-import { useFirstOpen } from "@/features/onboarding/first-open";
+import { hasSolved, useFirstOpen } from "@/features/onboarding/first-open";
 import { useJourneyOpenSound } from "@/features/sound/journey-open-sound";
 import { recheckOnline, useOnline } from "@/lib/network";
 import { colors, spacing } from "@/theme";
@@ -20,15 +23,22 @@ export default function MapScreen() {
   const online = useOnline();
   const focused = useIsFocused();
   // The level was saved just now: the first puzzle opens instead, and the map waits under it (specs/037-first-open).
-  const waiting = useFirstOpen(data);
-  const mapReady = !waiting && !!data && data.sections.length > 0;
+  const opening = useFirstOpen(data);
+  // "Learn the Basics" in front of it (specs/038-learn-the-basics). On a new phone a beginner who has solved
+  // nothing waits until the server says whether it is theirs: the map opens on the right step.
+  const basics = useBasics();
+  const shown = useMemo(() => data && withBasics(data, basics), [data, basics]);
+  const waiting = opening || (basics.kind === "loading" && !!data && !hasSolved(data));
+  const mapReady = !waiting && !!shown && shown.sections.length > 0;
   // Once a launch, when the map is first seen (specs/031-character-voice).
   useJourneyOpenSound(mapReady && focused);
 
   if (mapReady) {
     return (
       <JourneyMap
-        journey={data}
+        // With the lessons come or gone it is another list: it opens anew on the step to play.
+        key={basics.kind === "active" || basics.kind === "finished" ? "lessons" : "journey"}
+        journey={shown}
         fetchedAt={journey.dataUpdatedAt}
         pendingSync={pendingSync}
         onUrlExpired={() => void queryClient.invalidateQueries({ queryKey: queryKeys.journeyAll })}

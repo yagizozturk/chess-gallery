@@ -2,9 +2,11 @@ import { router } from "expo-router";
 import { useEffect, useSyncExternalStore } from "react";
 
 import type { Journey } from "@/api/types";
+import { LESSONS } from "@/features/basics/lessons";
 import { currentChapterId } from "@/features/map/map-rows";
 
-// Right after the level is saved the first puzzle opens by itself instead of the map (specs/037-first-open).
+// Right after the level is saved the first puzzle opens by itself instead of the map (specs/037-first-open),
+// or the first lesson for a player new to chess (specs/038-learn-the-basics).
 // Once: the mark is in memory only, so an app closed before that opens on the map, and signing in to an
 // account never sets it. Until the puzzle covers the map, the map, the tab bar and the offline pack wait:
 // the player sees no map, and the pack's download does not hold the puzzle up on the server.
@@ -12,8 +14,11 @@ import { currentChapterId } from "@/features/map/map-rows";
 /** From the push to the puzzle covering the whole screen (it slides up), with room to spare. */
 export const COVERED_MS = 1000;
 
+type FirstOpen = "puzzle" | "lesson";
+
 let waiting = false;
 let opened = false;
+let opens: FirstOpen = "puzzle";
 const listeners = new Set<() => void>();
 
 function setWaiting(next: boolean) {
@@ -29,8 +34,9 @@ function subscribe(listener: () => void) {
 }
 
 /** The level was saved just now. Called before the profile says so, because that brings the map. */
-export function startFirstOpen(): void {
+export function startFirstOpen(what: FirstOpen = "puzzle"): void {
   opened = false;
+  opens = what;
   setWaiting(true);
 }
 
@@ -51,18 +57,25 @@ export function useFirstOpenWaiting(): boolean {
   return useSyncExternalStore(subscribe, () => waiting);
 }
 
-/** On the map's screen: opens the first puzzle as soon as the journey is there. True while the map waits. */
+/**
+ * On the map's screen: opens the first puzzle as soon as the journey is there, a lesson at once (it is on
+ * the phone). True while the map waits.
+ */
 export function useFirstOpen(journey: Journey | undefined): boolean {
   const waits = useFirstOpenWaiting();
   useEffect(() => {
-    if (!waits || opened || !journey) return;
+    if (!waits || opened || (opens === "puzzle" && !journey)) return;
     opened = true;
-    const step = firstStep(journey);
-    if (!step) {
-      setWaiting(false);
-      return;
+    if (opens === "lesson") {
+      router.push({ pathname: "/lesson/[lessonId]", params: { lessonId: LESSONS[0]!.id } });
+    } else {
+      const step = firstStep(journey!);
+      if (!step) {
+        setWaiting(false);
+        return;
+      }
+      router.push({ pathname: "/puzzle/[chapterId]", params: step });
     }
-    router.push({ pathname: "/puzzle/[chapterId]", params: step });
     setTimeout(() => setWaiting(false), COVERED_MS);
   }, [waits, journey]);
   return waits;
