@@ -118,9 +118,21 @@ export function rowIndexAt(rows: MapRow[], y: number): number {
   return low;
 }
 
-/** The section in the middle of the visible part of the list: the one the band at the top is about. */
+/** The section in the middle of the visible part of the list: the one the card at the top is about. */
 export function sectionAt(rows: MapRow[], scrollY: number, visibleHeight: number): number {
   return rows.length === 0 ? 0 : rows[rowIndexAt(rows, scrollY + visibleHeight / 2)]!.sectionIndex;
+}
+
+/** How far past a section's edge the middle of the screen must be before the card is about the next one. */
+export const SECTION_SLACK = 32;
+
+/**
+ * The section the card is about, after a scroll: `shown` stays until the middle of the screen is well
+ * inside another one, so a list resting on a border does not make it go back and forth.
+ */
+export function cardSectionAt(rows: MapRow[], shown: number, scrollY: number, visibleHeight: number): number {
+  const at = (slack: number) => sectionAt(rows, scrollY + slack, visibleHeight);
+  return at(-SECTION_SLACK) === shown || at(SECTION_SLACK) === shown ? shown : at(0);
 }
 
 /** Where a step is when it is off screen; null while it can be seen. */

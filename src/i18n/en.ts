@@ -197,6 +197,8 @@ export const en = {
     unknownPainting: "Painting ?",
     progress: "{{open}}/{{total}}",
     enlarge: "View the painting full screen",
+    /** Screen readers, on the small section card. */
+    expandCard: "Shows the whole section card",
     tilesOpen: "{{open}} of {{total}} tiles open",
     returnToStep: "Next step",
     lockedTitle: "Locked",

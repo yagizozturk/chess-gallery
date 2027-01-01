@@ -32,6 +32,8 @@ type TileMosaicProps = {
   onUrlExpired?: () => void;
   /** A tile that just opened: its cloth lifts off once (the solved popup). */
   liftTileIndex?: number | null;
+  /** The same for several at once (the map's section card). */
+  liftTiles?: readonly number[];
   /** How long that cloth holds before it lifts, and how long the lift takes. */
   liftHoldMs?: number;
   liftMs?: number;
@@ -54,6 +56,7 @@ export function TileMosaic({
   revealed = false,
   onUrlExpired,
   liftTileIndex = null,
+  liftTiles,
   liftHoldMs = LIFT_HOLD_MS,
   liftMs = LIFT_MS,
 }: TileMosaicProps) {
@@ -84,7 +87,7 @@ export function TileMosaic({
             onError={onUrlExpired}
           />
         ) : null}
-        {url && index === liftTileIndex ? (
+        {url && (index === liftTileIndex || liftTiles?.includes(index)) ? (
           <LiftingCover width={cellWidth} height={cellHeight} seed={index} holdMs={liftHoldMs} liftMs={liftMs} />
         ) : (
           <Cover width={cellWidth} height={cellHeight} seed={index} on={!url && !uncovered} />
