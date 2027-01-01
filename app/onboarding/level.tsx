@@ -18,7 +18,12 @@ import { levelColors, playColors, playFonts } from "@/theme";
 
 const LISA = require("../../assets/level/lisa-wo-board.png");
 
-const PIECES: Record<StartLevel, number> = {
+/** A level, or "new": new to chess, a beginner who gets "Learn the Basics" first (specs/038-learn-the-basics). */
+type Choice = "new" | StartLevel;
+const CHOICES: readonly Choice[] = ["new", ...START_LEVELS];
+
+const PIECES: Record<Choice, number> = {
+  new: require("../../assets/level/level-new.png"),
   beginner: require("../../assets/level/level-pawn.png"),
   easy: require("../../assets/level/level-knight.png"),
   medium: require("../../assets/level/level-bishop.png"),
@@ -33,17 +38,20 @@ const PIECES: Record<StartLevel, number> = {
  */
 export default function LevelScreen() {
   const { t } = useTranslation();
-  const [level, setLevel] = useState<StartLevel | null>(null);
+  const [choice, setChoice] = useState<Choice | null>(null);
   const completeOnboarding = useCompleteOnboarding();
 
   // The player gets a generated artist name (made unique by the server) and can change it on the Profile.
   // On success the profile query updates and the root guard moves to (tabs).
-  const submit = () =>
-    level &&
+  const submit = () => {
+    if (!choice) return;
+    const newToChess = choice === "new";
+    const level = newToChess ? "beginner" : choice;
     completeOnboarding.mutate(
-      { startLevel: level, displayName: suggestArtistName() },
+      { startLevel: level, newToChess, displayName: suggestArtistName() },
       { onSuccess: () => track("onboarding_completed", { level }) },
     );
+  };
 
   const accent = t("onboarding.level.titleAccent");
   const [before, after = ""] = t("onboarding.level.title", { accent: "\u0000" }).split("\u0000");
@@ -71,8 +79,8 @@ export default function LevelScreen() {
         </View>
 
         <View style={styles.options} accessibilityRole="radiogroup">
-          {START_LEVELS.map((option) => {
-            const selected = level === option;
+          {CHOICES.map((option) => {
+            const selected = choice === option;
             return (
               <Chunky
                 key={option}
@@ -82,13 +90,14 @@ export default function LevelScreen() {
                 radius={18}
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
-                onPress={() => setLevel(option)}
+                onPress={() => setChoice(option)}
                 faceStyle={selected ? styles.optionSelected : styles.option}
               >
                 <Image source={PIECES[option]} style={styles.piece} contentFit="contain" accessible={false} />
                 <View style={styles.optionText}>
                   <Text style={styles.optionTitle} numberOfLines={1} adjustsFontSizeToFit>
-                    {t(`levels.${option}.title`)} <Text style={styles.elo}>{t(`levels.${option}.elo`)}</Text>
+                    {t(`levels.${option}.title`)}
+                    {option === "new" ? null : <Text style={styles.elo}> {t(`levels.${option}.elo`)}</Text>}
                   </Text>
                   <Text style={styles.description}>{t(`levels.${option}.description`)}</Text>
                 </View>
@@ -112,7 +121,7 @@ export default function LevelScreen() {
         <PlayButton
           title={t(completeOnboarding.error ? "common.retry" : "onboarding.level.submit")}
           icon={<ArrowRight size={26} strokeWidth={3.5} color={playColors.onButton} />}
-          disabled={level === null}
+          disabled={choice === null}
           loading={completeOnboarding.isPending}
           onPress={submit}
         />

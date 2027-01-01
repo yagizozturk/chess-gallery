@@ -23,7 +23,12 @@ export type ShareMoment = {
   tilesOpen: number;
 };
 
-type Job = ShareMoment & { section: JourneySection; number: number; theme: SectionTheme };
+type Job = ShareMoment & {
+  section: JourneySection;
+  /** null: the painting of "Learn the Basics". */
+  number: number | null;
+  theme: SectionTheme;
+};
 
 /**
  * Share a won painting (specs/029-growth-basics): `share` draws the card where it cannot be seen
@@ -41,7 +46,7 @@ export function useSharePainting(): { share: (job: Job) => void; busy: boolean; 
   const share = useCallback((next: Job) => {
     if (running.current) return;
     running.current = true;
-    track("share_tapped", { kind: next.kind, section_number: next.number });
+    track("share_tapped", { kind: next.kind, section_number: next.number ?? 0 });
     setJob(next);
   }, []);
 
@@ -60,9 +65,11 @@ export function useSharePainting(): { share: (job: Job) => void; busy: boolean; 
       const { section } = job;
       const open = job.kind === "complete" ? Array.from({ length: section.total_tiles }, (_, i) => i) : section.tiles.map((tile) => tile.tile_index);
       const headline =
-        job.kind === "guess"
-          ? t("share.textGuess", { n: job.number, open: job.tilesOpen, total: section.total_tiles })
-          : t("share.textComplete", { n: job.number, count: section.chapters.length });
+        job.number === null
+          ? t("share.textBasics", { count: section.chapters.length })
+          : job.kind === "guess"
+            ? t("share.textGuess", { n: job.number, open: job.tilesOpen, total: section.total_tiles })
+            : t("share.textComplete", { n: job.number, count: section.chapters.length });
       const message = shareMessage({ headline, grid: shareGrid(section.grid_rows, section.grid_cols, open), url: env.appStoreUrl });
       if (Platform.OS === "ios") {
         await Share.share({ url: uri, message });

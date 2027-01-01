@@ -12,6 +12,7 @@ import "@/i18n";
 import { ToastProvider } from "@/components/toast";
 import { AuthProvider } from "@/features/auth/auth-provider";
 import { useAppRouteState } from "@/features/auth/use-app-route-state";
+import { BasicsSync } from "@/features/basics/basics-sync";
 import { OfflineSync } from "@/features/offline/offline-sync";
 import { useFirstOpenWaiting } from "@/features/onboarding/first-open";
 import { useActiveDays } from "@/features/review/review";
@@ -93,6 +94,8 @@ function RootNavigator() {
           />
           {/* No swipe back: the board takes the touch. Skip leaves it (specs/036-bonus-games). */}
           <Stack.Screen name="bonus/[wheelId]" options={{ animation: "slide_from_bottom", gestureEnabled: false }} />
+          {/* The same: the board takes the touch, the back button leaves (specs/038-learn-the-basics). */}
+          <Stack.Screen name="lesson/[lessonId]" options={{ animation: "slide_from_bottom", gestureEnabled: false }} />
         </Stack.Protected>
 
         <Stack.Protected guard={state === "onboarding"}>
@@ -106,6 +109,8 @@ function RootNavigator() {
       {/* Offline play's background work: the sync, the pack. After the first puzzle has opened: the pack keeps
           the server busy with this player for a second or two. */}
       <OfflineSync active={state === "app" && !firstOpenWaiting} />
+      {/* How the lessons ended, for a player new to chess. */}
+      <BasicsSync active={state === "app"} />
       {/* After a cold start: the logo over the first screen until the app knows where to go. */}
       <AppSplash ready={state !== "loading" || failed || offline} />
     </View>

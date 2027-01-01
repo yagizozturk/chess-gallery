@@ -29,8 +29,9 @@ if (Platform.OS !== "web") {
 }
 
 // Offline play (specs/030-offline-play): what an offline launch needs is kept on the device: the profile
-// (onboarding or the app), the rating and the journey. Nothing that assigns or changes by the minute.
-const PERSISTED = new Set(["profile", "rating", "journey"]);
+// (onboarding or the app), the rating, how the lessons ended and the journey. Nothing that assigns or
+// changes by the minute.
+const PERSISTED = new Set(["profile", "rating", "basics", "journey"]);
 /** An offline trip may be long: what was kept stays usable this long. */
 const PERSIST_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 

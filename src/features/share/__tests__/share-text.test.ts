@@ -21,7 +21,7 @@ describe("share text", () => {
   });
 
   it("never names the painting in the text", () => {
-    for (const text of [en.share.textGuess, en.share.textComplete_one, en.share.textComplete_other]) {
+    for (const text of [en.share.textGuess, en.share.textComplete_one, en.share.textComplete_other, en.share.textBasics]) {
       expect(text).not.toMatch(/title|painting|artist/);
       expect(text.startsWith("Chess Gallery · ")).toBe(true);
     }

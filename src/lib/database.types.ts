@@ -389,6 +389,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"player_basics": {
+                  Row: {
+                    "recorded_at": string,"status": Database["public"]['Enums']["basics_status"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "recorded_at"?: string,"status": Database["public"]['Enums']["basics_status"],"user_id": string
+                  }
+                  Update: {
+                    "recorded_at"?: string,"status"?: Database["public"]['Enums']["basics_status"],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "player_basics_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"player_boosts": {
                   Row: {
                     "ends_at": string,"multiplier": number,"user_id": string
@@ -766,7 +786,7 @@ isOneToOne: false
           }
           Functions: {
             "complete_onboarding":
-{ Args: { "p_display_name"?: string,"p_start_level": Database["public"]['Enums']["start_level"] }; Returns: Json
+{ Args: { "p_display_name"?: string,"p_new_to_chess"?: boolean,"p_start_level": Database["public"]['Enums']["start_level"] }; Returns: Json
                            },
 "configure_storage_signing":
 { Args: { "p_service_role_key": string,"p_storage_internal_url"?: string,"p_storage_url": string }; Returns: undefined
@@ -795,6 +815,9 @@ isOneToOne: false
 { Args: { "p_chapter_id": string }; Returns: {
               "already_completed": boolean,"attempt_id": string,"is_final": boolean,"moves": string,"puzzle_id": string,"puzzle_rating": number,"puzzle_type": Database["public"]['Enums']["puzzle_type"],"setup_move": string,"start_fen": string,"started_at": string
             }[]
+                           },
+"record_basics":
+{ Args: { "p_status": Database["public"]['Enums']["basics_status"] }; Returns: Database["public"]['Enums']["basics_status"]
                            },
 "record_hint":
 { Args: { "p_attempt_id": string,"p_hints_taken": number }; Returns: undefined
@@ -842,7 +865,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "attempt_status": "started"|"completed"|"failed"|"abandoned"|"expired","bonus_attempt_status": "started"|"won"|"lost","bonus_game_type": "check_bombs"|"find_blunder"|"famous_game"|"opening","currency_reason": "puzzle"|"final_bonus"|"achievement"|"guess_bonus"|"full_collection"|"puzzle_loss"|"bonus","decoration_kind": "lottie"|"image","puzzle_type": "tactic"|"opening"|"famous_game","start_level": "beginner"|"easy"|"medium"|"hard"|"expert"
+            "attempt_status": "started"|"completed"|"failed"|"abandoned"|"expired","basics_status": "finished"|"skipped","bonus_attempt_status": "started"|"won"|"lost","bonus_game_type": "check_bombs"|"find_blunder"|"famous_game"|"opening","currency_reason": "puzzle"|"final_bonus"|"achievement"|"guess_bonus"|"full_collection"|"puzzle_loss"|"bonus","decoration_kind": "lottie"|"image","puzzle_type": "tactic"|"opening"|"famous_game","start_level": "beginner"|"easy"|"medium"|"hard"|"expert"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -958,7 +981,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "attempt_status": ["started", "completed", "failed", "abandoned", "expired"],"bonus_attempt_status": ["started", "won", "lost"],"bonus_game_type": ["check_bombs", "find_blunder", "famous_game", "opening"],"currency_reason": ["puzzle", "final_bonus", "achievement", "guess_bonus", "full_collection", "puzzle_loss", "bonus"],"decoration_kind": ["lottie", "image"],"puzzle_type": ["tactic", "opening", "famous_game"],"start_level": ["beginner", "easy", "medium", "hard", "expert"]
+            "attempt_status": ["started", "completed", "failed", "abandoned", "expired"],"basics_status": ["finished", "skipped"],"bonus_attempt_status": ["started", "won", "lost"],"bonus_game_type": ["check_bombs", "find_blunder", "famous_game", "opening"],"currency_reason": ["puzzle", "final_bonus", "achievement", "guess_bonus", "full_collection", "puzzle_loss", "bonus"],"decoration_kind": ["lottie", "image"],"puzzle_type": ["tactic", "opening", "famous_game"],"start_level": ["beginner", "easy", "medium", "hard", "expert"]
           }
         }
 } as const

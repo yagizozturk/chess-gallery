@@ -28,15 +28,23 @@ const CANVAS_TOP = 0.07;
 /** Where the body ends, from the canvas' bottom (y 417 of 480): there the board's frame starts, and the hands rest on it. */
 const BODY_END = 0.13;
 const BUBBLE_HEIGHT = 78;
+const BUBBLE_PADDING = 16;
+/** A bubble this narrow (a small phone) takes a sentence on four lines: on three it would be tiny. */
+const NARROW_BUBBLE = 170;
 const TAIL_WIDTH = 22;
 const TAIL_HEIGHT = 20;
-// The bubble's height is fixed, so its text may only grow so much.
+/** Between the Master and the bubble. */
+const TAIL_ROOM = TAIL_WIDTH - 4;
+const ROW_LEFT = 16;
+const ROW_RIGHT = 4;
+// The bubble's height is fixed, so its text may only grow so much; four lines fill it already.
 const MAX_FONT_SCALE = 1.3;
+const NARROW_FONT_SCALE = 1.1;
 
 export type MentorStatus = {
   text: string;
   tone: "plain" | "correct" | "wrong";
-  /** A sentence to read, not a call: smaller letters, on three lines. */
+  /** A sentence to read, not a call: smaller letters, on three lines (four in a narrow bubble). */
   long?: boolean;
   /** No game text takes its place (the first puzzle's greeting, specs/037-first-open). */
   alone?: boolean;
@@ -83,6 +91,8 @@ export function Mentor({ events, status, watch, width, voiceText = null }: Mento
   const color = voiceText ? puzzleColors.bubbleText : said ? LINE_COLORS[said.line.kind] : TONE_COLORS[status.tone];
   const big = voiceText === null && said !== null;
   const long = voiceText === null && said === null && status.long;
+  const bubbleWidth = width - ROW_LEFT - ROW_RIGHT - CANVAS_SIZE * (1 - 2 * CANVAS_SIDE) - TAIL_ROOM;
+  const narrow = long && bubbleWidth < NARROW_BUBBLE;
 
   // Each game text makes the bubble swell a little.
   useEffect(() => {
@@ -94,7 +104,7 @@ export function Mentor({ events, status, watch, width, voiceText = null }: Mento
     <View style={[styles.row, { width, marginBottom: -BODY_END * CANVAS_SIZE }]}>
       <Master watch={watch} said={text} style={styles.master} />
       <Animated.View
-        style={[styles.bubble, { marginBottom: 0.18 * CANVAS_SIZE }, popStyle]}
+        style={[styles.bubble, narrow ? styles.narrowBubble : null, { marginBottom: 0.18 * CANVAS_SIZE }, popStyle]}
         accessible
         accessibilityRole="text"
         accessibilityLabel={status.text}
@@ -109,11 +119,11 @@ export function Mentor({ events, status, watch, width, voiceText = null }: Mento
           style={styles.textBox}
         >
           <Text
-            numberOfLines={long ? 3 : 2}
+            numberOfLines={narrow ? 4 : long ? 3 : 2}
             adjustsFontSizeToFit
             minimumFontScale={0.55}
-            maxFontSizeMultiplier={MAX_FONT_SCALE}
-            style={[styles.text, big ? styles.bigText : null, long ? styles.longText : null, { color }]}
+            maxFontSizeMultiplier={narrow ? NARROW_FONT_SCALE : MAX_FONT_SCALE}
+            style={[styles.text, big ? styles.bigText : null, long ? styles.longText : null, narrow ? styles.narrowText : null, { color }]}
           >
             {text}
           </Text>
@@ -162,7 +172,7 @@ function useBubbleLine(events: BoardEvents | null): { id: number; line: BubbleLi
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 4 },
+  row: { flexDirection: "row", alignItems: "center", paddingLeft: ROW_LEFT, paddingRight: ROW_RIGHT },
   // The canvas' empty top and sides left out of the row; drawn over the bubble, so a pointing hand or a raised arm is not hidden by it.
   master: {
     width: CANVAS_SIZE,
@@ -175,15 +185,17 @@ const styles = StyleSheet.create({
     flex: 1,
     height: BUBBLE_HEIGHT,
     // Beside the face, not the hands (marginBottom, by the canvas).
-    marginLeft: TAIL_WIDTH - 4,
-    paddingHorizontal: 16,
+    marginLeft: TAIL_ROOM,
+    paddingHorizontal: BUBBLE_PADDING,
     justifyContent: "center",
     borderRadius: 30,
     backgroundColor: puzzleColors.bubble,
   },
-  tail: { position: "absolute", left: -TAIL_WIDTH + 4, bottom: 10 },
+  narrowBubble: { paddingHorizontal: 11 },
+  tail: { position: "absolute", left: -TAIL_ROOM, bottom: 10 },
   textBox: { alignItems: "center" },
   text: { fontFamily: playFonts.heading, fontSize: 24, lineHeight: 29, textAlign: "center", includeFontPadding: false },
   longText: { fontFamily: playFonts.bodyBold, fontSize: 17, lineHeight: 21 },
+  narrowText: { fontSize: 14, lineHeight: 17 },
   bigText: { fontSize: 32, lineHeight: 38 },
 });

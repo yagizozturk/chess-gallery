@@ -33,6 +33,8 @@ export const en = {
     },
   },
   levels: {
+    // A beginner too, with the lessons first (specs/038-learn-the-basics): no Elo.
+    new: { title: "New to chess", description: "Teach me how the pieces move." },
     beginner: { title: "Beginner", elo: "(Elo < 600)", description: "I know how the pieces move, but I'm new to tactics." },
     easy: { title: "Casual", elo: "(Elo 600–999)", description: "I know the rules and play for fun." },
     medium: { title: "Intermediate", elo: "(Elo 1000–1399)", description: "I can spot basic tactics." },
@@ -220,10 +222,12 @@ export const en = {
     cardGuess: "Guessed it in {{open}}/{{total}} tiles!",
     cardComplete_one: "Solved {{count}} puzzle!",
     cardComplete_other: "Solved {{count}} puzzles!",
+    cardBasics: "Learned all the chess pieces!",
     store: "On the App Store",
     textGuess: "Chess Gallery · Section {{n}} · guessed in {{open}}/{{total}} tiles",
     textComplete_one: "Chess Gallery · Section {{n}} · {{count}} puzzle solved",
     textComplete_other: "Chess Gallery · Section {{n}} · {{count}} puzzles solved",
+    textBasics: "Chess Gallery · Learn the Basics · {{count}} lessons done",
   },
   guess: {
     title: "Which painting is it?",
@@ -530,6 +534,41 @@ export const en = {
       half: "Half a point",
       lost: "You need {{pass}}% to win. Try again as often as you like.",
     },
+  },
+  // "Learn the Basics" (specs/038-learn-the-basics). What the Master says in a lesson is in
+  // src/features/basics/lessons.ts, with the lesson.
+  basics: {
+    title: "Learn the Basics",
+    lessons: "{{count}} lessons",
+    pieces: { rook: "Rook", bishop: "Bishop", queen: "Queen", knight: "Knight", pawn: "Pawn", king: "King" },
+    lessonOf: "Lesson {{n}} of {{total}}",
+    playAgain: "Play again",
+    /** A step of another section, tapped while the lessons go on. */
+    locked: "Finish the lessons first.",
+    /** Under the board: which of the piece's lessons. */
+    place: "{{n}}/{{total}}",
+    placeA11y: "{{piece}}, lesson {{n}} of {{total}}",
+    done: "Well done!",
+    opened: {
+      first: "Your first piece!",
+      firstMessage: "Finish the lessons to reveal the entire painting.",
+      again: "Well done!",
+      praise: { one: "Nice move!", two: "Great job!", three: "You got it!" },
+      learned: "You learned the {{piece}}!",
+      pieces: "{{n}}/{{total}}",
+      tiles: "{{open}} of {{total}}",
+      next: "Next",
+      finish: "See the painting",
+    },
+    skip: {
+      link: "I already know this",
+      title: "Skip the lessons?",
+      message: "They leave your map, and you go straight to the puzzles.",
+      confirm: "Skip",
+      cancel: "Keep learning",
+    },
+    /** After the painting of the last lesson, in the popup of the first real step. */
+    finished: { title: "You know the rules.", line: "Now solve your first real puzzle!", start: "Solve a puzzle" },
   },
   // Titles (specs/035-title-bar): the brushes fill the title bar.
   titles: {

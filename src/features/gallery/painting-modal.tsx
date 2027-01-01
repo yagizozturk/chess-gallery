@@ -26,8 +26,10 @@ type PaintingModalProps = {
   visible: boolean;
   /** Kept while the popup fades out. */
   section: JourneySection | null;
-  /** 1-based position on the map ("Section 5"). */
-  number: number;
+  /** 1-based position on the map ("Section 5"); null: the lessons' painting, always unlocked here. */
+  number: number | null;
+  /** "Learn the Basics" is not over: every painting waits behind it. */
+  lessonsFirst: boolean;
   onClose: () => void;
   /** Locked painting: back to the map, to the step to play. */
   onContinue: () => void;
@@ -38,7 +40,7 @@ type PaintingModalProps = {
  * A painting of the gallery up close. Unlocked: full screen, its name, artist, museum and facts
  * (specs/032-painting-screens). Locked: a popup with its progress.
  */
-export function PaintingModal({ visible, section, number, onClose, onContinue, onUrlExpired }: PaintingModalProps) {
+export function PaintingModal({ visible, section, number, lessonsFirst, onClose, onContinue, onUrlExpired }: PaintingModalProps) {
   // Which popup is up is kept while it fades out (section may change under it).
   const revealed = section?.revealed ?? false;
   return (
@@ -52,7 +54,14 @@ export function PaintingModal({ visible, section, number, onClose, onContinue, o
       >
         {section && revealed ? <Unlocked section={section} onClose={onClose} onUrlExpired={onUrlExpired} /> : null}
       </Modal>
-      <LockedPopup visible={visible && section !== null && !revealed} section={section} number={number} onClose={onClose} onContinue={onContinue} />
+      <LockedPopup
+        visible={visible && section !== null && !revealed}
+        section={section}
+        number={number}
+        lessonsFirst={lessonsFirst}
+        onClose={onClose}
+        onContinue={onContinue}
+      />
     </>
   );
 }
@@ -77,13 +86,14 @@ function Unlocked({ section, onClose, onUrlExpired }: UnlockedProps) {
 type LockedPopupProps = {
   visible: boolean;
   section: JourneySection | null;
-  number: number;
+  number: number | null;
+  lessonsFirst: boolean;
   onClose: () => void;
   onContinue: () => void;
 };
 
 /** A locked painting: its progress in a popup, and the way back to the map. */
-function LockedPopup({ visible, section, number, onClose, onContinue }: LockedPopupProps) {
+function LockedPopup({ visible, section, number, lessonsFirst, onClose, onContinue }: LockedPopupProps) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const cardWidth = Math.min(width - 2 * spacing.xl, MAX_CARD);
@@ -96,7 +106,7 @@ function LockedPopup({ visible, section, number, onClose, onContinue }: LockedPo
         {section ? (
           <Animated.View entering={popupEntering} style={{ width: cardWidth }}>
             <Card style={styles.card} edge={MODAL_EDGE}>
-              <Locked section={section} number={number} paintingWidth={paintingWidth} onContinue={onContinue} />
+              <Locked section={section} number={number} lessonsFirst={lessonsFirst} paintingWidth={paintingWidth} onContinue={onContinue} />
               <Chunky
                 color={colors.violet}
                 edgeColor={colors.violetEdge}
@@ -118,9 +128,9 @@ function LockedPopup({ visible, section, number, onClose, onContinue }: LockedPo
   );
 }
 
-type LockedProps = { section: JourneySection; number: number; paintingWidth: number; onContinue: () => void };
+type LockedProps = { section: JourneySection; number: number | null; lessonsFirst: boolean; paintingWidth: number; onContinue: () => void };
 
-function Locked({ section, number, paintingWidth, onContinue }: LockedProps) {
+function Locked({ section, number, lessonsFirst, paintingWidth, onContinue }: LockedProps) {
   const { t } = useTranslation();
   const solved = solvedCount(section);
   const total = section.chapters.length;
@@ -133,9 +143,11 @@ function Locked({ section, number, paintingWidth, onContinue }: LockedProps) {
         <AppText style={styles.title} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>
           {t("gallery.lockedTitle")}
         </AppText>
-        <AppText style={styles.subtitle} maxFontSizeMultiplier={1.2}>
-          {t("map.sectionN", { n: number })}
-        </AppText>
+        {number === null ? null : (
+          <AppText style={styles.subtitle} maxFontSizeMultiplier={1.2}>
+            {t("map.sectionN", { n: number })}
+          </AppText>
+        )}
       </View>
       <View style={styles.progress}>
         <View style={styles.infoRow}>
@@ -147,7 +159,7 @@ function Locked({ section, number, paintingWidth, onContinue }: LockedProps) {
         <ProgressBar value={total > 0 ? solved / total : 0} />
         {section.status === "locked" ? (
           <AppText variant="caption" style={styles.hint}>
-            {t("map.lockedMessage")}
+            {t(lessonsFirst ? "basics.locked" : "map.lockedMessage")}
           </AppText>
         ) : null}
       </View>

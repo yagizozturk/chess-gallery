@@ -1,4 +1,3 @@
-import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/app-text";
@@ -10,9 +9,9 @@ const MAX_FONT_SCALE = 1.2;
 const DIAMOND = 9;
 
 type SectionDividerProps = {
-  /** 1-based position on the map. */
-  number: number;
-  /** The section's own name; without one the line says the number only. */
+  /** In the line: "Section 2". */
+  label: string;
+  /** The section's own name; without one there is the line only. */
   name: string | null;
   theme: SectionTheme;
   height: number;
@@ -23,9 +22,7 @@ type SectionDividerProps = {
  * "◆ SECTION 2 ◆", and the section's name under it in cream. Climbing up, the player crosses it into
  * the section.
  */
-export function SectionDivider({ number, name, theme, height }: SectionDividerProps) {
-  const { t } = useTranslation();
-  const label = t("map.sectionN", { n: number });
+export function SectionDivider({ label, name, theme, height }: SectionDividerProps) {
   return (
     <View
       style={[styles.root, { height }]}

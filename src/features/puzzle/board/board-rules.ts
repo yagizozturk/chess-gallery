@@ -19,8 +19,35 @@ export type MoveDecision =
   | { kind: "promotion"; color: Color }
   | { kind: "move"; uci: Uci };
 
+/** A piece of a position. */
+export type PlacedPiece = { square: Square; type: PieceSymbol; color: Color };
+
 /** A piece on the board. The id stays with it from move to move, so its view can slide. */
-export type BoardPiece = { id: number; square: Square; type: PieceSymbol; color: Color };
+export type BoardPiece = PlacedPiece & { id: number };
+
+/** The rules the board plays by: chess.js's (CHESS_RULES), or a caller's own (the lessons, src/features/basics). */
+export type BoardRules = {
+  /** Every piece of a position. */
+  pieces: (fen: string) => PlacedPiece[];
+  /** The side to move has a piece on this square. */
+  isOwnPiece: (fen: string, square: Square) => boolean;
+  /** Squares the piece can move to. */
+  legalTargets: (fen: string, from: Square) => LegalTarget[];
+  /** What dropping the piece of `from` on `to` means. */
+  decideMove: (fen: string, from: Square, to: Square) => MoveDecision;
+  /** Plays a move; null when it cannot be played. */
+  applyMove: (fen: string, uci: Uci) => { fen: string; move: UciMove } | null;
+  /** The king that is checkmated in this position, if any. */
+  matedKing: (fen: string) => Square | null;
+};
+
+/** Every piece of a position. */
+function piecesOf(fen: string): PlacedPiece[] {
+  return new Chess(fen)
+    .board()
+    .flat()
+    .filter((piece) => piece !== null);
+}
 
 /** The side to move has a piece on this square. */
 export function isOwnPiece(fen: string, square: Square): boolean {
@@ -71,13 +98,13 @@ export function matedKing(fen: string): Square | null {
  *   4. anything else is new (a captured piece coming back).
  */
 export function trackPieces(fen: string, previous: readonly BoardPiece[], moved?: { from: Square; to: Square }): BoardPiece[] {
+  return trackPlaced(piecesOf(fen), previous, moved);
+}
+
+/** trackPieces over a position already read. */
+export function trackPlaced(placed: readonly PlacedPiece[], previous: readonly BoardPiece[], moved?: { from: Square; to: Square }): BoardPiece[] {
   const remaining = new Map(previous.map((piece) => [piece.square, piece]));
   let nextId = previous.reduce((max, piece) => Math.max(max, piece.id), 0) + 1;
-
-  const placed = new Chess(fen)
-    .board()
-    .flat()
-    .filter((piece) => piece !== null);
   const ids = new Map<Square, number>();
 
   const mover = moved ? remaining.get(moved.from) : undefined;
@@ -102,3 +129,6 @@ export function trackPieces(fen: string, previous: readonly BoardPiece[], moved?
     .map(({ square, type, color }) => ({ id: ids.get(square)!, square, type, color }))
     .sort((a, b) => a.id - b.id);
 }
+
+/** Chess as everywhere in the game. */
+export const CHESS_RULES: BoardRules = { pieces: piecesOf, isOwnPiece, legalTargets, decideMove, applyMove, matedKing };

@@ -3,10 +3,10 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { imageCacheKey } from "@/api/signed-urls";
 import type { JourneySection } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { FRAMED_ASPECT, LockedFrame } from "@/features/gallery/locked-frame";
+import { imageSource } from "@/features/map/image-source";
 import { withButtonSound } from "@/features/sound/button-sound";
 import { darkMapColors, playFonts, spacing } from "@/theme";
 
@@ -32,7 +32,7 @@ export function PaintingImage({ section, width, height, fit = "cover", onUrlExpi
     <View style={[styles.canvas, { width, height }]}>
       {url ? (
         <Image
-          source={{ uri: url, cacheKey: imageCacheKey(url) }}
+          source={imageSource(url)}
           style={StyleSheet.absoluteFill}
           contentFit={fit}
           transition={200}

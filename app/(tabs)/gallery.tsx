@@ -9,7 +9,9 @@ import { queryKeys } from "@/api/keys";
 import { AppText } from "@/components/app-text";
 import { RetryNotice } from "@/components/retry-notice";
 import { SegmentedSwitch } from "@/components/segmented-switch";
-import { type GalleryFilter, type GalleryItem, galleryItems, unlockedCount } from "@/features/gallery/gallery-items";
+import { withBasics } from "@/features/basics/basics-section";
+import { useBasics } from "@/features/basics/use-basics";
+import { type GalleryFilter, type GalleryItem, galleryItems, paintingCounts } from "@/features/gallery/gallery-items";
 import { PaintingCard } from "@/features/gallery/painting-card";
 import { PaintingModal } from "@/features/gallery/painting-modal";
 import { requestStepFocus } from "@/features/map/step-focus";
@@ -31,15 +33,17 @@ export default function GalleryScreen() {
   const queryClient = useQueryClient();
   const { width } = useWindowDimensions();
   // With the offline solves on top (specs/030-offline-play).
-  const { query: journey, data: journeyData, pendingSync } = usePlayJourney();
+  const { query: journey, data: played, pendingSync } = usePlayJourney();
+  // And the lessons, as on the map (specs/038-learn-the-basics).
+  const basics = useBasics();
+  const journeyData = useMemo(() => played && withBasics(played, basics), [played, basics]);
   const [filter, setFilter] = useState<GalleryFilter>("all");
   const [selected, setSelected] = useState<GalleryItem | null>(null);
   const [open, setOpen] = useState(false);
 
   const sections = journeyData?.sections;
   const items = useMemo(() => galleryItems(sections ?? [], filter), [sections, filter]);
-  const total = sections?.length ?? 0;
-  const unlocked = unlockedCount(sections ?? []);
+  const { unlocked, total } = paintingCounts(sections ?? []);
   const cardWidth = Math.min((width - 2 * PADDING - GAP) / 2, MAX_CARD);
   // The popup shows the painting as it is now (a refetch may have opened it meanwhile).
   const selectedSection = sections?.find((section) => section.section_id === selected?.section.section_id) ?? selected?.section ?? null;
@@ -120,7 +124,8 @@ export default function GalleryScreen() {
       <PaintingModal
         visible={open}
         section={selectedSection}
-        number={selected?.number ?? 0}
+        number={selected?.number ?? null}
+        lessonsFirst={basics.kind === "active"}
         onClose={close}
         onContinue={continueJourney}
         onUrlExpired={onUrlExpired}

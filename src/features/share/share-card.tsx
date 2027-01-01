@@ -3,9 +3,9 @@ import { type ComponentRef, forwardRef, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
 
-import { imageCacheKey } from "@/api/signed-urls";
 import type { JourneySection } from "@/api/types";
 import { ClothCover } from "@/features/map/art";
+import { imageSource } from "@/features/map/image-source";
 import { fitPainting } from "@/features/map/layout";
 import { StillBackdrop } from "@/features/map/map-backdrop";
 import type { SectionTheme } from "@/features/map/section-theme";
@@ -25,8 +25,8 @@ export type ShareCardHandle = ComponentRef<typeof View>;
 export type ShareCardProps = {
   kind: ShareKind;
   section: JourneySection;
-  /** The section's place on the map, from 1. */
-  number: number;
+  /** The section's place on the map, from 1; null for "Learn the Basics". */
+  number: number | null;
   theme: SectionTheme;
   /** Tiles open when the painting was won. */
   tilesOpen: number;
@@ -86,7 +86,7 @@ export const ShareCard = forwardRef<ShareCardHandle, ShareCardProps>(function Sh
         </Text>
         <View style={[styles.sectionPill, { backgroundColor: theme.accentDark }]}>
           <Text allowFontScaling={false} style={styles.sectionText}>
-            {t("map.sectionN", { n: number }).toLocaleUpperCase()}
+            {(number === null ? t("basics.title") : t("map.sectionN", { n: number })).toLocaleUpperCase()}
           </Text>
         </View>
       </View>
@@ -96,7 +96,7 @@ export const ShareCard = forwardRef<ShareCardHandle, ShareCardProps>(function Sh
           <View style={[styles.canvas, { width: box.width, height: box.height }]}>
             {whole ? (
               <Image
-                source={{ uri: painting.full_image_url!, cacheKey: imageCacheKey(painting.full_image_url!) }}
+                source={imageSource(painting.full_image_url!)}
                 style={StyleSheet.absoluteFill}
                 contentFit="fill"
                 onLoad={onImage}
@@ -122,9 +122,11 @@ export const ShareCard = forwardRef<ShareCardHandle, ShareCardProps>(function Sh
         ) : null}
 
         <Text allowFontScaling={false} style={styles.headline}>
-          {kind === "guess"
-            ? t("share.cardGuess", { open: tilesOpen, total: section.total_tiles })
-            : t("share.cardComplete", { count: section.chapters.length })}
+          {number === null
+            ? t("share.cardBasics")
+            : kind === "guess"
+              ? t("share.cardGuess", { open: tilesOpen, total: section.total_tiles })
+              : t("share.cardComplete", { count: section.chapters.length })}
         </Text>
       </View>
 
@@ -161,7 +163,7 @@ function Tiles({ section, width, height, onImage }: { section: JourneySection; w
       <View key={index} style={[styles.cell, { left, top, width: cellWidth, height: cellHeight }]}>
         {url ? (
           <Image
-            source={{ uri: url, cacheKey: imageCacheKey(url) }}
+            source={imageSource(url)}
             style={StyleSheet.absoluteFill}
             contentFit="fill"
             onLoad={onImage}

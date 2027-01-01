@@ -23,11 +23,8 @@ const ARROW_INSET = RADIUS + ARROW / 2;
 // The card's place is worked out for its usual height, so its text may only grow so much.
 const MAX_FONT_SCALE = 1.3;
 
-type StepPopupProps = {
-  chapterId: string;
-  /** 1-based, in the section. */
-  number: number;
-  total: number;
+/** Where a popup stands, and what its touches do. */
+type PopupPlaceProps = {
   theme: SectionTheme;
   anchor: PopupAnchor;
   side: "below" | "above";
@@ -37,13 +34,18 @@ type StepPopupProps = {
   onClose: () => void;
 };
 
-/**
- * The popup a playable step opens on the map, as on Duolingo: in the section's colour, pointing at the
- * step, with the puzzle's main theme, the step's number and a Start button. A tap anywhere else closes it.
- */
-export function StepPopup({ chapterId, number, total, theme, anchor, side, scrollY, onStart, onClose }: StepPopupProps) {
+type StepPopupProps = PopupPlaceProps & {
+  chapterId: string;
+  /** 1-based, in the section. */
+  number: number;
+  total: number;
+  /** In place of the theme, the step's number and Start: the player's first puzzle after the lessons (specs/038). */
+  words?: { title: string; line: string; start: string };
+};
+
+/** The popup of a puzzle's step: its main theme, the step's number and a Start button. */
+export function StepPopup({ chapterId, number, total, words, ...place }: StepPopupProps) {
   const { t } = useTranslation();
-  const { width } = useWindowDimensions();
   // Offline (specs/030-offline-play) the step's puzzle is the pack's; a step the pack does not hold waits
   // for the connection. Online with solves waiting the pack's puzzle is the one the player gets too.
   const online = useOnline();
@@ -52,11 +54,6 @@ export function StepPopup({ chapterId, number, total, theme, anchor, side, scrol
   const fromPack = step !== null && (!online || queue.length > 0);
   const unavailable = !online && step === null;
   const preview = useChapterPreview(fromPack || unavailable ? null : chapterId);
-  const box = popupBox(anchor.x, width, spacing.lg, MAX_WIDTH, ARROW_INSET);
-
-  const follow = useAnimatedStyle(() => ({
-    transform: [{ translateY: (side === "below" ? anchor.bottom : anchor.top) - scrollY.value }],
-  }));
 
   const data = fromPack ? step.puzzle : preview.data;
   const title = data
@@ -66,6 +63,40 @@ export function StepPopup({ chapterId, number, total, theme, anchor, side, scrol
     : preview.isError || unavailable
       ? t("map.popup.untitled")
       : null;
+
+  return (
+    <PopupCard
+      {...place}
+      title={words?.title ?? title}
+      line={words?.line ?? t("map.popup.step", { n: number, total })}
+      start={words?.start ?? t("map.popup.start")}
+      note={unavailable ? t("offline.packEnd") : null}
+    />
+  );
+}
+
+type PopupCardProps = PopupPlaceProps & {
+  /** null while it loads. */
+  title: string | null;
+  line: string;
+  /** What the button says. */
+  start: string;
+  /** In place of the button: why the step cannot be played now. */
+  note?: string | null;
+};
+
+/**
+ * The popup a playable step opens on the map, as on Duolingo: in the section's colour, pointing at the
+ * step, with what it is about and a Start button. A tap anywhere else closes it.
+ */
+export function PopupCard({ title, line, start, note = null, theme, anchor, side, scrollY, onStart, onClose }: PopupCardProps) {
+  const { t } = useTranslation();
+  const { width } = useWindowDimensions();
+  const box = popupBox(anchor.x, width, spacing.lg, MAX_WIDTH, ARROW_INSET);
+
+  const follow = useAnimatedStyle(() => ({
+    transform: [{ translateY: (side === "below" ? anchor.bottom : anchor.top) - scrollY.value }],
+  }));
 
   return (
     // Modal here, not on the card: VoiceOver leaves the map behind and keeps the popup and its close area.
@@ -103,11 +134,11 @@ export function StepPopup({ chapterId, number, total, theme, anchor, side, scrol
             <View style={[styles.placeholder, styles.titlePlaceholder]} />
           )}
           <AppText style={styles.line} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-            {t("map.popup.step", { n: number, total })}
+            {line}
           </AppText>
-          {unavailable ? (
+          {note ? (
             <AppText style={styles.line} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-              {t("offline.packEnd")}
+              {note}
             </AppText>
           ) : (
             <Chunky
@@ -116,12 +147,12 @@ export function StepPopup({ chapterId, number, total, theme, anchor, side, scrol
               depth={5}
               radius={16}
               onPress={onStart}
-              accessibilityLabel={t("map.popup.start")}
+              accessibilityLabel={start}
               style={styles.button}
               faceStyle={styles.buttonFace}
             >
               <AppText style={[styles.buttonText, { color: theme.accentDark }]} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                {t("map.popup.start")}
+                {start}
               </AppText>
             </Chunky>
           )}

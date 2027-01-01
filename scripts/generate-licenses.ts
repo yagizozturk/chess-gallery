@@ -46,6 +46,13 @@ const ART = [
     url: "https://github.com/google/material-design-icons",
     file: "node_modules/@expo-google-fonts/material-symbols/LICENSE_FONT",
   },
+  {
+    // Not its name: the player finds it out after the last lesson (specs/038-learn-the-basics).
+    name: "The painting in Learn the Basics",
+    license: "CC0 1.0, The Met Open Access",
+    url: "https://www.metmuseum.org/art/collection/search/45434",
+    file: "scripts/licenses/met-open-access.txt",
+  },
 ];
 
 // Native code the npm packages pull in on iOS: expo-image's decoders and React Native's C++ libraries.

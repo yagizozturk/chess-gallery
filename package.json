@@ -24,6 +24,7 @@
     "painting-description:sync": "tsx scripts/sync-painting-descriptions.ts",
     "painting-fact:sync": "tsx scripts/sync-painting-facts.ts",
     "painting:sync": "tsx scripts/sync-paintings.ts",
+    "basics:painting": "tsx scripts/basics-painting.ts",
     "bonus:famous": "tsx scripts/sync-famous-games.ts",
     "bonus:games": "tsx scripts/generate-bonus-games.ts",
     "bonus:openings": "tsx scripts/sync-openings.ts",

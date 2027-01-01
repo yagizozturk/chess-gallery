@@ -34,6 +34,36 @@ export function barTransform(x1: number, y1: number, x2: number, y2: number, len
   ];
 }
 
+/** Where a knight's L turns: two squares one way, then one across. */
+export function knightCorner(from: Point, target: Point): Point {
+  return Math.abs(target.x - from.x) > Math.abs(target.y - from.y) ? { x: target.x, y: from.y } : { x: from.x, y: target.y };
+}
+
+/**
+ * An arrow through these points, as SVG paths: the line, and the head at its end. `inset`: how far from the
+ * first point it starts, and how far before the last its tip is; `head`: the head's length. All in points.
+ */
+export function arrowPath(points: readonly Point[], { inset, tipInset, head }: { inset: number; tipInset: number; head: number }): { line: string; head: string; length: number } {
+  const toward = (from: Point, toPoint: Point, by: number): Point => {
+    const length = Math.hypot(toPoint.x - from.x, toPoint.y - from.y) || 1;
+    return { x: from.x + ((toPoint.x - from.x) / length) * by, y: from.y + ((toPoint.y - from.y) / length) * by };
+  };
+  const last = points[points.length - 1]!;
+  const beforeLast = points[points.length - 2]!;
+  const tip = toward(last, beforeLast, tipInset);
+  const back = toward(tip, beforeLast, head);
+  // The head's two wings, square to the last leg. The line ends inside the head, not at its tip.
+  const nx = (tip.y - back.y) / head;
+  const ny = -(tip.x - back.x) / head;
+  const wing = head * 0.75;
+  const line = [toward(points[0]!, points[1]!, inset), ...points.slice(1, -1), toward(tip, beforeLast, head * 0.6)];
+  return {
+    line: line.map(({ x, y }, index) => `${index === 0 ? "M" : "L"} ${x} ${y}`).join(" "),
+    head: `M ${tip.x} ${tip.y} L ${back.x + nx * wing} ${back.y + ny * wing} L ${back.x - nx * wing} ${back.y - ny * wing} Z`,
+    length: line.slice(1).reduce((sum, { x, y }, index) => sum + Math.hypot(x - line[index]!.x, y - line[index]!.y), 0),
+  };
+}
+
 export function clamp01(value: number): number {
   "worklet";
   return value < 0 ? 0 : value > 1 ? 1 : value;
