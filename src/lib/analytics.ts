@@ -12,6 +12,10 @@ import { env } from "@/lib/env";
 /** Every event and its properties. */
 export type AnalyticsEvents = {
   onboarding_completed: { level: StartLevel };
+  /** The player's first puzzle (specs/037-first-open): it is on the board, solved, given up. */
+  first_puzzle_started: { level: StartLevel };
+  first_puzzle_solved: { level: StartLevel };
+  first_puzzle_quit: { level: StartLevel };
   /** restart: the idle attempt expired and the same puzzle started over on a new one. offline: from the pack (specs/030). */
   puzzle_started: { puzzle_rating: number; theme: string | null; restart: boolean; offline: boolean };
   /** first_solve: this solve completed the step (a replay does not). coins: every coin the save paid (what a puzzle takes is brush_lost). */

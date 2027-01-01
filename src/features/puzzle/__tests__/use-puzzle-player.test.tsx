@@ -65,6 +65,7 @@ let puzzle: typeof PUZZLE;
 
 let attempts: Attempt[];
 let effectsOn: boolean;
+let quietSetup: boolean;
 let player: ReturnType<typeof usePuzzlePlayer>;
 let root: Root;
 let client: QueryClient;
@@ -103,7 +104,7 @@ function server(name: string, args: Record<string, unknown>): unknown {
 }
 
 function Player() {
-  player = usePuzzlePlayer(CHAPTER, { effects: effectsOn, journey: JOURNEY });
+  player = usePuzzlePlayer(CHAPTER, { effects: effectsOn, quietSetup, journey: JOURNEY });
   return null;
 }
 
@@ -156,6 +157,7 @@ beforeEach(() => {
   offlineStore().setUser(null);
   for (const key of ["puzzle.memory", "offline.queue", "offline.pack"]) deviceStore().remove(`${key}.player-1`);
   effectsOn = false;
+  quietSetup = false;
   puzzle = PUZZLE;
   mockSounds.length = 0;
   mockTrack.mockReset();
@@ -202,6 +204,28 @@ describe("attempts opened by one visit to a puzzle", () => {
     await open();
     expect(player.assignment?.attempt_id).toBe("attempt-2");
     expect(attempts).toHaveLength(2);
+  });
+});
+
+describe("the first puzzle (specs/037-first-open)", () => {
+  it("its setup move makes no sound, every other sound stays", async () => {
+    quietSetup = true;
+    await open();
+    expect(player.status).toBe("playing");
+    expect(mockSounds).toEqual([]);
+    await act(async () => player.onMove(SOLUTION));
+    expect(mockSounds).toEqual(["solved"]);
+  });
+
+  it("given up, it leaves at once: no result, whatever the save says", async () => {
+    saved = { coins: { outcome: "loss", lost: 0, total: 0 } };
+    await open();
+    const left = jest.fn();
+    await act(async () => player.abandon(left, { silent: true }));
+    await settle(1000);
+    expect(left).toHaveBeenCalledTimes(1);
+    expect(player.result).toBeNull();
+    expect(attempts[0]?.status).toBe("abandoned");
   });
 });
 

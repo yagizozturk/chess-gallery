@@ -13,16 +13,15 @@ import { StillBackdrop } from "@/features/map/map-backdrop";
 import { PlayButton } from "@/features/onboarding/ui/play-button";
 import { PlayText } from "@/features/onboarding/ui/play-text";
 import { withButtonSound } from "@/features/sound/button-sound";
-import { splashIsUp } from "@/features/splash/app-splash";
+import { useSplashIsUp } from "@/features/splash/app-splash";
 import { Lisa } from "@/features/splash/lisa";
 import { playColors, playFonts } from "@/theme";
 
 const LOGO = require("../../assets/splash/logo.png");
 
 /**
- * The first screen: the logo, Lisa playing a knight out of her frame, one line, Start. Nothing scrolls.
- * After a cold start she has just played her knight on the splash over this screen; she plays it here
- * when the screen opens later (after a sign-out).
+ * The first screen: the logo, Lisa playing a knight out of her frame (once the splash is gone), one line,
+ * Start. Nothing scrolls.
  * Under Start, "I already have an account" brings back a saved player (specs/027).
  */
 export default function WelcomeScreen() {
@@ -30,7 +29,7 @@ export default function WelcomeScreen() {
   const toast = useToast();
   const anyProvider = useAnyProvider();
   const [signIn, setSignIn] = useState(false);
-  const [lisaMoves] = useState(() => !splashIsUp());
+  const lisaMoves = !useSplashIsUp();
 
   // The account was found: AuthProvider now has its session and the root guard opens the map.
   const onSwitched = () => setSignIn(false);
@@ -53,7 +52,10 @@ export default function WelcomeScreen() {
           accessibilityLabel={t("onboarding.welcome.title")}
         />
         <Lisa style={styles.lisa} moves={lisaMoves} />
-        <PlayText style={styles.tagline}>{t("onboarding.welcome.tagline")}</PlayText>
+        {/* Its two sentences on a line each, smaller on narrow screens. */}
+        <PlayText style={styles.tagline} numberOfLines={2} adjustsFontSizeToFit>
+          {t("onboarding.welcome.tagline")}
+        </PlayText>
       </View>
       <View style={styles.footer}>
         <PlayButton

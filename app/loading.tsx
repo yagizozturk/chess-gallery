@@ -21,11 +21,14 @@ export default function LoadingScreen() {
   return (
     <Screen>
       <View style={styles.center}>
-        {offline ? (
+        {offline || failed ? (
           // The first launch (and onboarding) needs the connection; it goes on by itself when it is back.
-          <RetryNotice title={t("offline.needed")} message={t("offline.firstLaunch")} onRetry={recheckOnline} />
-        ) : failed ? (
-          <RetryNotice title={t("loading.errorTitle")} message={t("common.errorMessage")} onRetry={retry} />
+          <RetryNotice
+            title={t("loading.journeyTitle")}
+            message={t("loading.journeyMessage")}
+            retryLabel={t("loading.journeyRetry")}
+            onRetry={offline ? recheckOnline : retry}
+          />
         ) : (
           <ActivityIndicator color={colors.gold} size="large" />
         )}

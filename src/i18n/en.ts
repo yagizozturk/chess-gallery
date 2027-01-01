@@ -12,28 +12,32 @@ export const en = {
   },
   loading: {
     errorTitle: "Couldn't reach the gallery",
+    // Nothing on the device to open with yet, and it did not come (no connection, or the server).
+    journeyTitle: "Couldn't load your journey",
+    journeyMessage: "Check your connection and try again.",
+    journeyRetry: "Try Again",
   },
   onboarding: {
     welcome: {
       title: "Chess Gallery",
-      tagline: "Solve chess puzzles.\nUncover masterpieces.",
+      tagline: "Solve chess puzzles.\nReveal masterpieces, piece by piece.",
       start: "Start",
     },
     level: {
       // {{accent}} is drawn in yellow.
       title: "What's your chess {{accent}}",
       titleAccent: "level?",
-      subtitle: "Puzzles adapt as you play.",
+      subtitle: "Puzzles adapt to your skill as you play.",
       submit: "Continue",
       error: "Couldn't save your level. Try again.",
     },
   },
   levels: {
-    beginner: { title: "Beginner", elo: "(Elo < 600)", description: "I'm learning how the pieces move." },
-    easy: { title: "Easy", elo: "(Elo 600–999)", description: "I know the rules and play for fun." },
-    medium: { title: "Medium", elo: "(Elo 1000–1399)", description: "I can spot simple tactics." },
-    hard: { title: "Hard", elo: "(Elo 1400–1799)", description: "I plan several moves ahead." },
-    expert: { title: "Expert", elo: "(Elo 1800+)", description: "I play in tournaments." },
+    beginner: { title: "Beginner", elo: "(Elo < 600)", description: "I know how the pieces move, but I'm new to tactics." },
+    easy: { title: "Casual", elo: "(Elo 600–999)", description: "I know the rules and play for fun." },
+    medium: { title: "Intermediate", elo: "(Elo 1000–1399)", description: "I can spot basic tactics." },
+    hard: { title: "Advanced", elo: "(Elo 1400–1799)", description: "I can calculate several moves ahead." },
+    expert: { title: "Expert", elo: "(Elo 1800+)", description: "I regularly play competitive chess." },
   },
   tabs: {
     map: "Map",
@@ -336,6 +340,12 @@ export const en = {
     keepPlaying: "Keep playing",
     loadError: "Couldn't load the puzzle.",
     saveError: "Couldn't save your result.",
+    // The player's first puzzle (specs/037-first-open): what the bubble says, and the result.
+    first: {
+      greeting: "Let's uncover your first masterpiece!",
+      title: "Your first piece!",
+      message: "Solve puzzles to reveal the entire painting.",
+    },
     result: {
       headings: {
         solved: "Puzzle solved!",
@@ -419,7 +429,6 @@ export const en = {
     playedElsewhere_one: "This step was played on another device",
     playedElsewhere_other: "{{count}} steps were played on another device",
     resultPending: "Your brushes are counted when you are back online.",
-    firstLaunch: "Connect to the internet to set up your gallery.",
   },
   // Bonus games (specs/036-bonus-games).
   bonus: {

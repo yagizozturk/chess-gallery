@@ -37,6 +37,8 @@ export type MoveFeedback = "correct" | "wrong" | "alternative" | null;
 type LinePlayerOptions = {
   /** The board effects are on. */
   effects: boolean;
+  /** The setup move makes no sound. */
+  quietSetup?: boolean;
   /** The player made a legal move, right or wrong; before anything is shown. */
   onPlayed?: (wrong: boolean, move: Uci) => void;
   /** A hint was taken; the line's hints so far. */
@@ -56,7 +58,7 @@ function hintMarks(state: PuzzleState | null): BoardMark[] {
       ];
 }
 
-export function useLinePlayer({ effects, ...handlers }: LinePlayerOptions) {
+export function useLinePlayer({ effects, quietSetup = false, ...handlers }: LinePlayerOptions) {
   const handlersRef = useRef(handlers);
   useEffect(() => {
     handlersRef.current = handlers;
@@ -142,7 +144,7 @@ export function useLinePlayer({ effects, ...handlers }: LinePlayerOptions) {
         if (setupMove) {
           fx((puzzleEffects) => puzzleEffects.opponentMove(fen, setupMove));
           await boardRef.current?.playMove(setupMove);
-          feedback.opponentMoved(moveSound(fen, setupMove));
+          if (!quietSetup) feedback.opponentMoved(moveSound(fen, setupMove));
         }
         setEngine(applySetup(engine));
         setBusy(false);

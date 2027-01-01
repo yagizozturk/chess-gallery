@@ -13,9 +13,10 @@ import { ToastProvider } from "@/components/toast";
 import { AuthProvider } from "@/features/auth/auth-provider";
 import { useAppRouteState } from "@/features/auth/use-app-route-state";
 import { OfflineSync } from "@/features/offline/offline-sync";
+import { useFirstOpenWaiting } from "@/features/onboarding/first-open";
 import { useActiveDays } from "@/features/review/review";
 import { setUpAudioSession } from "@/features/sound/audio-session";
-import { AppSplash } from "@/features/splash/app-splash";
+import { AppSplash, useSplashIsUp } from "@/features/splash/app-splash";
 import { initErrorTracking, withErrorTracking } from "@/lib/error-tracking";
 import { watchNetwork } from "@/lib/network";
 import { persistOptions, queryClient } from "@/lib/query-client";
@@ -62,6 +63,8 @@ function RootLayout() {
 // player lands on the first screen allowed. Only one group is open at a time.
 function RootNavigator() {
   const { state, failed, offline } = useAppRouteState();
+  const firstOpenWaiting = useFirstOpenWaiting();
+  const splashIsUp = useSplashIsUp();
   // The days the app is used, for the review prompt (specs/029).
   useActiveDays();
 
@@ -71,7 +74,13 @@ function RootNavigator() {
         // Every screen draws its own header on the dark wall (components/screen-header.tsx). Light status bar
         // text: on iOS each screen sets it (UIViewControllerBasedStatusBarAppearance), and without this a
         // screen falls back to the system's dark text (not in Expo Go: src/lib/status-bar.ts).
-        screenOptions={{ headerShown: false, ...lightStatusBar, contentStyle: { backgroundColor: colors.background } }}
+        // The first screen does not slide in: it would show through the splash, which fades away over it.
+        screenOptions={{
+          headerShown: false,
+          ...lightStatusBar,
+          contentStyle: { backgroundColor: colors.background },
+          animation: splashIsUp ? "none" : "default",
+        }}
       >
         <Stack.Protected guard={state === "app"}>
           <Stack.Screen name="(tabs)" />
@@ -94,9 +103,10 @@ function RootNavigator() {
           <Stack.Screen name="loading" />
         </Stack.Protected>
       </Stack>
-      {/* Offline play's background work: the sync, the pack. */}
-      <OfflineSync active={state === "app"} />
-      {/* After a cold start: the logo over the first screen for a moment; it hides the native splash. */}
+      {/* Offline play's background work: the sync, the pack. After the first puzzle has opened: the pack keeps
+          the server busy with this player for a second or two. */}
+      <OfflineSync active={state === "app" && !firstOpenWaiting} />
+      {/* After a cold start: the logo over the first screen until the app knows where to go. */}
       <AppSplash ready={state !== "loading" || failed || offline} />
     </View>
   );

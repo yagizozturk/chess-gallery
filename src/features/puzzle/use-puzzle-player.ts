@@ -63,10 +63,13 @@ export function usePuzzlePlayer(
   chapterId: string | undefined,
   {
     effects = false,
+    quietSetup = false,
     journey,
     rating = null,
   }: {
     effects?: boolean;
+    /** The opponent's first move makes no sound. */
+    quietSetup?: boolean;
     /** The map as the player sees it (with the offline queue). */
     journey?: Journey;
     /** The player's rating, never shown: offline, the "give up?" question works out the loss from it. */
@@ -77,6 +80,7 @@ export function usePuzzlePlayer(
   const save = useSavePuzzleAttempt();
   const line = useLinePlayer({
     effects,
+    quietSetup,
     onPlayed: (wrong) => reportMove(wrong),
     onHint: (hintCount) => rememberHint(hintCount),
     onSolved: (state) => finish("completed", state),
@@ -219,8 +223,9 @@ export function usePuzzlePlayer(
     });
   }, [assignment, restart, stakes.state]);
 
+  /** onDone gets the result the screen now shows; null: it shows none. `silent`: it shows none whatever the save says. */
   const finish = useCallback(
-    (status: "completed" | "abandoned", state: PuzzleState, onDone?: (result: SaveAttemptResult | null) => void) => {
+    (status: "completed" | "abandoned", state: PuzzleState, onDone?: (result: SaveAttemptResult | null) => void, silent = false) => {
       if (!assignment || startedAtRef.current === null) {
         onDone?.(null);
         return;
@@ -263,7 +268,7 @@ export function usePuzzlePlayer(
           offline: true,
         });
         // Giving up shows a result only while it could cost brushes.
-        const ended = status === "completed" || stakes.state === "open" ? offlineResult(before, play.pack, attempt, stakes.state) : null;
+        const ended = !silent && (status === "completed" || stakes.state === "open") ? offlineResult(before, play.pack, attempt, stakes.state) : null;
         if (ended) setResult(ended);
         onDone?.(ended);
       };
@@ -299,7 +304,7 @@ export function usePuzzlePlayer(
               track("brush_lost", { amount: lost, level: rules && saved.balance ? placeAt(saved.balance.after, rules).level : 0 });
             }
             const quit = status === "abandoned";
-            const shown = !quit || saved.coins?.outcome === "loss" ? { ...saved, quit } : null;
+            const shown = !silent && (!quit || saved.coins?.outcome === "loss") ? { ...saved, quit } : null;
             if (shown) setResult(shown);
             onDone?.(shown);
           },
@@ -335,17 +340,18 @@ export function usePuzzlePlayer(
     [assignment, stakes.state],
   );
 
-  /** Records the attempt as abandoned (the caller confirms first). onLeave: there is no result to show. */
+  /** Records the attempt as abandoned (the caller confirms first). onLeave: there is no result to show. `silent`: never show one. */
   const abandon = useCallback(
-    (onLeave: () => void) => {
+    (onLeave: () => void, { silent = false }: { silent?: boolean } = {}) => {
       const state = engineRef.current;
       if (!state || result) {
         onLeave();
         return;
       }
-      finish("abandoned", state, (ended) => {
+      const onDone = (ended: SaveAttemptResult | null) => {
         if (!ended) onLeave();
-      });
+      };
+      finish("abandoned", state, onDone, silent);
     },
     [engineRef, finish, result],
   );

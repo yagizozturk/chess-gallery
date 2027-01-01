@@ -28,6 +28,8 @@ type MasterVoiceInput = VoiceWatch & {
   mate: boolean;
   /** At the solve: the clean streak it reaches, null for none. */
   streak: number | null;
+  /** The bubble says something of its own (the first puzzle's greeting): the moments pass in silence, the idle wait has not begun. */
+  quiet?: boolean;
 };
 
 /** The id of the line being said (its bubble text is `voice.lines.<id>`), or null. */
@@ -109,7 +111,7 @@ export function useMasterVoice(input: MasterVoiceInput): string | null {
     const before = lastWatch.current;
     const now: VoiceWatch = { phase, side, correct, wrong, hints };
     lastWatch.current = now;
-    if (!enabledRef.current) return;
+    if (!enabledRef.current || inputRef.current.quiet) return;
     for (const moment of momentsBetween(before, now)) {
       const at = Date.now();
       const cue = (() => {
@@ -146,7 +148,7 @@ export function useMasterVoice(input: MasterVoiceInput): string | null {
   }, [clock, director, play]);
 
   // Each time the player's turn is free again, the wait starts from zero.
-  const waiting = input.waiting && enabled;
+  const waiting = input.waiting && enabled && !input.quiet;
   useEffect(() => {
     if (waiting) {
       clock.start(Date.now());

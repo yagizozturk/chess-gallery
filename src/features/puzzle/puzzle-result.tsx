@@ -44,6 +44,7 @@ import { colors, darkMapColors, playFonts, spacing } from "@/theme";
 // draws back and the whole road of the titles shows, the player's mark climbing; later a tap on the tube opens
 // and closes it. A tap before the end jumps to it. The clock is
 // in result-timing.ts. No confetti here: that is for a new title (title-celebration.tsx).
+// The player's first solve (specs/037-first-open) is only its piece: the painting stays, no tube comes.
 
 const REWARD = require("../../../assets/audio/combo_x3.wav");
 
@@ -77,6 +78,8 @@ type PuzzleResultProps = {
   rules: BrushRules | undefined;
   /** The brush total the app knows, for a result that carries none (offline). */
   coins: number;
+  /** The player's first solve: "Your first piece!" under the painting, and one button. */
+  firstPiece: boolean;
   /** A tile image failed to load (most likely an expired signed URL): ask for fresh URLs. */
   onUrlExpired: () => void;
   onContinue: () => void;
@@ -93,7 +96,7 @@ export function PuzzleResult({ visible, result, ...rest }: PuzzleResultProps) {
   return <Result result={result} {...rest} />;
 }
 
-function Result({ result, accuracy, hints, mistakes, section, rules, coins, onUrlExpired, onContinue, onPlayAgain }: Omit<PuzzleResultProps, "visible" | "result"> & { result: SaveAttemptResult }) {
+function Result({ result, accuracy, hints, mistakes, section, rules: titleRules, coins, firstPiece, onUrlExpired, onContinue, onPlayAgain }: Omit<PuzzleResultProps, "visible" | "result"> & { result: SaveAttemptResult }) {
   const { t } = useTranslation();
   const titleText = useTitleText();
   const insets = useSafeAreaInsets();
@@ -102,6 +105,7 @@ function Result({ result, accuracy, hints, mistakes, section, rules, coins, onUr
   const soundOn = useSoundEnabled();
   const reward = useAudioPlayer(REWARD);
 
+  const rules = firstPiece ? undefined : titleRules;
   const view = resultView(result);
   const pending = result.pending === true;
   const solve = useMemo(() => solveMarks(result), [result]);
@@ -174,10 +178,10 @@ function Result({ result, accuracy, hints, mistakes, section, rules, coins, onUr
 
   const net = view.net ?? 0;
 
-  // What is earned always sounds and feels the same, once.
+  // What is earned always sounds and feels the same, once: brushes, or the first piece.
   const rewarded = useRef(false);
   const giveReward = () => {
-    if (rewarded.current || net <= 0) return;
+    if (rewarded.current || (net <= 0 && !firstPiece)) return;
     rewarded.current = true;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
     if (!soundOn) return;
@@ -199,7 +203,7 @@ function Result({ result, accuracy, hints, mistakes, section, rules, coins, onUr
     // What was still to come (the reward's sound, the stamp) is here now.
     running.current.forEach(clearTimeout);
     for (const value of [leave, tube, fill, shine, stir, gold, total, counter, words, marks, seal]) cancelAnimation(value);
-    leave.value = 1;
+    leave.value = firstPiece ? 0 : 1;
     tube.value = 1;
     fill.value = last;
     shine.value = 0;
@@ -211,7 +215,7 @@ function Result({ result, accuracy, hints, mistakes, section, rules, coins, onUr
     marks.value = 3;
     seal.value = masterpiece ? 1 : 0;
     giveReward();
-    setGone(true);
+    setGone(!firstPiece);
     setDone(true);
   };
 
@@ -228,6 +232,13 @@ function Result({ result, accuracy, hints, mistakes, section, rules, coins, onUr
       }
       const timer = setTimeout(finish, leaveAt);
       return () => clearTimeout(timer);
+    }
+    if (firstPiece) {
+      const wordsAt = first ? T.clothHoldMs + T.clothLiftMs : 0;
+      words.value = withDelay(wordsAt, withTiming(1, { duration: T.wordsMs }));
+      const timers = [setTimeout(giveReward, first ? T.clothHoldMs : 0), setTimeout(() => setDone(true), wordsAt + T.wordsMs)];
+      running.current = timers;
+      return () => timers.forEach(clearTimeout);
     }
     const ease = Easing.inOut(Easing.cubic);
     const fillAt = leaveAt + T.leaveMs;
@@ -325,7 +336,7 @@ function Result({ result, accuracy, hints, mistakes, section, rules, coins, onUr
         style={[styles.content, { width: contentWidth, paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.lg }]}
       >
         <AppText style={styles.heading} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
-          <HeadingGlyphs>{t(`puzzle.result.headings.${view.heading}`)}</HeadingGlyphs>
+          <HeadingGlyphs>{firstPiece ? t("puzzle.first.title") : t(`puzzle.result.headings.${view.heading}`)}</HeadingGlyphs>
         </AppText>
 
         <View pointerEvents={done ? "box-none" : "none"} style={styles.stage} onLayout={(event) => setRoom(Math.round(event.nativeEvent.layout.height))}>
@@ -416,7 +427,13 @@ function Result({ result, accuracy, hints, mistakes, section, rules, coins, onUr
               <HeadingGlyphs>{title}</HeadingGlyphs>
             </AppText>
           ) : null}
-          {solve ? (
+          {firstPiece ? (
+            <View style={styles.instead}>
+              <AppText style={styles.message} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                {t("puzzle.first.message")}
+              </AppText>
+            </View>
+          ) : solve ? (
             <SolveMarksView solve={solve} progress={marks} hints={hints} mistakes={mistakes} time={timeText} />
           ) : quiet ? (
             <QuietMarksView quiet={quiet} progress={marks} time={timeText} />
@@ -439,7 +456,7 @@ function Result({ result, accuracy, hints, mistakes, section, rules, coins, onUr
           <PuzzleButton title={t("puzzle.result.continue")} onPress={onContinue} />
           {/* Offline the replay waits for the sync: its row stays, so nothing moves. */}
           <View style={styles.againRow}>
-            {pending ? null : (
+            {pending || firstPiece ? null : (
               <Pressable
                 onPress={withButtonSound(onPlayAgain)}
                 accessibilityRole="button"
@@ -496,6 +513,7 @@ const styles = StyleSheet.create({
   instead: { minHeight: MARKS_HEIGHT, alignItems: "center", gap: 2 },
   title: { fontFamily: playFonts.heading, fontSize: 24, lineHeight: 30, color: colors.text, textAlign: "center" },
   line: { fontFamily: playFonts.bodyBold, fontSize: 16, lineHeight: 22, color: colors.accent, textAlign: "center" },
+  message: { fontFamily: playFonts.bodyBold, fontSize: 20, lineHeight: 26, color: colors.text, textAlign: "center" },
   facts: { color: colors.textMuted },
   buttons: { gap: spacing.md },
   againRow: { minHeight: 28, alignItems: "center", justifyContent: "center" },
