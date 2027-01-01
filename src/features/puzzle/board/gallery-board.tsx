@@ -3,16 +3,7 @@ import { forwardRef, type ReactNode, useCallback, useEffect, useImperativeHandle
 import { type GestureResponderEvent, StyleSheet, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 
-import {
-  applyMove,
-  type BoardPiece,
-  decideMove,
-  isOwnPiece,
-  legalTargets,
-  matedKing,
-  type PromotionPiece,
-  trackPieces,
-} from "@/features/puzzle/board/board-rules";
+import { type BoardPiece, type BoardRules, CHESS_RULES, type PromotionPiece, trackPlaced } from "@/features/puzzle/board/board-rules";
 import { BoardCoordinates, BoardSquares, LegalTargets, SquareTints, type SquareTint } from "@/features/puzzle/board/board-squares";
 import { dropSquare, type Orientation, squareAt, squareToCell } from "@/features/puzzle/board/geometry";
 import { PieceView } from "@/features/puzzle/board/piece-view";
@@ -33,6 +24,7 @@ import { boardColors } from "@/theme";
 //     reported through onMove.
 //   - The board knows nothing of effects: it only leaves room for them, a layer under the pieces and
 //     one over them (specs/019-board-effects).
+//   - The rules are chess.js's unless the caller brings its own (the lessons: specs/038-learn-the-basics).
 // =================================================================================================
 
 export type BoardMove = {
@@ -72,6 +64,10 @@ type GalleryBoardProps = {
   underlay?: ReactNode;
   /** Drawn over the pieces, not clipped. Never touched. */
   overlay?: ReactNode;
+  /** The rules it plays by; fixed for the board's life. */
+  rules?: BoardRules;
+  /** Knights leap in an arc instead of sliding. */
+  knightsLeap?: boolean;
   onMove?: (move: BoardMove) => void;
 };
 
@@ -91,11 +87,14 @@ const MARK_PRIORITY: (MarkTone | "selected")[] = ["wrong", "correct", "selected"
 const NO_MARKS: BoardMark[] = [];
 
 export const GalleryBoard = forwardRef<GalleryBoardHandle, GalleryBoardProps>(
-  ({ fen, orientation, size, interactive, marks = NO_MARKS, coordinates = false, cornerRadius = 0, underlay, overlay, onMove }, ref) => {
+  (
+    { fen, orientation, size, interactive, marks = NO_MARKS, coordinates = false, cornerRadius = 0, underlay, overlay, rules = CHESS_RULES, knightsLeap = false, onMove },
+    ref,
+  ) => {
     const squareSize = size / 8;
     const [view, setView] = useState<BoardView>(() => ({
       fen,
-      pieces: trackPieces(fen, []),
+      pieces: trackPlaced(rules.pieces(fen), []),
       lastMove: null,
       slide: false,
       promotion: null,
@@ -123,14 +122,14 @@ export const GalleryBoard = forwardRef<GalleryBoardHandle, GalleryBoardProps>(
     const play = useCallback(
       (uci: Uci, slide: boolean): boolean => {
         const current = viewRef.current;
-        const played = applyMove(current.fen, uci);
+        const played = rules.applyMove(current.fen, uci);
         if (!played) return false;
         const { from, to } = played.move;
         // After the promotion picker the pawn is on `to` already.
         const shownFrom = current.promotion ? to : from;
         show({
           fen: played.fen,
-          pieces: trackPieces(played.fen, current.pieces, { from: shownFrom, to }),
+          pieces: trackPlaced(rules.pieces(played.fen), current.pieces, { from: shownFrom, to }),
           lastMove: { from, to },
           slide,
           promotion: null,
@@ -138,7 +137,7 @@ export const GalleryBoard = forwardRef<GalleryBoardHandle, GalleryBoardProps>(
         setSelected(null);
         return true;
       },
-      [show],
+      [rules, show],
     );
 
     const playAsPlayer = (uci: Uci, slide: boolean) => {
@@ -151,7 +150,7 @@ export const GalleryBoard = forwardRef<GalleryBoardHandle, GalleryBoardProps>(
     /** The player wants to move a piece. Returns false when it cannot go there. */
     const attempt = (from: Square, to: Square, slide: boolean): boolean => {
       const current = viewRef.current;
-      const decision = decideMove(current.fen, from, to);
+      const decision = rules.decideMove(current.fen, from, to);
       if (decision.kind === "illegal") return false;
       if (decision.kind === "move") {
         playAsPlayer(decision.uci, slide);
@@ -178,7 +177,7 @@ export const GalleryBoard = forwardRef<GalleryBoardHandle, GalleryBoardProps>(
       const current = viewRef.current;
       if (!current.promotion) return;
       const { from, to } = current.promotion;
-      show({ ...current, pieces: trackPieces(current.fen, current.pieces, { from: to, to: from }), slide: true, promotion: null });
+      show({ ...current, pieces: trackPlaced(rules.pieces(current.fen), current.pieces, { from: to, to: from }), slide: true, promotion: null });
     };
 
     useImperativeHandle(
@@ -189,7 +188,7 @@ export const GalleryBoard = forwardRef<GalleryBoardHandle, GalleryBoardProps>(
           setSelected(null);
           show({
             fen: nextFen,
-            pieces: trackPieces(nextFen, viewRef.current.pieces, back ? { from: back.to, to: back.from } : undefined),
+            pieces: trackPlaced(rules.pieces(nextFen), viewRef.current.pieces, back ? { from: back.to, to: back.from } : undefined),
             lastMove: options?.lastMove ?? null,
             slide: !!back,
             promotion: null,
@@ -208,7 +207,7 @@ export const GalleryBoard = forwardRef<GalleryBoardHandle, GalleryBoardProps>(
           });
         },
       }),
-      [play, show],
+      [play, rules, show],
     );
 
     // ---- Touch ---------------------------------------------------------------------------------
@@ -217,7 +216,7 @@ export const GalleryBoard = forwardRef<GalleryBoardHandle, GalleryBoardProps>(
       const { locationX, locationY, touches } = event.nativeEvent;
       if (!interactive || touches.length > 1) return;
       const square = squareAt(locationX, locationY, size, orientation);
-      if (!isOwnPiece(viewRef.current.fen, square)) {
+      if (!rules.isOwnPiece(viewRef.current.fen, square)) {
         touchRef.current = null;
         return;
       }
@@ -228,7 +227,7 @@ export const GalleryBoard = forwardRef<GalleryBoardHandle, GalleryBoardProps>(
     const handleTap = (square: Square) => {
       const touch = touchRef.current;
       touchRef.current = null;
-      if (isOwnPiece(viewRef.current.fen, square)) {
+      if (rules.isOwnPiece(viewRef.current.fen, square)) {
         // A second tap on the selected piece lets it go.
         setSelected(touch?.square === square && touch.wasSelected ? null : square);
       } else if (selected && !attempt(selected, square, true)) {
@@ -265,8 +264,8 @@ export const GalleryBoard = forwardRef<GalleryBoardHandle, GalleryBoardProps>(
     // ---- Drawing -------------------------------------------------------------------------------
 
     const active = interactive ? selected : null;
-    const targets = useMemo(() => (active ? legalTargets(view.fen, active) : []), [active, view.fen]);
-    const mated = useMemo(() => matedKing(view.fen), [view.fen]);
+    const targets = useMemo(() => (active ? rules.legalTargets(view.fen, active) : []), [active, rules, view.fen]);
+    const mated = useMemo(() => rules.matedKing(view.fen), [rules, view.fen]);
     const turn = view.fen.split(" ")[1] === "b" ? "b" : "w";
 
     const tints = useMemo(() => {
@@ -310,6 +309,7 @@ export const GalleryBoard = forwardRef<GalleryBoardHandle, GalleryBoardProps>(
                   {...squareToCell(piece.square, orientation)}
                   squareSize={squareSize}
                   slide={view.slide}
+                  leap={knightsLeap && piece.type === "n"}
                   draggable={piece.color === turn && !view.promotion}
                   drag={drag}
                 />
