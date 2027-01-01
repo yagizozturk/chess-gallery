@@ -4,6 +4,7 @@ import type { JourneySection } from "@/api/types";
 import { BASICS_SECTION_ID } from "@/features/basics/basics-section";
 import {
   CARD_SPACE,
+  cardHeight,
   type CardScroll,
   COLLAPSE_AFTER,
   COMPACT_HEIGHT,
@@ -99,4 +100,8 @@ it("the small card is 68 to 76 points high, and the list keeps room for the wide
   expect(COMPACT_HEIGHT).toBeGreaterThanOrEqual(68);
   expect(COMPACT_HEIGHT).toBeLessThanOrEqual(76);
   expect(CARD_SPACE).toBeGreaterThan(WIDE_HEIGHT);
+});
+
+it("the card goes from its wide height to its small one", () => {
+  expect([0, 0.5, 1].map(cardHeight)).toEqual([WIDE_HEIGHT, (WIDE_HEIGHT + COMPACT_HEIGHT) / 2, COMPACT_HEIGHT]);
 });

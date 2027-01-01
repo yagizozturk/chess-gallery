@@ -25,6 +25,7 @@ import { LockGlyph, StarGlyph } from "@/features/map/art";
 import {
   CARD_EDGE,
   CARD_TOP,
+  cardHeight,
   COMPACT_HEIGHT,
   COMPACT_INSET,
   COMPACT_PAINTING,
@@ -104,14 +105,17 @@ export function SectionCard(props: SectionCardProps) {
     }),
     [theme],
   );
-  const size = useAnimatedStyle(() => ({ height: WIDE_HEIGHT + (COMPACT_HEIGHT - WIDE_HEIGHT) * progress.value }));
+  const size = useAnimatedStyle(() => ({ height: cardHeight(progress.value) }));
+  const veil = useAnimatedStyle(() => ({ height: CARD_TOP + cardHeight(progress.value) / 2 }));
   const title = compactTitle(section, props.holdReveal, t);
   const state =
     section.status === "locked" ? t("map.lockedTitle") : t("map.tilesOpen", { open: section.tiles_open, total: section.total_tiles });
 
   return (
-    // Inset from the screen's sides; around the card the map takes the touches.
-    <View style={styles.host} pointerEvents="box-none">
+    // Around the card the map takes the touches.
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      {/* The map goes under the card's middle, not on between the card and the top bar. */}
+      <Animated.View style={[styles.veil, veil]} pointerEvents="none" />
       <Animated.View style={[styles.card, colour, size]}>
         <CardLight />
         {compact ? (
@@ -304,14 +308,14 @@ function Magnifier({ ready, onPress }: { ready: boolean; onPress: () => void }) 
       hitSlop={6}
       style={({ pressed }) => [styles.magnifier, ready ? styles.guess : styles.faint, pressed && styles.pressed]}
     >
-      <SymbolView
-        name={{ ios: "magnifyingglass", android: "search" }}
-        size={20}
-        weight="bold"
-        tintColor={ready ? darkMapColors.buttonText : "rgba(255, 255, 255, 0.6)"}
-      />
+      <GuessGlyph size={20} color={ready ? darkMapColors.buttonText : "rgba(255, 255, 255, 0.6)"} />
     </Pressable>
   );
+}
+
+/** The guess's own sign, the same on both cards. */
+function GuessGlyph({ size, color }: { size: number; color: string }) {
+  return <SymbolView name={{ ios: "magnifyingglass", android: "search" }} size={size} weight="bold" tintColor={color} />;
 }
 
 /** Three small stars that light up around the painting as its new tiles open. */
@@ -362,10 +366,12 @@ function CardStatus({ section, theme, onGuess }: { section: JourneySection; them
       <Pressable
         onPress={withButtonSound(onGuess)}
         accessibilityRole="button"
+        // Else the magnifier's own name is read first: "Search, Guess the Painting".
+        accessibilityLabel={t("section.guess")}
         hitSlop={8}
         style={({ pressed }) => [styles.chip, styles.guess, pressed && styles.pressed]}
       >
-        <SymbolView name={{ ios: "paintpalette.fill", android: "palette" }} size={16} tintColor={darkMapColors.buttonText} />
+        <GuessGlyph size={16} color={darkMapColors.buttonText} />
         <AppText style={[styles.chipText, styles.guessText]} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
           {t("section.guess")}
         </AppText>
@@ -433,8 +439,8 @@ function Sparks() {
 }
 
 const styles = StyleSheet.create({
-  host: { position: "absolute", top: CARD_TOP, left: spacing.lg, right: spacing.lg },
-  card: { overflow: "hidden", borderRadius: CARD_RADIUS, borderBottomWidth: CARD_EDGE },
+  veil: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: darkMapColors.background },
+  card: { position: "absolute", top: CARD_TOP, left: spacing.lg, right: spacing.lg, overflow: "hidden", borderRadius: CARD_RADIUS, borderBottomWidth: CARD_EDGE },
   cloud: { position: "absolute", right: 0, bottom: 0 },
 
   wide: { position: "absolute", left: spacing.xl, top: 0, height: WIDE_HEIGHT - CARD_EDGE, justifyContent: "center", gap: 5 },

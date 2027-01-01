@@ -20,6 +20,12 @@ export const COMPACT_PAINTING = 50;
 /** …this far from the card's left side. */
 export const COMPACT_INSET = 12;
 
+/** The card's height on its way from wide (0) to small (1). */
+export function cardHeight(progress: number): number {
+  "worklet";
+  return WIDE_HEIGHT + (COMPACT_HEIGHT - WIDE_HEIGHT) * progress;
+}
+
 export const COLLAPSE_MS = 280;
 export const EXPAND_MS = 300;
 

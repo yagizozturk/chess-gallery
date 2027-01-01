@@ -6,7 +6,7 @@
 Haritanın üstündeki bölüm kartı haritanın üstünde yüzer. Harita açılınca geniştir; oyuncu kaydırınca küçülür ve harita daha çok görünür. Yeni açılan parça haritaya dönünce kartta bir kez gösterilir. Tahmin, ödül, ilerleme, RPC ve backend değişmez.
 
 ## Geniş kart
-- FR-001 Bugünkü görünüm: bölüm, ad, tahmin butonu ya da durum, sağda perdeli tablo.
+- FR-001 Bugünkü görünüm: bölüm, ad, tahmin butonu (küçük karttaki büyüteçle) ya da durum, sağda perdeli tablo.
 - FR-002 İlerleme tek parça bar ve yanında "3/9"; kare sayısı ne olursa olsun aynı. Kilitli bölümde bar yok (bugünkü gibi sadece "Locked").
 - FR-003 Uzun ad en fazla 2 satır. Ad bilinince altında sanatçı.
 
@@ -19,6 +19,7 @@ Haritanın üstündeki bölüm kartı haritanın üstünde yüzer. Harita açıl
 - FR-020 Oyuncunun parmağıyla başlayan kaydırma (bıraktıktan sonraki süzülmesi dahil) başladığı yerden herhangi bir yöne 48 pt gidince kart küçülür. Programatik kaydırma ve kısa dokunuş küçültmez.
 - FR-021 Elle genişletilen kart yeni bir parmak hareketine kadar geniş kalır: o sırada süren süzülme de küçültmez.
 - FR-022 Kart listenin üstünde durur; listenin üst boşluğu hep geniş kart kadar (158 pt). Kart boyutu listeyi ve kaydırma konumunu değiştirmez.
+- FR-022a Üst bardan kartın ortasına kadar harita zemin rengiyle kapalıdır: kartın üstündeki boşlukta harita görünmez. Örtü kartla birlikte küçülür, kartın altına taşmaz, dokunuşu geçirir.
 - FR-023 Haritanın bütün hesapları (ortaya alma, adım penceresinin yeri, ortadaki bölüm) geniş kartın altında kalan alana göredir: adım hiçbir zaman geniş kartın altına getirilmez.
 - FR-024 Kartın çevresindeki saydam alan dokunuşu geçirir.
 - FR-025 Kart ortadaki bölümü gösterir; bölüm ancak sınır 32 pt geçilince değişir, içerik kısa solmayla gelir, kartın boyu değişmez.
