@@ -535,7 +535,6 @@ export const en = {
       lost: "You need {{pass}}% to win. Try again as often as you like.",
     },
   },
-  // Titles (specs/035-title-bar): the brushes fill the title bar.
   // "Learn the Basics" (specs/038-learn-the-basics). What the Master says in a lesson is in
   // src/features/basics/lessons.ts, with the lesson.
   basics: {
@@ -571,6 +570,7 @@ export const en = {
     /** After the painting of the last lesson, in the popup of the first real step. */
     finished: { title: "You know the rules.", line: "Now solve your first real puzzle!", start: "Solve a puzzle" },
   },
+  // Titles (specs/035-title-bar): the brushes fill the title bar.
   titles: {
     // The three tiers of each title, every one a name of its own; the first is the title's.
     names: {

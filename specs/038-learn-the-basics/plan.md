@@ -10,9 +10,10 @@
 - `lessons.ts` dersler; `lesson-rules.ts` hamle kontrolü; `lesson-game.ts` dersin durumu, yargı, ipucu oku (en kısa yol).
 - `store.ts` ilerleme (telefon, oyuncuya göre), `use-basics.ts` telefon + sunucu + "yeni telefon" kuralı, `basics-sync.tsx` sonucu gönderir.
 - `basics-section.ts` haritaya eklenen yapay `JourneySection`; harita bileşenleri onu normal bölüm gibi çizer.
-- `painting.ts` gömülü görseller ve metinler; `image-source.ts` uzak adres ile gömülü görseli tek yerden çözer.
-- `app/lesson/[lessonId].tsx` ders ekranı; `use-lesson-player.ts`, `effects/*`, `tile-opening.tsx`.
-- Tahta: `BoardRules` prop'u ve atın zıplaması (`hop`), ikisi de varsayılanda kapalı.
+- `painting.ts` gömülü görseller ve metinler; `src/features/map/image-source.ts` uzak adres ile gömülü görseli tek yerden çözer.
+- `app/lesson/[lessonId].tsx` ders ekranı; `lesson-play.tsx` tahta ve çevresi, `use-lesson-player.ts` zamanlama, `lesson-marks.tsx` yeni çizimler (yanan kareler, ok, yıldız, boya, L, ışık), `tile-opening.tsx` açılan parça.
+- `section-theme.ts` `sectionPlace`: numara ve renk, bölüm başa eklenince kaymasın diye tek yerde.
+- Tahta: `BoardRules` prop'u ve atın zıplaması (`knightsLeap`), ikisi de varsayılanda kapalı.
 
 ## Betik
 `npm run basics:painting -- --image <jpg>` görseli keser ve sıkıştırır.

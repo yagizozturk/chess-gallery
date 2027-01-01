@@ -1,6 +1,6 @@
 # Feature Specification: Learn the Basics
 
-**Feature Branch**: `learn-basics` (temel: `first-open`) | **Created**: 2027-01-01 | **Status**: Uygulanıyor
+**Feature Branch**: `learn-basics` (temel: `first-open`) | **Created**: 2027-01-01 | **Status**: Uygulandı
 
 ## Özet
 Satranç kurallarını hiç bilmeyen oyuncuya taşları 24 kısa, animasyonlu ders öğretir. Her ders, sadece bu bölüme ait 24 parçalı bir tablonun bir parçasını açar. Bölümü sadece seviye ekranında "New to chess" seçen görür. Oyun metinleri sadece İngilizce.
@@ -24,16 +24,16 @@ Satranç kurallarını hiç bilmeyen oyuncuya taşları 24 kısa, animasyonlu de
 
 ## Harita
 - FR-020 Bölüm haritanın en altında, kendi renginde; başlık "Learn the Basics", tablo adı yerine "Painting ?". Numara almaz, diğer bölümlerin numarası ve rengi değişmez.
-- FR-021 24 adım, adımlarda taşın ikonu. Tahmin butonu, çark ve koleksiyon rozeti yok.
+- FR-021 24 adım. Kilitli adımda taşın ikonu; ulaşılmış adım diğerleri gibi oynat ya da tik gösterir, taş köşesindeki küçük rozettedir. Tahmin butonu, çark ve koleksiyon rozeti yok.
 - FR-022 Bitene veya atlanana kadar normal bölümlerin hepsi kilitli görünür.
 - FR-023 "I already know this" onay sorar; kabul edilirse bölüm kalkar, oyuncu Section 1'in ilk adımından devam eder.
-- FR-024 24. dersten sonra mevcut tablo açılış ekranı ("Painting unlocked!"); ad ilk kez orada. Kapanınca "You know the rules. Now solve your first real puzzle!" ve ilk bulmacayı açan buton.
+- FR-024 24. dersten sonra mevcut tablo açılış ekranı ("Painting unlocked!"); ad ilk kez orada (o ana kadar üst bant da söylemez). Kapanınca harita ilk gerçek adıma kayar ve o adımın popup'ı "You know the rules. Now solve your first real puzzle!" ile açılır; butonu ilk bulmacayı açar. Bu anda hesap kaydetme ve puan isteme çıkmaz.
 
 ## Tablo
 - FR-030 Hokusai, "The Great Wave off Kanagawa", 4 satır x 6 sütun, The Met Open Access (CC0, 45434). `paintings.json`'a konamaz (test yakalar).
 - FR-031 Görsel uygulamanın içinde (`assets/basics`), dersler internetsiz çalışır.
-- FR-032 Tablonun ve ressamın adı 24. ders bitene kadar hiçbir ekranda, erişilebilirlik etiketinde, paylaşım kartında yok; Licences'ta da adsız: "Painting in Learn the Basics". Resmin içindeki Japonca başlık ve imza iki parçada: en son açılan ikisi.
-- FR-033 Bilgi maddeleri `assets/basics/painting.json`'da, kontrol listesi specs/032-painting-screens/facts-review.md'de.
+- FR-032 Tablonun ve ressamın adı 24. ders bitene kadar hiçbir ekranda, erişilebilirlik etiketinde yok; paylaşım kartında hiç yok. Licences'ta da adsız: "The painting in Learn the Basics" (bağlantısı müzenin sayfasını açar). Rastgele oyuncu adlarında "Hokusai" yerine "Cassatt". Resmin içindeki Japonca başlık ve imza iki parçada: en son açılan ikisi.
+- FR-033 Ad, müze ve bilgi maddeleri `src/features/basics/painting.ts`'te, adın geçtiği tek dosya (test yakalar); kontrol listesi specs/032-painting-screens/facts-review.md'de.
 
 ## Kayıt
 - FR-040 İlerleme telefonda, oyuncuya göre (MMKV). Uygulama kapanınca kaldığı dersten devam.
@@ -46,7 +46,7 @@ Satranç kurallarını hiç bilmeyen oyuncuya taşları 24 kısa, animasyonlu de
 
 ## İlk gerçek bulmaca
 - FR-060 Beginner kuralı (tek hamlede mat) onun için de geçerli.
-- FR-061 "Your first piece!" bitirene tekrar çıkmaz; normal sonuç ekranı gelir. "Let's uncover your first masterpiece!" de ona yazılmaz. Dersin hiçbirini bitirmeden atlayan ikisini de görür.
+- FR-061 "Your first piece!" en az bir ders bitirene tekrar çıkmaz, normal sonuç ekranı gelir. "Let's uncover your first masterpiece!" bölümü bitirene yazılmaz, atlayana yazılır. Unvan ve seri ekranları ilk bulmacadan sonra yine çıkmaz (specs/037-first-open).
 
 ## Kararlar
 1. "New to chess" seçildiği sunucuda ayrıca tutulmaz (FR-041 sadece bitirdi/atladı ister). Yeni telefonda kaydı olmayan oyuncu şöyle anlaşılır: beginner, hiç adım çözmemiş ve rating'i hâlâ 600 (beginner 800'den başlar; gerçek bulmaca rating'i değiştirir, dersler bitmeden oynanamaz).
