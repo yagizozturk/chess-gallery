@@ -8,11 +8,12 @@ import { darkMapColors } from "@/theme";
 /**
  * The wall behind the map: faint four-pointed stars scattered over it, moving with the list (no bricks).
  * Drawn once as a tile that repeats, so a long map costs no more than a short one.
+ * inset: the list's own free space above its first row.
  */
-export function MapBackdrop({ scrollY }: { scrollY: SharedValue<number> }) {
+export function MapBackdrop({ scrollY, inset }: { scrollY: SharedValue<number>; inset: number }) {
   const { width } = useWindowDimensions();
   const move = useAnimatedStyle(() => {
-    const shift = ((scrollY.value % TILE) + TILE) % TILE;
+    const shift = (((scrollY.value - inset) % TILE) + TILE) % TILE;
     return { transform: [{ translateY: -shift }] };
   });
   return (

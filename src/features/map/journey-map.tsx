@@ -13,6 +13,7 @@ import Animated, {
   useAnimatedReaction,
   useAnimatedRef,
   useAnimatedScrollHandler,
+  useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withTiming,
@@ -32,6 +33,7 @@ import { PIECE_ICONS } from "@/features/basics/piece-icon";
 import { useSkipBasics } from "@/features/basics/use-skip-basics";
 import { BoostChip } from "@/features/bonus/boost-chip";
 import { WheelNode } from "@/features/bonus/wheel-node";
+import { CARD_SPACE, COMPACT_HEIGHT, dragBegan, letGo, scrolled, WIDE_HEIGHT } from "@/features/map/card-rules";
 import { decorationUrl } from "@/features/map/decoration-url";
 import { decorationsByBend } from "@/features/map/decorations";
 import { figureBox, figureDecorations, figureMax, figuresByBend, sectionFigurePool, skiesByBend, wallAroundFigure } from "@/features/map/figures";
@@ -44,6 +46,7 @@ import { announcesGuess } from "@/features/map/guess-notice";
 import { MapBackdrop } from "@/features/map/map-backdrop";
 import {
   buildMapRows,
+  cardSectionAt,
   currentChapterId,
   focusOffset,
   type MapRow,
@@ -61,7 +64,7 @@ import {
 } from "@/features/map/map-rows";
 import { PaintingViewer } from "@/features/map/painting-viewer";
 import { pathButtonHeight } from "@/features/map/path-button";
-import { BAND_HEIGHT, SectionBand } from "@/features/map/section-band";
+import { SectionCard } from "@/features/map/section-card";
 import { SectionDivider } from "@/features/map/section-divider";
 import { sectionPlace } from "@/features/map/section-theme";
 import { SideDecoration } from "@/features/map/side-decoration";
@@ -71,7 +74,9 @@ import { OfflineBanner } from "@/features/offline/offline-banner";
 import { requireOnline } from "@/features/offline/require-online";
 import { PopupCard, StepPopup } from "@/features/map/step-popup";
 import { placePopup, type PopupAnchor } from "@/features/map/step-popup-place";
+import { tileSeen } from "@/features/map/tile-seen";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
+import { useCardCollapse } from "@/features/map/use-card-collapse";
 import { takePendingReveal, usePendingReveal } from "@/features/puzzle/pending-reveal";
 import { dropReviewRequest, requestReview, useReviewPrompt } from "@/features/review/review";
 import type { ShareMoment } from "@/features/share/use-share-painting";
@@ -81,7 +86,7 @@ import { titleSeen, useTitleDue } from "@/features/titles/title-seen";
 import { useOnline } from "@/lib/network";
 import { darkMapColors, spacing } from "@/theme";
 
-/** Where on the screen the map puts the step it scrolls to, as a share of the visible height. */
+/** Where on the screen the map puts the step it scrolls to, as a share of the height under the wide card. */
 const FOCUS_AT = 0.5;
 /** Back from a solve: the solved step is ticked once the puzzle screen has slid away… */
 const WAIT_MS = 450;
@@ -93,7 +98,8 @@ const CENTER_SLACK = 24;
 const RETURN_SIZE = 58;
 /** Under the first section. The tab bar sits below the list, not over it. */
 const LIST_BOTTOM = spacing.xxl;
-
+/** What the small section card uncovers at the top of the map. */
+const UNCOVERED = WIDE_HEIGHT - COMPACT_HEIGHT;
 
 /** A panel opened for a section. The id stays while the panel fades out. */
 type SectionPanel = { sectionId: string | null; open: boolean };
@@ -127,7 +133,7 @@ type JourneyMapProps = {
 
 /**
  * The whole journey as one list on a dark wall, climbed from the bottom: each section from its gate up
- * to its painting, the next section above it. The band at the top follows the section in the middle.
+ * to its painting, the next section above it. The card over its top follows the section in the middle.
  */
 export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = false }: JourneyMapProps) {
   const { t } = useTranslation();
@@ -159,10 +165,13 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
   const riveFigurePool = useMemo(() => riveFigureDecorations(), []);
   const currentRow = rows.find((row): row is StepRow => row.type === "step" && row.key === currentId);
 
+  // The list reaches up under the section card (specs/039-collapsing-section-card), with CARD_SPACE free above
+  // its first row whatever the card's size. Everything below counts in the part under the wide card: there
+  // a row stands at its offset less the scroll position, as in a list without that space.
   const [viewportHeight, setViewportHeight] = useState(0);
   // Before the list is measured (the very first scroll position): the window less the bars around it.
   const visibleHeight =
-    viewportHeight > 0 ? viewportHeight : windowHeight - insets.top - TOP_BAR_HEIGHT - BAND_HEIGHT - TAB_BAR_HEIGHT - insets.bottom;
+    (viewportHeight > 0 ? viewportHeight : windowHeight - insets.top - TOP_BAR_HEIGHT - TAB_BAR_HEIGHT - insets.bottom) - CARD_SPACE;
 
   // Open on the step to play, near the middle, without a visible scroll. With nothing left to play, on
   // the first step of the section the server points to.
@@ -171,16 +180,22 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
       currentRow ?? rows.find((row) => row.key === sections.find((s) => s.section_id === journey.focus_section_id)?.chapters[0]?.chapter_id);
     if (!target) return { row: 0, offset: 0 };
     // Exactly there, not at the top of the row it falls in: the rows of a section's start are tall, and
-    // the band would name the next section over a final step left low on the screen.
+    // the card would name the next section over a final step left low on the screen.
     const offset = focusOffset(rows, target, visibleHeight, FOCUS_AT, LIST_BOTTOM);
-    return { row: rowIndexAt(rows, offset), offset };
+    // Drawn from the top of the list on, under the card too.
+    return { row: rowIndexAt(rows, offset - CARD_SPACE), offset };
   });
 
   // The scroll position, for the wall (UI thread) and for decisions in JS.
   const scrollOffset = useSharedValue(first.offset);
   const scrollY = useRef(first.offset);
-  const [bandSection, setBandSection] = useState(() => sectionAt(rows, scrollY.current, visibleHeight));
+  const [cardSectionId, setCardSectionId] = useState(() => sections[sectionAt(rows, scrollY.current, visibleHeight)]!.section_id);
+  const shownSection = useRef(cardSectionId);
+  const collapse = useCardCollapse();
+  const { scroll: cardScroll, progress: cardProgress, expand: expandCard, release: releaseCard } = collapse;
+  const cardCompact = useRef(false);
   const [direction, setDirection] = useState<"up" | "down" | null>(null);
+  const shownDirection = useRef(direction);
   const [guess, setGuess] = useState<SectionPanel>(CLOSED);
   const [viewer, setViewer] = useState<ViewerPanel>({ ...CLOSED, unveiling: false, coins: 0, moment: null });
   /** The viewer to open once the guess modal is gone. */
@@ -194,11 +209,23 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
   const [stepAnim, setStepAnim] = useState<{ solvedId: string; nextId: string | null; phase: "wait" | "tick" | "glow" } | null>(null);
 
   const followScroll = useCallback(() => {
-    setBandSection(sectionAt(rows, scrollY.current, visibleHeight));
-    if (viewportHeight > 0) {
-      setDirection(currentRow ? stepDirection(currentRow, scrollY.current, visibleHeight) : null);
+    // Runs for every scroll event: React hears of it only when something changes.
+    const shown = sections.findIndex((section) => section.section_id === shownSection.current);
+    const index = shown < 0 ? sectionAt(rows, scrollY.current, visibleHeight) : cardSectionAt(rows, shown, scrollY.current, visibleHeight);
+    const id = sections[index]!.section_id;
+    if (id !== shownSection.current) {
+      shownSection.current = id;
+      setCardSectionId(id);
     }
-  }, [rows, currentRow, viewportHeight, visibleHeight]);
+    if (viewportHeight > 0) {
+      const more = cardCompact.current ? UNCOVERED : 0;
+      const next = currentRow ? stepDirection(currentRow, scrollY.current - more, visibleHeight + more) : null;
+      if (next !== shownDirection.current) {
+        shownDirection.current = next;
+        setDirection(next);
+      }
+    }
+  }, [sections, rows, currentRow, viewportHeight, visibleHeight]);
 
   const onScrolled = useCallback(
     (y: number) => {
@@ -224,14 +251,47 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
     {
       onScroll: (event) => {
         scrollOffset.value = event.contentOffset.y;
+        cardScroll.value = scrolled(cardScroll.value, event.contentOffset.y);
         scheduleOnRN(onScrolled, event.contentOffset.y);
       },
-      onBeginDrag: () => {
+      onBeginDrag: (event) => {
         cancelAnimation(glide);
+        cardScroll.value = dragBegan(cardScroll.value, event.contentOffset.y);
+      },
+      onEndDrag: (event) => {
+        // Let go standing still: no throw follows.
+        if (!event.velocity?.y) cardScroll.value = letGo(cardScroll.value);
+      },
+      onMomentumEnd: () => {
+        cardScroll.value = letGo(cardScroll.value);
       },
     },
     [onScrolled],
   );
+
+  const onCardSize = useCallback(
+    (compact: boolean) => {
+      cardCompact.current = compact;
+      followScroll();
+    },
+    [followScroll],
+  );
+  useAnimatedReaction(
+    () => cardScroll.value.compact,
+    (compact, before) => {
+      if (before !== null && compact !== before) scheduleOnRN(onCardSize, compact);
+    },
+    [onCardSize],
+  );
+  // The map in front (again): the wide card.
+  useEffect(() => {
+    if (focused) expandCard();
+  }, [focused, expandCard]);
+  // What hangs under the card goes up with it.
+  const underCard = useAnimatedStyle(() => ({ transform: [{ translateY: -UNCOVERED * cardProgress.value }] }));
+  useEffect(() => {
+    if (userId) tileSeen.start(userId, sections);
+  }, [userId, sections]);
 
   // The step to play can move without a scroll (a solve, a guess).
   useEffect(followScroll, [followScroll]);
@@ -240,6 +300,7 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
   /** Glides the list to a scroll position at a moderate pace (glide.ts); at once with Reduce Motion on. */
   const glideToOffset = useCallback(
     (offset: number) => {
+      releaseCard();
       if (reduceMotion) {
         listRef.current?.scrollToOffset({ offset, animated: false });
         return;
@@ -250,7 +311,7 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
       glide.value = 0;
       glide.value = withTiming(1, { duration: glideDuration(offset - scrollOffset.value), easing: Easing.inOut(Easing.cubic) });
     },
-    [reduceMotion, listRef, glide, glideFrom, glideTo, scrollOffset],
+    [reduceMotion, listRef, glide, glideFrom, glideTo, scrollOffset, releaseCard],
   );
   /** Where the list stands with a row in the middle of the screen (as near as its ends allow). */
   const rowOffset = useCallback((row: MapRow) => focusOffset(rows, row, visibleHeight, FOCUS_AT, LIST_BOTTOM), [rows, visibleHeight]);
@@ -566,6 +627,7 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
       anchor,
       side,
       scrollY: scrollOffset,
+      inset: CARD_SPACE,
       onStart: startStep,
       onClose: () => setPopup(null),
     };
@@ -586,10 +648,13 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
     return <StepPopup key={chapterId} chapterId={chapterId} number={number} total={steps} words={invite ? words : undefined} {...place} />;
   };
 
-  const band = sections[bandSection]!;
-  const bandPlace = sectionPlace(sections, bandSection);
+  // Gone from the list (the lessons skipped): the section now in the middle takes its place at the next look.
+  const cardIndex = Math.max(0, sections.findIndex((section) => section.section_id === cardSectionId));
+  const cardSection = sections[cardIndex]!;
+  const cardPlace = sectionPlace(sections, cardIndex);
   // A painting won by its last step has its name first in the viewer.
-  const bandUnveiling = pending?.sectionId === band.section_id || (viewer.open && viewer.unveiling && viewer.sectionId === band.section_id);
+  const cardUnveiling =
+    pending?.sectionId === cardSection.section_id || (viewer.open && viewer.unveiling && viewer.sectionId === cardSection.section_id);
   const viewerIndex = sections.findIndex((section) => section.section_id === viewer.sectionId);
   const viewerPlace = sectionPlace(sections, viewerIndex);
   const guessIndex = sections.findIndex((section) => section.section_id === guess.sectionId);
@@ -612,52 +677,60 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
         cleanStreak={journey.player.clean_streak}
         pending={pendingSync}
       />
-      <SectionBand
-        section={band}
-        number={bandPlace.number}
-        theme={bandPlace.theme}
-        holdReveal={
-          (guess.open && guess.sectionId === band.section_id) ||
-          nextViewer?.sectionId === band.section_id ||
-          (bandUnveiling && !band.guessed_correctly)
-        }
-        onSkip={lessonsFirst && isBasics(band) ? skipBasics : undefined}
-        // The guess is checked on the server: offline, a gentle "Internet needed" (specs/030-offline-play).
-        onGuess={() => requireOnline(toast, t) && setGuess({ sectionId: band.section_id, open: true })}
-        onOpenPainting={() => openPainting(band.section_id)}
-        onUrlExpired={onUrlExpired}
-      />
-      <View style={styles.list}>
-        <MapBackdrop scrollY={scrollOffset} />
-        <Animated.FlatList
-          ref={listRef}
-          data={rows}
-          renderItem={renderRow}
-          keyExtractor={(row) => row.key}
-          getItemLayout={(_, index) => ({ index, length: rows[index]!.height, offset: rows[index]!.offset })}
-          initialScrollIndex={first.row}
-          contentOffset={{ x: 0, y: first.offset }}
-          initialNumToRender={12}
-          windowSize={7}
-          // Knights, dots and decorations reach out of their rows: clipped rows (Android's default) would
-          // make them pop in.
-          removeClippedSubviews={false}
-          showsVerticalScrollIndicator={false}
-          ListFooterComponent={<View style={{ height: LIST_BOTTOM }} />}
-          onLayout={(event) => setViewportHeight(event.nativeEvent.layout.height)}
-          scrollEventThrottle={16}
-          onScroll={scrollHandler}
-        />
-        <View pointerEvents="none" style={styles.offlineBanner}>
-          <OfflineBanner />
+      <View style={styles.map}>
+        <View style={styles.list}>
+          <MapBackdrop scrollY={scrollOffset} inset={CARD_SPACE} />
+          <Animated.FlatList
+            ref={listRef}
+            data={rows}
+            renderItem={renderRow}
+            keyExtractor={(row) => row.key}
+            getItemLayout={(_, index) => ({ index, length: rows[index]!.height, offset: CARD_SPACE + rows[index]!.offset })}
+            initialScrollIndex={first.row}
+            contentOffset={{ x: 0, y: first.offset }}
+            initialNumToRender={12}
+            windowSize={7}
+            // Knights, dots and decorations reach out of their rows: clipped rows (Android's default) would
+            // make them pop in.
+            removeClippedSubviews={false}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.content}
+            ListFooterComponent={<View style={{ height: LIST_BOTTOM }} />}
+            onLayout={(event) => setViewportHeight(event.nativeEvent.layout.height)}
+            scrollEventThrottle={16}
+            onScroll={scrollHandler}
+          />
+          <Animated.View pointerEvents="none" style={[styles.offlineBanner, underCard]}>
+            <OfflineBanner />
+          </Animated.View>
+          {/* Offline solves are not doubled. */}
+          {online ? (
+            <Animated.View pointerEvents="none" style={[styles.boost, underCard]}>
+              <BoostChip boost={journey.boost} fetchedAt={fetchedAt} />
+            </Animated.View>
+          ) : null}
+          {popup ? renderPopup(popup) : null}
         </View>
-        {/* Offline solves are not doubled. */}
-        {online ? (
-          <View pointerEvents="none" style={styles.boost}>
-            <BoostChip boost={journey.boost} fetchedAt={fetchedAt} />
-          </View>
-        ) : null}
-        {popup ? renderPopup(popup) : null}
+        {/* Over the list, not above it: its size never moves the map. */}
+        <SectionCard
+          section={cardSection}
+          number={cardPlace.number}
+          theme={cardPlace.theme}
+          collapse={collapse}
+          userId={userId}
+          calm={focused && !pending && !viewer.open && !guess.open && !nextViewer && !titleDue}
+          holdReveal={
+            (guess.open && guess.sectionId === cardSection.section_id) ||
+            nextViewer?.sectionId === cardSection.section_id ||
+            (cardUnveiling && !cardSection.guessed_correctly)
+          }
+          onSkip={lessonsFirst && isBasics(cardSection) ? skipBasics : undefined}
+          // The guess is checked on the server: offline, a gentle "Internet needed" (specs/030-offline-play).
+          onGuess={() => requireOnline(toast, t) && setGuess({ sectionId: cardSection.section_id, open: true })}
+          onGuessWaiting={() => toast.show({ title: t("section.guessNeedsTile"), tone: "info" })}
+          onOpenPainting={() => openPainting(cardSection.section_id)}
+          onUrlExpired={onUrlExpired}
+        />
       </View>
 
       {/* The step to play is off screen: a button at the bottom right glides back to it, its arrow pointing the way. */}
@@ -726,9 +799,11 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: darkMapColors.background },
+  map: { flex: 1 },
   list: { flex: 1, overflow: "hidden" },
-  offlineBanner: { position: "absolute", top: spacing.sm, left: 0, right: 0, alignItems: "center" },
-  boost: { position: "absolute", top: spacing.sm, right: spacing.lg },
+  content: { paddingTop: CARD_SPACE },
+  offlineBanner: { position: "absolute", top: CARD_SPACE + spacing.sm, left: 0, right: 0, alignItems: "center" },
+  boost: { position: "absolute", top: CARD_SPACE + spacing.sm, right: spacing.lg },
   place: { position: "absolute" },
   wipe: { position: "absolute", backgroundColor: darkMapColors.background },
   returnHost: { position: "absolute", right: spacing.lg, bottom: spacing.lg },

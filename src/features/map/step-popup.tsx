@@ -30,6 +30,8 @@ type PopupPlaceProps = {
   side: "below" | "above";
   /** The list's scroll position: the popup moves with the step. */
   scrollY: SharedValue<number>;
+  /** The list's own free space above its first row. */
+  inset: number;
   onStart: () => void;
   onClose: () => void;
 };
@@ -89,13 +91,13 @@ type PopupCardProps = PopupPlaceProps & {
  * The popup a playable step opens on the map, as on Duolingo: in the section's colour, pointing at the
  * step, with what it is about and a Start button. A tap anywhere else closes it.
  */
-export function PopupCard({ title, line, start, note = null, theme, anchor, side, scrollY, onStart, onClose }: PopupCardProps) {
+export function PopupCard({ title, line, start, note = null, theme, anchor, side, scrollY, inset, onStart, onClose }: PopupCardProps) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const box = popupBox(anchor.x, width, spacing.lg, MAX_WIDTH, ARROW_INSET);
 
   const follow = useAnimatedStyle(() => ({
-    transform: [{ translateY: (side === "below" ? anchor.bottom : anchor.top) - scrollY.value }],
+    transform: [{ translateY: inset + (side === "below" ? anchor.bottom : anchor.top) - scrollY.value }],
   }));
 
   return (

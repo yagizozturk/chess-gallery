@@ -11,7 +11,7 @@ export function CollectionBadge() {
   return (
     <View style={styles.badge} accessibilityLabel={t("map.fullCollection")}>
       <StarGlyph size={13} color={mapColors.giltDark} />
-      <AppText style={styles.label}>{t("map.fullCollection")}</AppText>
+      <AppText style={styles.label} numberOfLines={1} maxFontSizeMultiplier={1.15}>{t("map.fullCollection")}</AppText>
     </View>
   );
 }
@@ -33,5 +33,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: mapColors.gilt,
   },
-  label: { fontSize: 11, fontWeight: "700", letterSpacing: 0.6, color: mapColors.giltDark, textTransform: "uppercase" },
+  label: { fontSize: 11, lineHeight: 15, fontWeight: "700", letterSpacing: 0.6, color: mapColors.giltDark, textTransform: "uppercase" },
 });

@@ -3,6 +3,7 @@ import { describe, expect, it } from "@jest/globals";
 import type { Journey, JourneySection } from "@/api/types";
 import {
   buildMapRows,
+  cardSectionAt,
   currentChapterId,
   FINAL_CANVAS,
   FINAL_CENTER,
@@ -10,6 +11,7 @@ import {
   focusOffset,
   rowIndexAt,
   DIVIDER_HEIGHT,
+  SECTION_SLACK,
   sectionAt,
   sidePlaces,
   STEP_HEIGHT,
@@ -141,6 +143,17 @@ describe("scroll position", () => {
     expect(sectionAt(rows, boundary - 351, 700)).toBe(1);
     expect(sectionAt(rows, boundary - 350, 700)).toBe(0);
     expect(sectionAt([], 0, 700)).toBe(0);
+  });
+
+  it("keeps the card's section until the middle of the screen is well inside the next one", () => {
+    const border = rows[firstOfA]!.offset - 350;
+    // Back and forth around the border: whichever it shows stays.
+    for (const y of [border, border - 20, border + 20, border - 5, border + SECTION_SLACK - 1]) {
+      expect(cardSectionAt(rows, 1, y, 700)).toBe(1);
+    }
+    expect(cardSectionAt(rows, 1, border + SECTION_SLACK, 700)).toBe(0);
+    expect(cardSectionAt(rows, 0, border - 20, 700)).toBe(0);
+    expect(cardSectionAt(rows, 0, border - SECTION_SLACK - 1, 700)).toBe(1);
   });
 
   it("says where an off-screen step is", () => {
