@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import sharp from "sharp";
+
+import { cutPainting } from "./cut.ts";
 
 export const TILES_BUCKET = "tiles";
 
@@ -12,7 +13,6 @@ export type SliceResult = { rows: number; cols: number; width: number; height: n
  * full.webp, n = sections.tile_version + 1. Then sets the section's tile_version and the painting's
  * width, height and storage_path, and removes older versions. A new version means a new path, so
  * images cached on devices never show an old slicing.
- * Tile edges are rounded to whole pixels, so neighbouring tiles may differ by 1 px.
  */
 export async function slicePainting(client: SupabaseClient, options: SliceOptions): Promise<SliceResult> {
   const sectionId = options.sectionId.toLowerCase();
@@ -33,31 +33,11 @@ export async function slicePainting(client: SupabaseClient, options: SliceOption
   const version = (section.tile_version as number) + 1;
   const prefix = `${sectionId}/v${version}`;
 
-  // Resize once; every tile is cut from this image.
-  const { data: resized, info } = await sharp(options.image)
-    .rotate() // apply EXIF orientation
-    .resize({ width: maxSide, height: maxSide, fit: "inside", withoutEnlargement: true })
-    .toBuffer({ resolveWithObject: true });
-  const width = info.width;
-  const height = info.height;
-
+  const { width, height, full, tiles } = await cutPainting({ image: options.image, rows, cols, maxSide, quality });
   const uploads: { path: string; body: Buffer }[] = [
-    { path: `${prefix}/full.webp`, body: await sharp(resized).webp({ quality }).toBuffer() },
+    { path: `${prefix}/full.webp`, body: full },
+    ...tiles.map((body, index) => ({ path: `${prefix}/${index}.webp`, body })),
   ];
-
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const left = Math.round((c * width) / cols);
-      const top = Math.round((r * height) / rows);
-      const right = Math.round(((c + 1) * width) / cols);
-      const bottom = Math.round(((r + 1) * height) / rows);
-      const body = await sharp(resized)
-        .extract({ left, top, width: right - left, height: bottom - top })
-        .webp({ quality })
-        .toBuffer();
-      uploads.push({ path: `${prefix}/${r * cols + c}.webp`, body });
-    }
-  }
 
   const storage = client.storage.from(BUCKET);
   for (const upload of uploads) {
