@@ -4,6 +4,7 @@
  */
 import { Chess, type Square } from "chess.js";
 
+import { findLesson } from "../../src/features/basics/lessons.ts";
 import { sql } from "./stack.ts";
 
 /** Seed puzzles with a clear picture, short enough to play by tapping. */
@@ -131,9 +132,25 @@ export function seedRivals(): void {
 
 /** The board (testID chess-board) on the simulator's screen, in points. Maestro takes no computed place inside an element. */
 const BOARD = { x: 21, y: 251, square: 45 };
+/** A lesson's board (specs/038-learn-the-basics) stands a little lower. */
+const LESSON_BOARD = { ...BOARD, y: 258 };
 
 /** Where to tap for a move, in points on the screen. */
 type Tap = { from: string; to: string; promotion: string };
+
+function pointOf(square: string, board: typeof BOARD, black = false): string {
+  const column = "abcdefgh".indexOf(square[0]!);
+  const row = 8 - Number(square[1]);
+  const middle = (start: number, cell: number) => Math.round(start + ((black ? 7 - cell : cell) + 0.5) * board.square);
+  return `${middle(board.x, column)},${middle(board.y, row)}`;
+}
+
+/** A lesson's moves, as src/features/basics/lessons.ts has them. */
+export function lessonMoves(id: string): { moves: Tap[] } {
+  const found = findLesson(id);
+  if (!found) throw new Error(`No such lesson: ${id}`);
+  return { moves: found.lesson.solution.map((uci) => ({ from: pointOf(uci.slice(0, 2), LESSON_BOARD), to: pointOf(uci.slice(2, 4), LESSON_BOARD), promotion: "" })) };
+}
 
 /** The player's moves of the puzzle on screen, and a legal move that is not the right one. */
 export function solution(userId: string): { moves: Tap[]; wrong: Tap } {
@@ -145,12 +162,7 @@ export function solution(userId: string): { moves: Tap[]; wrong: Tap } {
   const play = (uci: string) => chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
   if (setup) play(setup);
   const black = chess.turn() === "b";
-  const point = (square: string) => {
-    const column = "abcdefgh".indexOf(square[0]!);
-    const row = 8 - Number(square[1]);
-    const middle = (start: number, cell: number) => Math.round(start + ((black ? 7 - cell : cell) + 0.5) * BOARD.square);
-    return `${middle(BOARD.x, column)},${middle(BOARD.y, row)}`;
-  };
+  const point = (square: string) => pointOf(square, BOARD, black);
   const tap = (uci: string): Tap => ({ from: point(uci.slice(0, 2)), to: point(uci.slice(2, 4)), promotion: uci[4] ?? "" });
   const uci = line.trim().split(/\s+/);
   // A quiet move of a piece: no capture, no check, nothing that could pass for a solution.

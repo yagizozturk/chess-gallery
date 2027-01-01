@@ -4,7 +4,7 @@ Uygulamadaki bütün ekranlar, pencereler ve önemli durumlar. Görüntüler Tü
 
 - [Yenilemek](#yenilemek)
 - [Genel harita](#genel-harita)
-- [1. İlk açılış](#1-ilk-açılış) · [2. Harita](#2-harita) · [3. Puzzle](#3-puzzle) · [4. Sonuç](#4-sonuç) · [5. Tablo](#5-tablo) · [6. Galerim](#6-galerim) · [7. Sıralama](#7-sıralama) · [8. Profil](#8-profil)
+- [1. İlk açılış](#1-ilk-açılış) · [2. Harita](#2-harita) · [3. Puzzle](#3-puzzle) · [4. Sonuç](#4-sonuç) · [5. Tablo](#5-tablo) · [6. Galerim](#6-galerim) · [7. Sıralama](#7-sıralama) · [8. Profil](#8-profil) · [10. Dersler](#10-dersler)
 - [Otomatik ulaşılamayanlar](#otomatik-ulaşılamayanlar)
 
 ## Yenilemek
@@ -38,6 +38,7 @@ flowchart LR
   yukleme -- "hata" --> hata[Bağlantı hatası]
   hata -- "Tekrar dene" --> yukleme
   karsilama --> seviye[Seviye seçimi] -- "ilk bulmaca" --> puzzle
+  seviye -- "New to chess: ilk ders" --> ders[Ders] --> harita
 
   subgraph sekmeler [Alt sekmeler]
     harita[Harita]
@@ -47,6 +48,7 @@ flowchart LR
   end
 
   harita --> adim[Adım penceresi] --> puzzle[Puzzle] --> sonuc[Sonuç]
+  harita --> dersp[Ders penceresi] --> ders
   sonuc --> kutlama[Unvan / seri ekranları] --> harita
   sonuc --> harita
   harita --> tahmin[Tahmin penceresi] --> tablo[Tablo görüntüleyici] --> harita
@@ -67,7 +69,7 @@ flowchart LR
 | [Karşılama](01-onboarding/02-karsilama.png) | Oyunu tanıtır | Açılış, çıkış yapma, hesap silme | Seviye seçimi, Hesapla giriş |
 | [Hesapla giriş](01-onboarding/03-hesapla-giris.png) | Kayıtlı hesapla devam | "Zaten hesabım var" | Harita (hesap bulunursa), Seviye seçimi (bulunmazsa), "Vazgeç" ile Karşılama |
 | [Seviye seçimi](01-onboarding/04-seviye-secimi.png) | Başlangıç seviyesi, buton kapalı | "Başla" | Seviye seçildi, geri butonu |
-| [Seviye seçildi](01-onboarding/05-seviye-secildi.png) | Buton açık | Bir seviyeye dokununca | İlk bulmaca (bir kere), sonra Harita |
+| [Seviye seçildi](01-onboarding/05-seviye-secildi.png) | Buton açık | Bir seviyeye dokununca | İlk bulmaca (bir kere; "New to chess" seçilirse [ilk ders](#10-dersler)), sonra Harita |
 | [Seviye kaydedilemedi](01-onboarding/06-seviye-kayit-hatasi.png) | Hata, butonun üstünde | "Devam", bağlantı kesikse | "Tekrar dene" |
 | [İlk açılışta bağlantı hatası](01-onboarding/07-ilk-acilis-hatasi.png) | Oyuncu oluşturulamadı | Açılış | "Tekrar dene" |
 
@@ -305,6 +307,52 @@ flowchart LR
   P -- "Çıkış yap" --> C[Çıkış uyarısı] --> K
   C -- "Vazgeç" --> P
   P -- "Apple / Google" --> X[Sistemin giriş penceresi] --> P
+```
+
+## 10. Dersler
+
+![Dersler](10-dersler/_akis.png)
+
+"Learn the Basics" (specs/038-learn-the-basics): sadece seviye ekranında "New to chess" seçen görür. Görüntüler İngilizce, uygulama gibi. 9 numara bonus oyunlarının akışına ayrıldı.
+
+| Görüntü | Ne işe yarar | Nereden gelinir | Nereye gidilir |
+| --- | --- | --- | --- |
+| [Seviye: New to chess](10-dersler/01-yeni-baslayan.png) | Taşları bilmeyen için en üstteki seçenek | "Start" | "Continue" ile ilk ders (bir kere) |
+| [İlk ders: göster](10-dersler/02-ilk-ders.png) | Taşın gidebildiği kareler sırayla yanar, sonra ok çizilir | Seviye seçimi, Ders penceresi | Yanlış hamle, İlk parça, geri butonuyla Harita |
+| [Yanlış hamle ve nedeni](10-dersler/03-yanlis-hamle.png) | Taş geri kaydı, balon nedenini söylüyor; deneme sınırsız | Yanlış hamle | Aynı ders |
+| [İlk parça](10-dersler/04-ilk-parca.png) | Dersin karesi açılır; ilkinde "Your first piece!" | Doğru hamle | "Next" ile sıradaki ders |
+| [Parlayan kareye git](10-dersler/05-parlayan-kare.png) | Ok yok, hedef kare parlar; iki yanlıştan sonra ok çıkar | "Next" | Parça, sıradaki ders |
+| [Taş alma](10-dersler/06-tas-alma.png) | Alınacak taşın karesi parlar | "Next" | Parça, sıradaki ders |
+| [Kale oyunu](10-dersler/07-kale-oyunu.png) | Üç hamlede üç yıldız; rakip oynamaz | "Next" | Taş öğrenildi |
+| [Taş öğrenildi](10-dersler/08-tas-ogrenildi.png) | Her taşın 4. dersinden sonra, konfetiyle | Mini oyun | "Next" ile sıradaki taş, geri butonuyla Harita |
+| [Haritada dersler](10-dersler/09-haritada-dersler.png) | Bölüm en altta, kendi renginde; adımlarda taşın ikonu | Dersten geri | Ders penceresi, Atlama uyarısı, sekmeler |
+| [Ders penceresi](10-dersler/10-ders-penceresi.png) | Taş ve "Lesson n of 24" | Altın adım; bitmiş adımda "Play again" | "Start" ile ders, dışına dokununca Harita |
+| [Atlama uyarısı](10-dersler/11-atlama-uyarisi.png) | Derslerin haritadan kalkacağını söyler | "I already know this" | "Skip" ile 1. bölüm, "Keep learning" ile Harita |
+| [Fil oyunu](10-dersler/12-fil-oyunu.png) | Fil geçtiği kareleri boyar | "Next" | Taş öğrenildi |
+| [Vezir oyunu](10-dersler/13-vezir-oyunu.png) | Üç taşı tek tek alır | "Next" | Taş öğrenildi |
+| [At oyunu](10-dersler/14-at-oyunu.png) | Taşların üstünden zıplar, L yolu çizilir | "Next" | Taş öğrenildi |
+| [Piyon oyunu](10-dersler/15-piyon-oyunu.png) | Atı alır, son kareye koşar, vezir olur | "Next" | Taş öğrenildi |
+| [Bildirim: önce dersler](10-dersler/16-kilitli-bolum-bildirimi.png) | Diğer bölümler dersler bitene kadar kilitli | 1. bölümün adımı | Kendiliğinden kapanır |
+| [Şah: tehdit altındaki kareler](10-dersler/17-sah-tehdit.png) | Kırmızı karelere gidemez | Ders penceresi | Parça, sıradaki ders |
+| [Şah mat](10-dersler/18-mat.png) | Okla gösterilen tek hamlelik mat | "Next" | Parça, sıradaki ders |
+| [Son parça](10-dersler/19-son-parca.png) | 24. dersin sonu | Şah oyunu | "See the painting" ile Tablo açıldı |
+| [Tablo açıldı](10-dersler/20-tablo-acildi.png) | Tablonun adı ilk kez burada | Son parça | "Share", "Continue" ile Harita |
+| [İlk bulmacaya davet](10-dersler/21-ilk-bulmacaya-davet.png) | Harita ilk gerçek adıma kayar, penceresi açık | Tablo açıldı | "Solve a puzzle" ile Puzzle |
+| [Biten bölüm](10-dersler/22-biten-bolum.png) | Dersler tikli kalır, tekrar oynanabilir | Aşağı kaydırınca | Ders penceresi, Tablo |
+| [Galeride](10-dersler/23-galeride.png) | Tablo duvarda, sayıya girmeden | "Gallery" sekmesi | Tablo detayı |
+
+```mermaid
+flowchart LR
+  S[Seviye: New to chess] -- "Continue" --> D[Ders]
+  D -- "yanlış hamle" --> Y[Nedeni] --> D
+  D -- "doğru hamle" --> P[Açılan parça] -- "Next" --> D
+  D -- "geri" --> M[Harita]
+  P -- "geri" --> M
+  M -- "altın ya da bitmiş adım" --> W[Ders penceresi] --> D
+  M -- "I already know this" --> A[Atlama uyarısı]
+  A -- "Skip" --> B[1. bölüm]
+  A -- "Keep learning" --> M
+  P -- "24. ders" --> T[Tablo açıldı] -- "Continue" --> I[İlk bulmacaya davet] --> Z[Puzzle]
 ```
 
 ## Otomatik ulaşılamayanlar

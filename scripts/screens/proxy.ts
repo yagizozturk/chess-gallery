@@ -14,6 +14,7 @@
  *   caught    {}            waits for that picture
  *   wait      ms            answers after that long: a pause for the flow
  *   solution  {}            where to tap to solve the puzzle on screen, and a wrong move
+ *   lesson    "rook-1"      where to tap to play that lesson of "Learn the Basics"
  *   expire    {}            the attempt on screen has been idle too long
  *   empty     { empty }     every painting off the map, or back on it
  *   quiet     { quiet }     nobody has won a brush this week, or back again
@@ -26,7 +27,7 @@ import { dirname, join } from "node:path";
 
 import sharp from "sharp";
 
-import { expireAttempt, type PlayerState, preparePlayer, setMapEmpty, setQuietWeek, solution } from "./players.ts";
+import { expireAttempt, lessonMoves, type PlayerState, preparePlayer, setMapEmpty, setQuietWeek, solution } from "./players.ts";
 import { API_PORT, PROXY_PORT } from "./stack.ts";
 
 const CONTROL = "/__screens/";
@@ -130,6 +131,8 @@ export async function startProxy({ simulator, shots }: { simulator: string; shot
         return {};
       case "solution":
         return solution(userId);
+      case "lesson":
+        return lessonMoves(String(body));
       case "expire":
         expireAttempt(userId);
         return {};

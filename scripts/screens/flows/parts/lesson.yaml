@@ -1,0 +1,14 @@
+# The lesson LESSON of "Learn the Basics", on screen with no move made: played to its end, its tile open.
+appId: com.chessgallery.app
+---
+- runScript: { file: control.js, env: { ACTION: lesson, BODY: "${JSON.stringify(LESSON)}" } }
+- evalScript: "${output.move = 0}"
+- repeat:
+    while: { true: "${output.move < output.answer.moves.length}" }
+    commands:
+      - runFlow: { file: move.yaml, env: { FROM: "${output.answer.moves[output.move].from}", TO: "${output.answer.moves[output.move].to}" } }
+      # The king's game: black answers.
+      - runFlow: { file: wait.yaml, env: { MS: "1500" } }
+      - evalScript: "${output.move = output.move + 1}"
+- extendedWaitUntil: { visible: "Next|See the painting", timeout: 10000 }
+- runFlow: { file: wait.yaml, env: { MS: "2000" } }
