@@ -1,5 +1,5 @@
 /**
- * Writes src/features/licenses/notices.json, the data of the Licences screen (Settings → Licences).
+ * Writes src/features/licenses/notices.json, the data of the Licenses screen (Profile → Licenses).
  *
  *   npm run licenses        (about a minute: it builds the iOS and Android bundles)
  *

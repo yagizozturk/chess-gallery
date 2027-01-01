@@ -32,7 +32,7 @@ Satranç kurallarını hiç bilmeyen oyuncuya taşları 24 kısa, animasyonlu de
 ## Tablo
 - FR-030 Hokusai, "The Great Wave off Kanagawa", 4 satır x 6 sütun, The Met Open Access (CC0, 45434). `paintings.json`'a konamaz (test yakalar).
 - FR-031 Görsel uygulamanın içinde (`assets/basics`), dersler internetsiz çalışır.
-- FR-032 Tablonun ve ressamın adı 24. ders bitene kadar hiçbir ekranda, erişilebilirlik etiketinde yok; paylaşım kartında hiç yok. Licences'ta da adsız: "The painting in Learn the Basics" (bağlantısı müzenin sayfasını açar). Rastgele oyuncu adlarında "Hokusai" yerine "Cassatt". Resmin içindeki Japonca başlık ve imza iki parçada: en son açılan ikisi.
+- FR-032 Tablonun ve ressamın adı 24. ders bitene kadar hiçbir ekranda, erişilebilirlik etiketinde yok; paylaşım kartında hiç yok. Licenses'ta da adsız: "The painting in Learn the Basics" (bağlantısı müzenin sayfasını açar). Rastgele oyuncu adlarında "Hokusai" yerine "Cassatt". Resmin içindeki Japonca başlık ve imza iki parçada: en son açılan ikisi.
 - FR-033 Ad, müze ve bilgi maddeleri `src/features/basics/painting.ts`'te, adın geçtiği tek dosya (test yakalar); kontrol listesi specs/032-painting-screens/facts-review.md'de.
 
 ## Kayıt

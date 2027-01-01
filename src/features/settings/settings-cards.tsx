@@ -160,7 +160,7 @@ function CheckerTile() {
 
 const SWATCHES_PER_ROW = 5;
 
-/** Board colour (specs/021-board-themes): the themes as small 2x2 boards in their frames, five to a row; the picked one in gold. */
+/** Board color (specs/021-board-themes): the themes as small 2x2 boards in their frames, five to a row; the picked one in gold. */
 function BoardThemePicker() {
   const { t } = useTranslation();
   const picked = useBoardTheme();

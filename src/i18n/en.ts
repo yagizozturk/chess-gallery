@@ -92,7 +92,7 @@ export const en = {
     boardSection: "Board",
     coordinatesLabel: "Square names",
     coordinatesHint: "a–h and 1–8 on the edge of the board.",
-    boardThemeLabel: "Board colour",
+    boardThemeLabel: "Board color",
     boardThemes: {
       lavender: "Lavender",
       walnut: "Walnut",
@@ -171,8 +171,8 @@ export const en = {
     deleteFailedTitle: "Couldn't delete your account",
   },
   licenses: {
-    title: "Licences",
-    intro: "Chess Gallery is made with the work of these people and projects. Tap one to read its licence.",
+    title: "Licenses",
+    intro: "Chess Gallery is made with the work of these people and projects. Tap one to read its license.",
     art: "Artwork and fonts",
     libraries: "Open-source software",
   },

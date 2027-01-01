@@ -6,6 +6,6 @@
 - [x] T005 Kayıt ve gönderme, yeni telefon kuralı
 - [x] T006 Ders ekranı ve yeni efektler
 - [x] T007 Harita, atlama, tablo açılışı, ilk gerçek bulmaca
-- [x] T008 Galeri, paylaşım, Licences
+- [x] T008 Galeri, paylaşım, Licenses
 - [x] T009 Seviye ekranı, PostHog
 - [x] T010 claude.md, ekran haritası, simülatörde 24 ders
