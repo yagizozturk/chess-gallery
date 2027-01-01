@@ -56,12 +56,8 @@ const REVEALED = {
   museum: "The Metropolitan Museum of Art, New York",
   facts: [
     { kind: "look", heading: "Find the tiny mountain", body: "Mount Fuji sits small and calm in the hollow of the giant wave." },
-    { kind: "technique", heading: "A rare new blue", body: "It uses Prussian blue, a colour that had only just reached Japan. It was rare and expensive." },
-    {
-      kind: "matters",
-      heading: "Japan's most famous print",
-      body: "It is the most celebrated of all Japanese prints. In 1905 part of it was on the cover of Debussy's La Mer.",
-    },
+    { kind: "technique", heading: "A bold new blue", body: "It uses Prussian blue, an imported colour that had recently become popular in Japan." },
+    { kind: "matters", heading: "Japan's most famous print", body: "In 1905, part of it appeared on the cover of Debussy's La Mer." },
   ],
   full_image_url: "bundle:basics/full",
 } satisfies Partial<PaintingInfo>;
