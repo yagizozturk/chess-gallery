@@ -5,7 +5,19 @@ import Animated, { type SharedValue, useAnimatedStyle, useSharedValue } from "re
 import Svg, { Path } from "react-native-svg";
 
 import { type BoardEvent, type BoardEventOf, eventOf, eventsOf } from "@/features/puzzle/board/effects/events";
-import { barTransform, clamp01, easeOutCubic, type EffectLayerProps, envelope, type Point, squareCenter, useMoments, useTimers } from "@/features/puzzle/board/effects/layout";
+import {
+  arrowPath,
+  barTransform,
+  clamp01,
+  easeOutCubic,
+  type EffectLayerProps,
+  envelope,
+  knightCorner,
+  type Point,
+  squareCenter,
+  useMoments,
+  useTimers,
+} from "@/features/puzzle/board/effects/layout";
 import { after, linear, to } from "@/features/puzzle/board/effects/motion";
 import { PIN_MS, THREAT_MS } from "@/features/puzzle/board/effects/timing";
 import { boardColors } from "@/theme";
@@ -184,35 +196,14 @@ export const KnightArrows = memo(function KnightArrows({ events, squareSize, ori
   );
 });
 
-/** The knight's L (two squares one way, then one across) and the arrowhead at its end, as SVG paths. */
-function knightPath(knight: Point, target: Point, squareSize: number): { line: string; head: string } {
-  const dx = target.x - knight.x;
-  const dy = target.y - knight.y;
-  // The long leg first.
-  const corner = Math.abs(dx) > Math.abs(dy) ? { x: target.x, y: knight.y } : { x: knight.x, y: target.y };
-  const toward = (from: Point, toPoint: Point, by: number): Point => {
-    const length = Math.hypot(toPoint.x - from.x, toPoint.y - from.y) || 1;
-    return { x: from.x + ((toPoint.x - from.x) / length) * by, y: from.y + ((toPoint.y - from.y) / length) * by };
-  };
-  const start = toward(knight, corner, squareSize * 0.28);
-  const tip = toward(target, corner, squareSize * 0.22);
-  const head = squareSize * 0.26;
-  const back = toward(tip, corner, head);
-  // The arrowhead's two wings, square to the last leg.
-  const nx = (tip.y - back.y) / head;
-  const ny = -(tip.x - back.x) / head;
-  const wing = head * 0.75;
-  const end = toward(tip, corner, head * 0.6);
-  return {
-    line: `M ${start.x} ${start.y} L ${corner.x} ${corner.y} L ${end.x} ${end.y}`,
-    head: `M ${tip.x} ${tip.y} L ${back.x + nx * wing} ${back.y + ny * wing} L ${back.x - nx * wing} ${back.y - ny * wing} Z`,
-  };
-}
-
 function KnightArrow({ knight, target, at, squareSize }: { knight: Point; target: Point; at: number; squareSize: number }) {
   const progress = useProgress(at, THREAT_MS);
   const board = squareSize * 8;
-  const { line, head } = knightPath(knight, target, squareSize);
+  const { line, head } = arrowPath([knight, knightCorner(knight, target), target], {
+    inset: squareSize * 0.28,
+    tipInset: squareSize * 0.22,
+    head: squareSize * 0.26,
+  });
   const style = useAnimatedStyle(() => {
     const p = progress.get();
     if (p <= 0 || p >= 1) return { opacity: 0 };
