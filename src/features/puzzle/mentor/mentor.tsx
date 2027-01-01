@@ -38,6 +38,8 @@ export type MentorStatus = {
   tone: "plain" | "correct" | "wrong";
   /** A sentence to read, not a call: smaller letters, on three lines. */
   long?: boolean;
+  /** No game text takes its place (the first puzzle's greeting, specs/037-first-open). */
+  alone?: boolean;
 };
 
 type MentorProps = {
@@ -65,7 +67,8 @@ const LINE_COLORS: Record<BubbleLine["kind"], string> = {
 
 export function Mentor({ events, status, watch, width, voiceText = null }: MentorProps) {
   const { t } = useTranslation();
-  const said = useBubbleLine(events);
+  const line = useBubbleLine(events);
+  const said = status.alone ? null : line;
   const pop = useSharedValue(1);
 
   const lineText = (line: BubbleLine) => {

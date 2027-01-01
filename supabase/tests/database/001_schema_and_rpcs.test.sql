@@ -120,7 +120,7 @@ select throws_ok($$ select * from public.start_puzzle_attempt((select (v #>> '{}
 
 -- Assignment: asking again gives the same puzzle
 insert into t select 'p1', to_jsonb(x) from public.next_puzzle_for_chapter((select (v #>> '{}')::uuid from t where k = 'ch1_1')) x;
-select ok((select abs((v ->> 'puzzle_rating')::int - 1400) <= 150 from t where k = 'p1'), 'puzzle within ±150 of the rating');
+select ok((select (v ->> 'puzzle_rating')::int between 1000 and 1300 from t where k = 'p1'), 'the first puzzle is a little under the level (024_first_puzzle)');
 select is((select (v ->> 'already_completed')::boolean from t where k = 'p1'), false, 'chapter not completed yet');
 select is((select v ->> 'started_at' from t where k = 'p1'), null, 'next_puzzle_for_chapter does not start the clock');
 select is(
@@ -189,6 +189,7 @@ select is((select (v -> 'streak' ->> 'current')::int from t where k = 'r1b'), 1,
 
 -- Failed first try on chapter 2
 insert into t select 'p2', to_jsonb(x) from public.start_puzzle_attempt((select (v #>> '{}')::uuid from t where k = 'ch1_2')) x;
+select ok((select abs((v ->> 'puzzle_rating')::int - (select (r.v ->> 'rating_after')::float8 from t r where r.k = 'r1')) <= 150 from t where k = 'p2'), 'from then on a puzzle within ±150 of the rating');
 insert into t
 select 'r2', public.save_puzzle_attempt((v ->> 'attempt_id')::uuid, 'failed', 0, 0, 1, 0, 0) from t where k = 'p2';
 select is((select (v ->> 'rated')::boolean from t where k = 'r2'), true, 'failed first try is rated');

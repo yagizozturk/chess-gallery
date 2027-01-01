@@ -2,7 +2,7 @@ import { createAudioPlayer } from "expo-audio";
 import { useEffect } from "react";
 
 import { getSoundEnabled } from "@/features/settings/sound-setting";
-import { whenSplashGone } from "@/features/splash/app-splash";
+import { useSplashIsUp } from "@/features/splash/app-splash";
 
 // The map's opening sound (assets/audio/journey_open.wav, specs/031-character-voice): once a launch,
 // when the map is first seen, after the splash has left. Coming back to the map (another tab, a puzzle)
@@ -32,8 +32,8 @@ function playOnce() {
 
 /** On the map screen once its map is shown (`shown`): the opening sound, the first time in this launch. */
 export function useJourneyOpenSound(shown: boolean) {
+  const seen = !useSplashIsUp() && shown;
   useEffect(() => {
-    if (!shown || played) return;
-    return whenSplashGone(playOnce);
-  }, [shown]);
+    if (seen) playOnce();
+  }, [seen]);
 }

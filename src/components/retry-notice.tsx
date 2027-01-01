@@ -11,6 +11,8 @@ const MIN_BUSY_MS = 500;
 type RetryNoticeProps = {
   title: string;
   message?: string;
+  /** The button's text; "Try again" without one. */
+  retryLabel?: string;
   onRetry: () => unknown;
 };
 
@@ -18,7 +20,7 @@ type RetryNoticeProps = {
  * What a screen says when it has nothing to show (an error, no connection, nothing there): a line or two
  * in plain words and "Try again". Never the error's own text: that goes to Sentry (error-tracking.ts).
  */
-export function RetryNotice({ title, message, onRetry }: RetryNoticeProps) {
+export function RetryNotice({ title, message, retryLabel, onRetry }: RetryNoticeProps) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
 
@@ -41,7 +43,7 @@ export function RetryNotice({ title, message, onRetry }: RetryNoticeProps) {
           {message}
         </AppText>
       ) : null}
-      <Button title={t("common.retry")} loading={busy} onPress={() => void retry()} />
+      <Button title={retryLabel ?? t("common.retry")} loading={busy} onPress={() => void retry()} />
     </>
   );
 }

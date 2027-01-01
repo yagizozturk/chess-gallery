@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/app-text";
+import { useFirstOpenWaiting } from "@/features/onboarding/first-open";
 import { playFonts, spacing, tabBarColors } from "@/theme";
 
 const ICON = 42;
@@ -25,9 +26,11 @@ const TABS: Record<TabName, { label: "tabs.map" | "tabs.gallery" | "tabs.leaderb
 /**
  * The tab bar: a dark rounded bar on the map's wall, full-colour icons with their names under them, the
  * open tab on a lighter purple. Sits under the screens, not over them. Silent: no click between tabs.
+ * Not there while the first puzzle is about to open over the map (specs/037-first-open).
  */
 export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const { t } = useTranslation();
+  if (useFirstOpenWaiting()) return null;
   return (
     <View style={[styles.wall, { paddingBottom: Math.max(insets.bottom - spacing.md, spacing.md) }]}>
       <View style={styles.bar} role="tablist">

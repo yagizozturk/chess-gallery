@@ -417,7 +417,6 @@ export const tr: Partly<Translation> = {
     playedElsewhere_one: "Bu adım başka bir cihazda oynandı",
     playedElsewhere_other: "{{count}} adım başka bir cihazda oynandı",
     resultPending: "Fırçaların internete bağlanınca hesaplanacak.",
-    firstLaunch: "Galerini kurmak için internete bağlan.",
   },
   // Unvanlar (specs/035-title-bar): fırçalar unvan barını doldurur.
   titles: {

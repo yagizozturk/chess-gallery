@@ -1,7 +1,7 @@
 import { createAudioPlayer } from "expo-audio";
 import { Fit, RiveView, useRiveFile, useRiveTrigger, useViewModelInstance } from "@rive-app/react-native";
 import { Image } from "expo-image";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 
@@ -23,16 +23,13 @@ const MOVE_SOUND = require("../../../assets/audio/dogru_hamle.wav");
  * From her file being on screen to her move. The Rive view draws nothing for its first moment (about
  * 0.4 s in the simulator); the still picture under it covers that, and goes when she moves.
  */
-export const PLAY_AFTER_MS = 1000;
+const PLAY_AFTER_MS = 1000;
 
 /**
- * Her move, from `play` to her hand off the knight on its new square: Grab 24 + Carry 90 + Release 54
- * frames at 60 fps, played at the file's 1.3x speed.
+ * From `play` to the knight set down on its new square: Grab 24 + Carry 90 frames at 60 fps, played at the
+ * file's 1.3x speed. Her hand is off it 0.7 s later.
  */
-export const MOVE_MS = 2150;
-
-/** From `play` to the knight set down on its new square: Grab 0.31 s + Carry 1.15 s. */
-export const LAND_MS = 1460;
+const LAND_MS = 1460;
 
 /** The move sound as the knight lands. A missed sound is fine, a crash is not. */
 function playMoveSound() {
@@ -55,14 +52,9 @@ type LisaProps = {
   style: StyleProp<ViewStyle>;
   /** She plays her knight once. Without it she only breathes and blinks. */
   moves: boolean;
-  /**
-   * She is on screen and will move: called with how long until her move is over (0 if she then
-   * fails to play). Never called for the still picture.
-   */
-  onMoving?: (ms: number) => void;
 };
 
-export function Lisa({ style, moves, onMoving }: LisaProps) {
+export function Lisa({ style, moves }: LisaProps) {
   const still = useReducedMotion();
   const [failed, setFailed] = useState(false);
   return (
@@ -70,7 +62,7 @@ export function Lisa({ style, moves, onMoving }: LisaProps) {
       {still || failed ? (
         <StillLisa />
       ) : (
-        <MovingLisa moves={moves} onMoving={onMoving} onFail={() => setFailed(true)} />
+        <MovingLisa moves={moves} onFail={() => setFailed(true)} />
       )}
     </View>
   );
@@ -80,18 +72,13 @@ function StillLisa() {
   return <Image source={LISA_STILL} style={StyleSheet.absoluteFill} contentFit="contain" accessible={false} />;
 }
 
-type MovingLisaProps = Pick<LisaProps, "moves" | "onMoving"> & { onFail: () => void };
+type MovingLisaProps = Pick<LisaProps, "moves"> & { onFail: () => void };
 
-function MovingLisa({ moves, onMoving, onFail }: MovingLisaProps) {
+function MovingLisa({ moves, onFail }: MovingLisaProps) {
   const { riveFile } = useRiveFile(LISA_FILE);
   const { instance } = useViewModelInstance(riveFile, { async: true });
   const play = useRiveTrigger("play", instance).trigger;
   const ready = Boolean(riveFile && instance);
-
-  const onMovingRef = useRef(onMoving);
-  useLayoutEffect(() => {
-    onMovingRef.current = onMoving;
-  });
 
   /** Her file has had its time to draw: the still picture under it goes. */
   const [drawn, setDrawn] = useState(false);
@@ -99,7 +86,6 @@ function MovingLisa({ moves, onMoving, onFail }: MovingLisaProps) {
   // One move. The file ignores `play` while she moves, and a second one would take the knight back.
   useEffect(() => {
     if (!ready) return;
-    if (moves) onMovingRef.current?.(PLAY_AFTER_MS + MOVE_MS);
     let landing: ReturnType<typeof setTimeout> | undefined;
     const timer = setTimeout(() => {
       setDrawn(true);
@@ -126,7 +112,6 @@ function MovingLisa({ moves, onMoving, onFail }: MovingLisaProps) {
           style={StyleSheet.absoluteFill}
           onError={(error) => {
             if (__DEV__) console.warn("Lisa:", error.message);
-            onMovingRef.current?.(0);
             onFail();
           }}
         />

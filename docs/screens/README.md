@@ -37,7 +37,7 @@ flowchart LR
   yukleme -- "var" --> harita
   yukleme -- "hata" --> hata[Bağlantı hatası]
   hata -- "Tekrar dene" --> yukleme
-  karsilama --> seviye[Seviye seçimi] --> harita
+  karsilama --> seviye[Seviye seçimi] -- "ilk bulmaca" --> puzzle
 
   subgraph sekmeler [Alt sekmeler]
     harita[Harita]
@@ -63,11 +63,11 @@ flowchart LR
 
 | Görüntü | Ne işe yarar | Nereden gelinir | Nereye gidilir |
 | --- | --- | --- | --- |
-| [Açılış](01-onboarding/01-acilis.png) | Logo ve atını oynatan Lisa, uygulama hazırlanırken | Uygulamayı açınca | Karşılama ya da Harita (kendiliğinden) |
+| [Açılış](01-onboarding/01-acilis.png) | Logo ve Lisa, uygulama hazır olana kadar | Uygulamayı açınca | Karşılama ya da Harita (kendiliğinden) |
 | [Karşılama](01-onboarding/02-karsilama.png) | Oyunu tanıtır | Açılış, çıkış yapma, hesap silme | Seviye seçimi, Hesapla giriş |
 | [Hesapla giriş](01-onboarding/03-hesapla-giris.png) | Kayıtlı hesapla devam | "Zaten hesabım var" | Harita (hesap bulunursa), Seviye seçimi (bulunmazsa), "Vazgeç" ile Karşılama |
 | [Seviye seçimi](01-onboarding/04-seviye-secimi.png) | Başlangıç seviyesi, buton kapalı | "Başla" | Seviye seçildi, geri butonu |
-| [Seviye seçildi](01-onboarding/05-seviye-secildi.png) | Buton açık | Bir seviyeye dokununca | Harita |
+| [Seviye seçildi](01-onboarding/05-seviye-secildi.png) | Buton açık | Bir seviyeye dokununca | İlk bulmaca (bir kere), sonra Harita |
 | [Seviye kaydedilemedi](01-onboarding/06-seviye-kayit-hatasi.png) | Hata, butonun üstünde | "Devam", bağlantı kesikse | "Tekrar dene" |
 | [İlk açılışta bağlantı hatası](01-onboarding/07-ilk-acilis-hatasi.png) | Oyuncu oluşturulamadı | Açılış | "Tekrar dene" |
 
@@ -78,8 +78,8 @@ flowchart LR
   K -- "Zaten hesabım var" --> G[Hesapla giriş] -- "Vazgeç" --> K
   K -- "Başla" --> S[Seviye seçimi] --> D[Seviye seçildi]
   S -- "geri" --> K
-  D -- "Devam" --> M[Harita]
-  D -- "hata" --> E[Kaydedilemedi] -- "Tekrar dene" --> M
+  D -- "Devam" --> P[İlk bulmaca] -- "çözünce ya da bırakınca" --> M[Harita]
+  D -- "hata" --> E[Kaydedilemedi] -- "Tekrar dene" --> P
   G -- "hesap bulundu" --> M
   G -- "yolculuk yok" --> S
 ```

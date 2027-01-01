@@ -8,7 +8,7 @@ import { ActivityIndicator, Alert, BackHandler, StyleSheet, useWindowDimensions,
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { queryKeys } from "@/api/keys";
-import { useRating } from "@/api/profile";
+import { useProfile, useRating } from "@/api/profile";
 import { AppText } from "@/components/app-text";
 import { BackButton } from "@/components/back-button";
 import { Button } from "@/components/button";
@@ -16,6 +16,7 @@ import { useAuth } from "@/features/auth/auth-provider";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
 import { OfflineBanner } from "@/features/offline/offline-banner";
 import { usePlayJourney } from "@/features/offline/use-play-journey";
+import { useFirstPuzzleEvents, useGreeting, useIsFirstPuzzle } from "@/features/onboarding/use-first-puzzle";
 import { DayStreakScreen } from "@/features/puzzle/day-streak";
 import { PuzzleStreakScreen } from "@/features/puzzle/puzzle-streak";
 import { isStreakMilestone } from "@/features/puzzle/puzzle-streak-goal";
@@ -62,6 +63,12 @@ const AROUND_BOARD = 380;
 // The header's heights are fixed, so its text may only grow so much.
 const MAX_FONT_SCALE = 1.3;
 
+/** The map must not celebrate this title (again). */
+function markTitleShown(userId: string, place: TitlePlace) {
+  titleSeen.note(userId, place);
+  titleSeen.celebrated(userId, place);
+}
+
 export default function PuzzleScreen() {
   const { t } = useTranslation();
   const { chapterId, sectionId } = useLocalSearchParams<{ chapterId: string; sectionId?: string }>();
@@ -73,7 +80,15 @@ export default function PuzzleScreen() {
   const userId = auth.status === "signed-in" ? auth.session.user.id : null;
   // Never shown: offline, the "give up?" question works out the loss from it.
   const rating = useRating(userId).data ?? null;
-  const player = usePuzzlePlayer(chapterId, { effects: effectsOn, journey, rating });
+  const firstPuzzle = useIsFirstPuzzle(journey);
+  const player = usePuzzlePlayer(chapterId, { effects: effectsOn, quietSetup: firstPuzzle, journey, rating });
+  const greeting = useGreeting(firstPuzzle, player.engine);
+  const firstPuzzleQuit = useFirstPuzzleEvents({
+    first: firstPuzzle,
+    level: useProfile(userId).data?.start_level ?? null,
+    started: player.engine !== null,
+    result: player.result,
+  });
   const events = effectsOn ? player.events : null;
   useEffectHaptics(events);
   const coordinates = useCoordinatesShown();
@@ -100,7 +115,9 @@ export default function PuzzleScreen() {
         onPress: () => {
           // Giving up is a setback: no review prompt right after it (specs/029).
           noteSetback();
-          player.abandon(() => router.back());
+          firstPuzzleQuit();
+          // The first puzzle has nothing to lose yet: straight to the map.
+          player.abandon(() => router.back(), { silent: firstPuzzle });
         },
       },
     ]);
@@ -160,16 +177,18 @@ export default function PuzzleScreen() {
   };
   const afterResult = (then: "continue" | "again") => {
     const place = titleReached();
+    // The first solve ends on the map: no title, no streak.
+    if (firstPuzzle) {
+      if (place && userId) markTitleShown(userId, place);
+      onContinue();
+      return;
+    }
     if (!place) {
       afterTitle(then);
       return;
     }
     setTitleShown(true);
-    // The map must not celebrate it a second time.
-    if (userId) {
-      titleSeen.note(userId, place);
-      titleSeen.celebrated(userId, place);
-    }
+    if (userId) markTitleShown(userId, place);
     setNewTitle({ place, then });
   };
   const afterTitle = (then: "continue" | "again") => {
@@ -248,6 +267,7 @@ export default function PuzzleScreen() {
 
   // The bubble says whose move it is; feedback takes its place until the next move.
   const status = ((): MentorStatus => {
+    if (greeting) return { text: t("puzzle.first.greeting"), tone: "plain", alone: true };
     switch (player.status) {
       case "loading":
         return { text: t("puzzle.status.loading"), tone: "plain" };
@@ -313,6 +333,7 @@ export default function PuzzleScreen() {
     waiting: player.interactive,
     mate,
     streak: streakBefore ? streakAfterSolve({ before: streakBefore.streak, clean, replay: streakBefore.replay }) : null,
+    quiet: greeting,
   });
   const voiceText = voiceLine ? t(`voice.lines.${voiceLine}` as "voice.lines.excellent") : null;
 
@@ -460,6 +481,7 @@ export default function PuzzleScreen() {
         section={section ?? null}
         rules={journey?.brush_rules}
         coins={journey?.player.coins ?? 0}
+        firstPiece={firstPuzzle}
         onUrlExpired={() => void queryClient.invalidateQueries({ queryKey: queryKeys.journeyAll })}
         onContinue={() => afterResult("continue")}
         onPlayAgain={() => afterResult("again")}

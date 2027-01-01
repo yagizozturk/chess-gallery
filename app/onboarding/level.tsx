@@ -87,7 +87,7 @@ export default function LevelScreen() {
               >
                 <Image source={PIECES[option]} style={styles.piece} contentFit="contain" accessible={false} />
                 <View style={styles.optionText}>
-                  <Text style={styles.optionTitle}>
+                  <Text style={styles.optionTitle} numberOfLines={1} adjustsFontSizeToFit>
                     {t(`levels.${option}.title`)} <Text style={styles.elo}>{t(`levels.${option}.elo`)}</Text>
                   </Text>
                   <Text style={styles.description}>{t(`levels.${option}.description`)}</Text>
