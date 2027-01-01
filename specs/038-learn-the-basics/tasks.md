@@ -1,0 +1,11 @@
+# Tasks: Learn the Basics
+- [ ] T001 DB: rating 600, player_basics, record_basics, pgTAP
+- [ ] T002 Görsel: indir, kes, lisans, bilgi maddeleri
+- [ ] T003 Hamle kontrolü, 24 ders, otomatik oynatma testi
+- [ ] T004 Tahta: kurallar dışarıdan, at zıplaması
+- [ ] T005 Kayıt ve gönderme, yeni telefon kuralı
+- [ ] T006 Ders ekranı ve yeni efektler
+- [ ] T007 Harita, atlama, tablo açılışı, ilk gerçek bulmaca
+- [ ] T008 Galeri, paylaşım, Licences
+- [ ] T009 Seviye ekranı, PostHog
+- [ ] T010 claude.md, ekran haritası, simülatörde 24 ders
