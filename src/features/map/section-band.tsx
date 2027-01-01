@@ -29,12 +29,14 @@ const MAX_FONT_SCALE = 1.15;
 
 type SectionBandProps = {
   section: JourneySection;
-  /** 1-based position on the map ("Section 2"). */
-  number: number;
+  /** 1-based position on the map ("Section 2"); null for "Learn the Basics". */
+  number: number | null;
   theme: SectionTheme;
-  /** Keep the covers on although the painting is revealed (the guess result is still open). */
+  /** Keep the covers on although the painting is revealed (its name is first said elsewhere). */
   holdReveal: boolean;
   onGuess: () => void;
+  /** "I already know this" in the guess's place: the lessons can be skipped (specs/038-learn-the-basics). */
+  onSkip?: () => void;
   onOpenPainting: () => void;
   onUrlExpired: () => void;
 };
@@ -45,7 +47,7 @@ type SectionBandProps = {
  * section's colour, lighter at the top, a soft cloud behind the painting.
  */
 export function SectionBand(props: SectionBandProps) {
-  const { section, number, theme, holdReveal, onGuess, onOpenPainting, onUrlExpired } = props;
+  const { section, number, theme, holdReveal, onGuess, onSkip, onOpenPainting, onUrlExpired } = props;
   const { t } = useTranslation();
   const locked = section.status === "locked";
   const revealed = section.revealed && !holdReveal;
@@ -67,10 +69,10 @@ export function SectionBand(props: SectionBandProps) {
           <View style={styles.text} pointerEvents="box-none">
             <View style={styles.names} pointerEvents="none">
               <View style={styles.eyebrowRow}>
-                <AppText style={styles.eyebrow} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                  {t("map.sectionN", { n: number })}
+                <AppText style={[styles.eyebrow, styles.place]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                  {number === null ? t("basics.title") : t("map.sectionN", { n: number })}
                 </AppText>
-                {isFullCollection(section) ? (
+                {isFullCollection(section) && number !== null ? (
                   <CollectionBadge />
                 ) : locked ? null : (
                   <AppText style={[styles.eyebrow, styles.progress]} maxFontSizeMultiplier={MAX_FONT_SCALE}>
@@ -82,7 +84,7 @@ export function SectionBand(props: SectionBandProps) {
                 {(revealed && section.painting.title) || t("map.unknownPainting")}
               </AppText>
             </View>
-            <BandStatus section={section} theme={theme} revealed={revealed} onGuess={onGuess} />
+            {onSkip ? <SkipLink onPress={onSkip} /> : <BandStatus section={section} theme={theme} revealed={revealed} onGuess={onGuess} />}
           </View>
 
           <View>
@@ -149,6 +151,18 @@ function BandStatus({ section, theme, revealed, onGuess }: { section: JourneySec
   }
   return (
     <Chip theme={theme}>{t("section.guessNeedsTile")}</Chip>
+  );
+}
+
+/** The way out of the lessons, small: most players who see them want them. */
+function SkipLink({ onPress }: { onPress: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Pressable onPress={withButtonSound(onPress)} accessibilityRole="button" hitSlop={10} style={({ pressed }) => [styles.skip, pressed && styles.pressed]}>
+      <AppText style={styles.skipText} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+        {t("basics.skip.link")}
+      </AppText>
+    </Pressable>
   );
 }
 
@@ -238,6 +252,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     color: "rgba(255, 255, 255, 0.82)",
   },
+  place: { flexShrink: 1 },
   progress: { fontVariant: ["tabular-nums"] },
   title: { fontFamily: playFonts.bodyBold, fontSize: 27, lineHeight: 33, color: "#FFFFFF" },
   artist: { fontFamily: playFonts.body, fontSize: 16, lineHeight: 22, color: "rgba(255, 255, 255, 0.88)" },
@@ -255,5 +270,7 @@ const styles = StyleSheet.create({
   guess: { backgroundColor: guessChipColors.face, borderBottomColor: guessChipColors.edge },
   chipText: { fontFamily: playFonts.bodyBold, fontSize: 14, lineHeight: 18 },
   guessText: { color: darkMapColors.buttonText },
+  skip: { alignSelf: "flex-start", minHeight: CHIP, justifyContent: "center" },
+  skipText: { fontFamily: playFonts.bodyBold, fontSize: 15, lineHeight: 20, color: "#FFFFFF", textDecorationLine: "underline" },
   pressed: { transform: [{ scale: 0.97 }], opacity: 0.9 },
 });

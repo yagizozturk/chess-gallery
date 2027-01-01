@@ -1,7 +1,8 @@
 import { describe, expect, it } from "@jest/globals";
 
 import type { JourneySection } from "@/api/types";
-import { galleryItems, solvedCount, unlockedCount } from "@/features/gallery/gallery-items";
+import { basicsSection, FINISHED_BASICS } from "@/features/basics/basics-section";
+import { galleryItems, paintingCounts, solvedCount } from "@/features/gallery/gallery-items";
 
 function section(id: string, revealed: boolean, completed: boolean[] = []): JourneySection {
   return {
@@ -29,10 +30,31 @@ describe("galleryItems", () => {
   });
 });
 
+describe("the painting of Learn the Basics", () => {
+  const ids = (list: JourneySection[], filter: "all" | "unlocked" | "locked") =>
+    galleryItems(list, filter).map(({ section: { section_id }, number }) => [section_id, number]);
+
+  it("hangs first, without a number, once the lessons are finished", () => {
+    const finished = [FINISHED_BASICS, ...sections];
+    expect(ids(finished, "all")).toEqual([["basics", null], ["a", 1], ["b", 2], ["c", 3], ["d", 4]]);
+    expect(ids(finished, "unlocked")).toEqual([["basics", null], ["a", 1], ["c", 3]]);
+    expect(ids(finished, "locked")).toEqual([["b", 2], ["d", 4]]);
+  });
+
+  it("is nowhere before that, not even locked", () => {
+    const learning = [basicsSection(FINISHED_BASICS.chapters.slice(0, 23).map((chapter) => chapter.chapter_id)), ...sections];
+    for (const filter of ["all", "unlocked", "locked"] as const) expect(ids(learning, filter)).toEqual(ids(sections, filter));
+  });
+
+  it("is in neither number of the count", () => {
+    expect(paintingCounts([FINISHED_BASICS, ...sections])).toEqual(paintingCounts(sections));
+  });
+});
+
 describe("counts", () => {
   it("counts revealed paintings", () => {
-    expect(unlockedCount(sections)).toBe(2);
-    expect(unlockedCount([])).toBe(0);
+    expect(paintingCounts(sections)).toEqual({ unlocked: 2, total: 4 });
+    expect(paintingCounts([])).toEqual({ unlocked: 0, total: 0 });
   });
 
   it("counts solved steps of a section", () => {

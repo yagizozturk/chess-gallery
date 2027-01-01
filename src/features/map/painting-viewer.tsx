@@ -55,8 +55,8 @@ const VICTORY = require("../../../assets/audio/bolum_zaferi.wav");
 
 type PaintingViewerProps = {
   section: JourneySection | undefined;
-  /** 1-based position on the map: the level over the painting. */
-  number: number;
+  /** 1-based position on the map: the level over the painting. null: "Learn the Basics" stands there. */
+  number: number | null;
   theme: SectionTheme;
   visible: boolean;
   /** The painting has just been won (a correct guess, or the last tile): it opens covered, confetti bursts and every cover lifts. */
@@ -189,8 +189,8 @@ function ViewerContent({ section, number, theme, unveiling, moment, canShare, on
       <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, { width: contentWidth + 2 * spacing.xl }]} showsVerticalScrollIndicator={false}>
         <View style={styles.levelRow}>
           <Laurel width={LAUREL} side="left" />
-          <AppText style={styles.level} maxFontSizeMultiplier={1.2} accessibilityRole="header">
-            {t("map.level", { n: number })}
+          <AppText style={styles.level} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2} accessibilityRole="header">
+            {number === null ? t("basics.title") : t("map.level", { n: number })}
           </AppText>
           <Laurel width={LAUREL} side="right" />
         </View>

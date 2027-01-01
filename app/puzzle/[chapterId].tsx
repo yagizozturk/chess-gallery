@@ -13,6 +13,7 @@ import { AppText } from "@/components/app-text";
 import { BackButton } from "@/components/back-button";
 import { Button } from "@/components/button";
 import { useAuth } from "@/features/auth/auth-provider";
+import { useBasicsGiven } from "@/features/basics/use-basics";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
 import { OfflineBanner } from "@/features/offline/offline-banner";
 import { usePlayJourney } from "@/features/offline/use-play-journey";
@@ -81,8 +82,11 @@ export default function PuzzleScreen() {
   // Never shown: offline, the "give up?" question works out the loss from it.
   const rating = useRating(userId).data ?? null;
   const firstPuzzle = useIsFirstPuzzle(journey);
-  const player = usePuzzlePlayer(chapterId, { effects: effectsOn, quietSetup: firstPuzzle, journey, rating });
-  const greeting = useGreeting(firstPuzzle, player.engine);
+  // "Your first masterpiece", "Your first piece!": not for a player the lessons gave them (specs/038).
+  const given = useBasicsGiven();
+  const greets = firstPuzzle && !given.painting;
+  const player = usePuzzlePlayer(chapterId, { effects: effectsOn, quietSetup: greets, journey, rating });
+  const greeting = useGreeting(greets, player.engine);
   const firstPuzzleQuit = useFirstPuzzleEvents({
     first: firstPuzzle,
     level: useProfile(userId).data?.start_level ?? null,
@@ -481,7 +485,7 @@ export default function PuzzleScreen() {
         section={section ?? null}
         rules={journey?.brush_rules}
         coins={journey?.player.coins ?? 0}
-        firstPiece={firstPuzzle}
+        firstPiece={firstPuzzle && !given.piece}
         onUrlExpired={() => void queryClient.invalidateQueries({ queryKey: queryKeys.journeyAll })}
         onContinue={() => afterResult("continue")}
         onPlayAgain={() => afterResult("again")}

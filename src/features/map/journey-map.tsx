@@ -26,6 +26,10 @@ import { TAB_BAR_HEIGHT } from "@/components/tab-bar";
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/features/auth/auth-provider";
 import { SaveAccountReminder } from "@/features/auth/save-account-reminder";
+import { BASICS_SECTION_ID, isBasics } from "@/features/basics/basics-section";
+import { findLesson } from "@/features/basics/lessons";
+import { PIECE_ICONS } from "@/features/basics/piece-icon";
+import { useSkipBasics } from "@/features/basics/use-skip-basics";
 import { BoostChip } from "@/features/bonus/boost-chip";
 import { WheelNode } from "@/features/bonus/wheel-node";
 import { decorationUrl } from "@/features/map/decoration-url";
@@ -59,13 +63,13 @@ import { PaintingViewer } from "@/features/map/painting-viewer";
 import { pathButtonHeight } from "@/features/map/path-button";
 import { BAND_HEIGHT, SectionBand } from "@/features/map/section-band";
 import { SectionDivider } from "@/features/map/section-divider";
-import { sectionTheme } from "@/features/map/section-theme";
+import { sectionPlace } from "@/features/map/section-theme";
 import { SideDecoration } from "@/features/map/side-decoration";
 import { takeStepFocus } from "@/features/map/step-focus";
 import { type StepEntrance, StepNode } from "@/features/map/step-node";
 import { OfflineBanner } from "@/features/offline/offline-banner";
 import { requireOnline } from "@/features/offline/require-online";
-import { StepPopup } from "@/features/map/step-popup";
+import { PopupCard, StepPopup } from "@/features/map/step-popup";
 import { placePopup, type PopupAnchor } from "@/features/map/step-popup-place";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
 import { takePendingReveal, usePendingReveal } from "@/features/puzzle/pending-reveal";
@@ -108,6 +112,8 @@ type StepPopupState = {
   total: number;
   anchor: PopupAnchor;
   side: "below" | "above";
+  /** Opened by the map itself: the first real puzzle, after the lessons (specs/038-learn-the-basics). */
+  invite: boolean;
 };
 
 type JourneyMapProps = {
@@ -151,7 +157,7 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
   const figurePool = useMemo(() => figureDecorations(journey.figures, decorationUrl), [journey.figures]);
   const skyPool = useMemo(() => figureDecorations(journey.skies, decorationUrl, true), [journey.skies]);
   const riveFigurePool = useMemo(() => riveFigureDecorations(), []);
-  const currentRow = rows.find((row) => row.key === currentId);
+  const currentRow = rows.find((row): row is StepRow => row.type === "step" && row.key === currentId);
 
   const [viewportHeight, setViewportHeight] = useState(0);
   // Before the list is measured (the very first scroll position): the window less the bars around it.
@@ -326,23 +332,52 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
 
   const openPainting = (sectionId: string) => setViewer({ sectionId, open: true, unveiling: false, coins: 0, moment: null });
 
-  /** A playable step opens its popup (under it if it fits, else over it); Start in the popup opens the puzzle. */
-  const onStepPress = (section: JourneySection, row: StepRow, state: StepState, anchor: PopupAnchor) => {
-    const chapter = section.chapters[row.stepIndex]!;
-    if (state === "current" || state === "open") {
-      const place = placePopup(anchor, scrollY.current, visibleHeight);
-      if (place.scrollTo !== null) glideToOffset(place.scrollTo);
-      setPopup({
-        chapterId: chapter.chapter_id,
-        sectionId: section.section_id,
-        sectionIndex: row.sectionIndex,
-        number: row.stepIndex + 1,
-        total: section.chapters.length,
-        anchor,
-        side: place.side,
-      });
+  // "Learn the Basics" (specs/038-learn-the-basics): while it goes on, every other section waits behind it.
+  const lessonsFirst = sections.some((section) => isBasics(section) && section.status !== "completed");
+  const skipBasics = useSkipBasics();
+
+  /**
+   * Where a step's button stands in its row, and where its popup points. The final step's stands in front
+   * of its painting's lower left corner.
+   */
+  const buttonPlace = (row: StepRow) => {
+    const frame = row.slot === 0 ? finalPaintingSize(sections[row.sectionIndex]!) : null;
+    const middle = stepCenterX(row.slot, row.points, width);
+    const x = frame ? middle - frame.width / 2 + 4 : middle;
+    const y = frame ? row.centerY + frame.height / 2 - 6 : row.centerY;
+    const height = pathButtonHeight(STEP_SIZE);
+    const top = y - height / 2;
+    return { left: x - STEP_SIZE / 2, top, anchor: { x, top: row.offset + top, bottom: row.offset + top + height } };
+  };
+
+  /**
+   * Opens a step's popup, under it if it fits, else over it; the list glides to make room for it. from: where
+   * the list stands then, if not where it is.
+   */
+  const openPopup = (row: StepRow, { from = scrollY.current, invite = false } = {}) => {
+    const section = sections[row.sectionIndex]!;
+    const { anchor } = buttonPlace(row);
+    const { side, scrollTo: room } = placePopup(anchor, from, visibleHeight);
+    const offset = room ?? from;
+    if (offset !== scrollY.current) glideToOffset(offset);
+    setPopup({
+      chapterId: section.chapters[row.stepIndex]!.chapter_id,
+      sectionId: section.section_id,
+      sectionIndex: row.sectionIndex,
+      number: row.stepIndex + 1,
+      total: section.chapters.length,
+      anchor,
+      side,
+      invite,
+    });
+  };
+
+  /** A playable step opens its popup, whose Start opens the puzzle. A lesson can be played again. */
+  const onStepPress = (section: JourneySection, row: StepRow, state: StepState) => {
+    if (state === "current" || state === "open" || (state === "completed" && isBasics(section))) {
+      openPopup(row);
     } else if (section.status === "locked") {
-      toast.show({ title: t("map.lockedTitle"), message: t("map.lockedMessage"), tone: "info" });
+      toast.show({ title: t("map.lockedTitle"), message: t(lessonsFirst ? "basics.locked" : "map.lockedMessage"), tone: "info" });
     } else {
       toast.show({ title: t(state === "completed" ? "section.completedStep" : "section.lockedStep"), tone: "info" });
     }
@@ -355,10 +390,11 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
     else router.push({ pathname: "/bonus/[wheelId]", params: { wheelId: wheel.wheel_id } });
   };
 
-  const startPuzzle = () => {
+  const startStep = () => {
     if (!popup) return;
     setPopup(null);
-    router.push({ pathname: "/puzzle/[chapterId]", params: { chapterId: popup.chapterId, sectionId: popup.sectionId } });
+    if (popup.sectionId === BASICS_SECTION_ID) router.push({ pathname: "/lesson/[lessonId]", params: { lessonId: popup.chapterId } });
+    else router.push({ pathname: "/puzzle/[chapterId]", params: { chapterId: popup.chapterId, sectionId: popup.sectionId } });
   };
 
   const onGuessClosed = (result: GuessResult | null) => {
@@ -388,8 +424,14 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
     setViewer((panel) => ({ ...panel, open: false, coins: 0, moment: null }));
     // Held back until now: a toast would be under the viewer.
     if (viewer.coins > 0) toast.show({ title: t("common.coins", { count: viewer.coins }), tone: "gold" });
+    if (!viewer.moment) return;
+    // The lessons are over: the first real step comes to the middle, its popup open.
+    if (viewer.sectionId === BASICS_SECTION_ID) {
+      if (currentRow) openPopup(currentRow, { from: rowOffset(currentRow), invite: true });
+      return;
+    }
     // A painting just won: a good moment to ask for a review, once the map is calm (specs/029).
-    if (viewer.moment) requestReview();
+    requestReview();
   };
 
   /** The state a step shows, which lags behind the data while the player is coming back from a solve. */
@@ -414,56 +456,41 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
   /** A step's button; the final step's painting, with its button in front of it. */
   const renderStep = (row: StepRow) => {
     const section = sections[row.sectionIndex]!;
-    const theme = sectionTheme(row.sectionIndex);
     const chapter = section.chapters[row.stepIndex]!;
     const state = stepLook(chapter, stepState(chapter, section, currentId));
-    const entrance = stepEntrance(chapter.chapter_id);
-    const x = stepCenterX(row.slot, row.points, width);
-    const buttonHeight = pathButtonHeight(STEP_SIZE);
-    /** The step's button centred on (centerX, centerY) of the row, and where its popup points. */
-    const at = (centerX: number, centerY: number) => {
-      const top = centerY - buttonHeight / 2;
-      return { left: centerX - STEP_SIZE / 2, top, anchor: { x: centerX, top: row.offset + top, bottom: row.offset + top + buttonHeight } };
-    };
-
-    if (row.slot === 0) {
-      const frame = finalPaintingSize(section);
-      const playable = state === "current" || state === "open";
-      // In front of the painting's lower left corner.
-      const place = at(x - frame.width / 2 + 4, row.centerY + frame.height / 2 - 6);
-      return (
-        <>
-          <View style={[styles.place, { left: x - frame.width / 2, top: row.centerY - frame.height / 2 }]}>
-            <FinalPainting section={section} onPress={() => openPainting(section.section_id)} onUrlExpired={onUrlExpired} />
-          </View>
-          {playable ? (
-            <View style={[styles.place, { left: place.left, top: place.top }]}>
-              <StepNode
-                number={chapter.order_index}
-                type={chapter.type}
-                state={state}
-                theme={theme}
-                label={t("section.finalReveal")}
-                entrance={entrance}
-                onPress={() => onStepPress(section, row, stepState(chapter, section, currentId), place.anchor)}
-              />
-            </View>
-          ) : null}
-        </>
-      );
-    }
-    const place = at(x, row.centerY);
-    return (
+    const final = row.slot === 0;
+    const place = buttonPlace(row);
+    const piece = isBasics(section) ? findLesson(chapter.chapter_id)?.lesson.piece : undefined;
+    const label = piece
+      ? t("basics.placeA11y", { piece: t(`basics.pieces.${piece}`), n: chapter.order_index, total: section.chapters.length })
+      : final
+        ? t("section.finalReveal")
+        : undefined;
+    const button = (
       <View style={[styles.place, { left: place.left, top: place.top }]}>
         <StepNode
           number={chapter.order_index}
           type={chapter.type}
           state={state}
-          theme={theme}
-          entrance={entrance}
-          onPress={() => onStepPress(section, row, stepState(chapter, section, currentId), place.anchor)}
+          theme={sectionPlace(sections, row.sectionIndex).theme}
+          label={label}
+          piece={piece && PIECE_ICONS[piece]}
+          entrance={stepEntrance(chapter.chapter_id)}
+          onPress={() => onStepPress(section, row, stepState(chapter, section, currentId))}
         />
       </View>
+    );
+    if (!final) return button;
+
+    const frame = finalPaintingSize(section);
+    const x = stepCenterX(row.slot, row.points, width);
+    return (
+      <>
+        <View style={[styles.place, { left: x - frame.width / 2, top: row.centerY - frame.height / 2 }]}>
+          <FinalPainting section={section} onPress={() => openPainting(section.section_id)} onUrlExpired={onUrlExpired} />
+        </View>
+        {state === "current" || state === "open" ? button : null}
+      </>
     );
   };
 
@@ -518,24 +545,63 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
     if (row.type === "step" || row.type === "wheel") return renderPoint(row);
     const section = sections[row.sectionIndex]!;
     if (row.type === "divider") {
-      return <SectionDivider number={row.sectionIndex + 1} name={section.name} theme={sectionTheme(row.sectionIndex)} height={row.height} />;
+      const { number, theme } = sectionPlace(sections, row.sectionIndex);
+      return (
+        <SectionDivider
+          label={number === null ? t("basics.lessons", { count: section.chapters.length }) : t("map.sectionN", { n: number })}
+          name={number === null ? t("basics.title") : section.name}
+          theme={theme}
+          height={row.height}
+        />
+      );
     }
     const gate = section.gate;
     if (gate) return <GateArt gate={gate} uri={decorationUrl(gate.path)} width={width} height={row.height} />;
     return <View style={{ height: row.height }} />;
   };
 
+  const renderPopup = ({ chapterId, sectionId, sectionIndex, number, total: steps, anchor, side, invite }: StepPopupState) => {
+    const place = {
+      theme: sectionPlace(sections, sectionIndex).theme,
+      anchor,
+      side,
+      scrollY: scrollOffset,
+      onStart: startStep,
+      onClose: () => setPopup(null),
+    };
+    const lesson = sectionId === BASICS_SECTION_ID ? findLesson(chapterId)?.lesson : undefined;
+    if (lesson) {
+      const played = sections[sectionIndex]?.chapters[number - 1]?.completed;
+      return (
+        <PopupCard
+          key={chapterId}
+          title={t(`basics.pieces.${lesson.piece}`)}
+          line={t("basics.lessonOf", { n: number, total: steps })}
+          start={t(played ? "basics.playAgain" : "map.popup.start")}
+          {...place}
+        />
+      );
+    }
+    const words = { title: t("basics.finished.title"), line: t("basics.finished.line"), start: t("basics.finished.start") };
+    return <StepPopup key={chapterId} chapterId={chapterId} number={number} total={steps} words={invite ? words : undefined} {...place} />;
+  };
+
   const band = sections[bandSection]!;
+  const bandPlace = sectionPlace(sections, bandSection);
+  // A painting won by its last step has its name first in the viewer.
+  const bandUnveiling = pending?.sectionId === band.section_id || (viewer.open && viewer.unveiling && viewer.sectionId === band.section_id);
   const viewerIndex = sections.findIndex((section) => section.section_id === viewer.sectionId);
+  const viewerPlace = sectionPlace(sections, viewerIndex);
   const guessIndex = sections.findIndex((section) => section.section_id === guess.sectionId);
   const guessSection = sections[guessIndex];
+  const guessNumber = sectionPlace(sections, guessIndex).number;
   // The guest's "save your collection" waits until nothing is over the map (after the won painting's viewer).
   const clear = focused && !pending && !viewer.open && !guess.open && !nextViewer && !popup;
   // A new title comes first.
   const calm = clear && !titleDue;
   // Linking an account needs the connection (specs/030-offline-play).
   const reminderReady = calm && online;
-  const completedPaintings = sections.filter((section) => section.status === "completed").length;
+  const completedPaintings = sections.filter((section) => section.status === "completed" && !isBasics(section)).length;
   useReviewPrompt(calm, completedPaintings);
 
   return (
@@ -548,9 +614,14 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
       />
       <SectionBand
         section={band}
-        number={bandSection + 1}
-        theme={sectionTheme(bandSection)}
-        holdReveal={(guess.open && guess.sectionId === band.section_id) || nextViewer?.sectionId === band.section_id}
+        number={bandPlace.number}
+        theme={bandPlace.theme}
+        holdReveal={
+          (guess.open && guess.sectionId === band.section_id) ||
+          nextViewer?.sectionId === band.section_id ||
+          (bandUnveiling && !band.guessed_correctly)
+        }
+        onSkip={lessonsFirst && isBasics(band) ? skipBasics : undefined}
         // The guess is checked on the server: offline, a gentle "Internet needed" (specs/030-offline-play).
         onGuess={() => requireOnline(toast, t) && setGuess({ sectionId: band.section_id, open: true })}
         onOpenPainting={() => openPainting(band.section_id)}
@@ -586,20 +657,7 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
             <BoostChip boost={journey.boost} fetchedAt={fetchedAt} />
           </View>
         ) : null}
-        {popup ? (
-          <StepPopup
-            key={popup.chapterId}
-            chapterId={popup.chapterId}
-            number={popup.number}
-            total={popup.total}
-            theme={sectionTheme(popup.sectionIndex)}
-            anchor={popup.anchor}
-            side={popup.side}
-            scrollY={scrollOffset}
-            onStart={startPuzzle}
-            onClose={() => setPopup(null)}
-          />
-        ) : null}
+        {popup ? renderPopup(popup) : null}
       </View>
 
       {/* The step to play is off screen: a button at the bottom right glides back to it, its arrow pointing the way. */}
@@ -630,10 +688,10 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
         </Animated.View>
       ) : null}
 
-      {guessSection ? (
+      {guessSection && guessNumber !== null ? (
         <GuessModal
           section={guessSection}
-          number={guessIndex + 1}
+          number={guessNumber}
           visible={guess.open}
           onClose={onGuessClosed}
           onDismissed={onGuessDismissed}
@@ -641,8 +699,8 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
       ) : null}
       <PaintingViewer
         section={sections[viewerIndex]}
-        number={viewerIndex + 1}
-        theme={sectionTheme(Math.max(0, viewerIndex))}
+        number={viewerPlace.number}
+        theme={viewerPlace.theme}
         visible={viewer.open}
         unveiling={viewer.unveiling}
         moment={viewer.moment}
