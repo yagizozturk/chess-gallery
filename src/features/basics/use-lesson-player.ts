@@ -35,7 +35,7 @@ const PROMOTE_STILL_MS = 260;
 const DONE_MS = 750;
 /** The Master says "CHECKMATE!" first. */
 const MATE_DONE_MS = 1400;
-/** A check the lesson starts with is shown after this long. */
+/** A check the lesson starts with is shown this long after the board is there. */
 const FIRST_CHECK_MS = 450;
 /** Mistakes, or moves of a game that lead nowhere, until the arrow shows the way. */
 const MISSES_UNTIL_HELP = 2;
@@ -109,11 +109,14 @@ export function useLessonPlayer(
   {
     boardRef,
     effects,
+    there,
     onDone,
   }: {
     boardRef: RefObject<GalleryBoardHandle | null>;
     /** The board effects are on. */
     effects: boolean;
+    /** The board stands still on the screen. */
+    there: boolean;
     /** The goal is reached and everything about it was shown. */
     onDone: (result: LessonResult) => void;
   },
@@ -131,11 +134,11 @@ export function useLessonPlayer(
     setPlay(now.current);
   };
 
-  // The lesson starts in check: who gives it, once the board is there.
+  // The lesson starts in check: who gives it.
   useEffect(() => {
-    const check = playerCheck(now.current.state);
+    const check = there ? playerCheck(now.current.state) : null;
     if (check) timers.later(FIRST_CHECK_MS, () => events.emit([{ type: "check", ...check, at: 0 }]));
-  }, [events, timers]);
+  }, [events, timers, there]);
 
   /** A move that did not help. From the second on the arrow shows the way from here. */
   const miss = (state: LessonState): Partial<Play> => {

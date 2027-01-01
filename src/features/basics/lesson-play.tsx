@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
@@ -32,8 +32,6 @@ const PAINTING_FRAME = 4;
 const MAX_FONT_SCALE = 1.3;
 /** The arrow the lesson starts with waits for its squares; one that comes to help is there at once. */
 const ARROW_FROM_MS = 300;
-/** The screen slides in. */
-const ENTER_MS = 400;
 
 type LessonPlayProps = {
   lesson: Lesson;
@@ -41,25 +39,21 @@ type LessonPlayProps = {
   index: number;
   /** The painting so far. */
   section: JourneySection;
-  /** The screen slides in with this lesson: its squares and its arrow start once the board stands still. */
-  enters: boolean;
+  /** The screen is there, not sliding in any more: what the lesson draws starts now. */
+  arrived: boolean;
   onDone: (result: LessonResult) => void;
 };
 
-export function LessonPlay({ lesson, index, section, enters, onDone }: LessonPlayProps) {
+export function LessonPlay({ lesson, index, section, arrived, onDone }: LessonPlayProps) {
   const { t } = useTranslation();
   const effects = useBoardEffects();
   const coordinates = useCoordinatesShown();
   const boardRef = useRef<GalleryBoardHandle>(null);
-  const player = useLessonPlayer(lesson, { boardRef, effects, onDone });
+  // With nothing moving there is nothing to miss.
+  const there = arrived || !effects;
+  const player = useLessonPlayer(lesson, { boardRef, effects, there, onDone });
   // As it was when the lesson began: its own tile opens on the large one (tile-opening.tsx).
   const [before] = useState(section);
-  const [there, setThere] = useState(!enters || !effects);
-  useEffect(() => {
-    if (there) return;
-    const timer = setTimeout(() => setThere(true), ENTER_MS);
-    return () => clearTimeout(timer);
-  }, [there]);
   const events = effects ? player.events : null;
   useEffectHaptics(events);
   const size = useBonusBoardSize();

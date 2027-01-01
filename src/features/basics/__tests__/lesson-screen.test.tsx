@@ -49,11 +49,20 @@ jest.mock("@/lib/analytics", () => ({ track: (event: string, properties: Record<
 let mockLessonId = "rook-1";
 const mockRouter = { canGoBack: () => true, back: jest.fn(), replace: jest.fn(), push: jest.fn() };
 const mockRedirect = jest.fn<(href: unknown) => void>();
+/** The screen's slide in is over. */
+let mockArrive: () => void = () => undefined;
+const mockNavigation = {
+  addListener: (event: string, listener: () => void) => {
+    if (event === "transitionEnd") mockArrive = listener;
+    return () => undefined;
+  },
+};
 jest.mock("expo-router", () => ({
   get router() {
     return mockRouter;
   },
   useLocalSearchParams: () => ({ lessonId: mockLessonId }),
+  useNavigation: () => mockNavigation,
   Redirect: ({ href }: { href: unknown }) => {
     mockRedirect(href);
     return null;
@@ -206,7 +215,8 @@ async function wait(ms: number) {
   });
 }
 
-async function open(lessonId: string) {
+/** The screen is pushed; it slides in until `arrive`. */
+async function push(lessonId: string) {
   mockLessonId = lessonId;
   await act(async () => {
     root.render(
@@ -215,6 +225,12 @@ async function open(lessonId: string) {
       </QueryClientProvider>,
     );
   });
+}
+const arrive = () => act(async () => mockArrive());
+
+async function open(lessonId: string) {
+  await push(lessonId);
+  await arrive();
   await wait(1000);
 }
 
@@ -395,20 +411,26 @@ describe("what a lesson shows", () => {
   });
 
   it("the first lesson of a visit starts once the screen stands still, the next ones at once", async () => {
-    mockLessonId = "rook-1";
-    await act(async () =>
-      root.render(
-        <QueryClientProvider client={client}>
-          <LessonScreen />
-        </QueryClientProvider>,
-      ),
-    );
+    await push("rook-1");
+    await wait(900);
     expect(shown("LitSquares")).toEqual([]);
-    await wait(400);
+    await arrive();
     expect(shown("LitSquares")).toHaveLength(1);
     await solve(0);
     await press("next");
     expect(shown("GlowingTarget")).toEqual([expect.objectContaining({ square: "g2" })]);
+  });
+
+  it("and it does not wait for ever, nor where nothing moves", async () => {
+    await push("rook-1");
+    await wait(1500);
+    expect(shown("LitSquares")).toHaveLength(1);
+    await act(async () => root.unmount());
+
+    root = createRoot();
+    mockEffects = false;
+    await push("rook-1");
+    expect(shown("LitSquares")).toHaveLength(1);
   });
 
   it("any legal move is right where the lesson only shows the piece", async () => {

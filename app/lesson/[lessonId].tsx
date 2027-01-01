@@ -16,6 +16,7 @@ import { useBasics, useUserId } from "@/features/basics/use-basics";
 import type { LessonResult } from "@/features/basics/use-lesson-player";
 import { setPendingReveal } from "@/features/puzzle/pending-reveal";
 import { track } from "@/lib/analytics";
+import { useArrived } from "@/lib/use-arrived";
 import { colors } from "@/theme";
 
 const ALL = LESSONS.map(({ id }) => id);
@@ -30,6 +31,7 @@ export default function LessonScreen() {
   const { lessonId } = useLocalSearchParams<{ lessonId: string }>();
   const userId = useUserId();
   const basics = useBasics();
+  const arrived = useArrived();
   /** visit: the same lesson again is a fresh board. */
   const [current, setCurrent] = useState({ id: lessonId, visit: 0 });
   /** The lesson on the board is done. first: its tile opens now. */
@@ -84,7 +86,7 @@ export default function LessonScreen() {
       <SafeAreaView style={styles.fill} edges={["top", "bottom"]}>
         <ScreenHeader title={t("basics.title")} onBack={leave} />
         <View style={styles.fill}>
-          <LessonPlay key={current.visit} lesson={lesson} index={index} section={section} enters={current.visit === 0} onDone={onDone} />
+          <LessonPlay key={current.visit} lesson={lesson} index={index} section={section} arrived={arrived} onDone={onDone} />
           {opened ? <TileOpening lesson={lesson} index={index} first={opened.first} section={section} onNext={onNext} /> : null}
         </View>
       </SafeAreaView>
