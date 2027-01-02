@@ -49,9 +49,6 @@ name: 05-tablo
 - runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":8,"brushes":220,"cleanStreak":1,"days":2,"playedToday":true,"puzzle":"mate"}' } }
 - takeScreenshot: 10-son-adim
 - tapOn: "Büyük Açılış"
-- runFlow: { file: parts/wait.yaml, env: { MS: "900" } }
-- takeScreenshot: 11-son-adim-penceresi
-- tapOn: { text: "Başla", waitToSettleTimeoutMs: 100 }
 - extendedWaitUntil: { visible: "Hamleler 0/.*", timeout: 15000 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "1500" } }
 - runScript: { file: parts/control.js, env: { ACTION: solution } }

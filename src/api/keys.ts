@@ -13,7 +13,6 @@ export const queryKeys = {
   journey: (locale: Language) => ["journey", locale] as const,
   /** This week's solves behind the day streak: another streak or another week is another query. */
   weekSolves: (userId: string, dayStreak: number, since: string) => ["weekSolves", userId, dayStreak, since] as const,
-  chapterPreview: (chapterId: string) => ["chapterPreview", chapterId] as const,
   /** A wheel's game (specs/036-bonus-games). */
   bonus: (wheelId: string) => ["bonus", wheelId] as const,
   /** Prefix of both leaderboards. */

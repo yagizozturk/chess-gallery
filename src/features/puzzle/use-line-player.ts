@@ -27,22 +27,27 @@ import type { Uci } from "@/features/puzzle/engine/uci";
 const SETUP_DELAY_MS = 300;
 /** Pause between a correct move and the opponent's reply. */
 export const REPLY_DELAY_MS = 350;
-/** How long a wrong move stays on the board before it is taken back. */
+/** How long a wrong move stays on the board before it is taken back (a step's puzzle has its own: use-puzzle-player.ts). */
 export const WRONG_MOVE_MS = 450;
 /** Pause between the solving move and onSolved. */
 const RESULT_DELAY_MS = 650;
 
-export type MoveFeedback = "correct" | "wrong" | "alternative" | null;
+/** What the last move was. moreHints: a wrong move that brought new hints. */
+export type MoveFeedback = "correct" | "wrong" | "moreHints" | "alternative" | null;
 
 type LinePlayerOptions = {
   /** The board effects are on. */
   effects: boolean;
   /** The setup move makes no sound. */
   quietSetup?: boolean;
-  /** The player made a legal move, right or wrong; before anything is shown. */
-  onPlayed?: (wrong: boolean, move: Uci) => void;
-  /** A hint was taken; the line's hints so far. */
-  onHint?: (hintCount: number) => void;
+  /** How long a wrong move stays, if not WRONG_MOVE_MS. */
+  wrongMoveMs?: number;
+  /** Without the effects: how long the solved board waits for its text to be read (`celebrating`); 0: it does not. */
+  solvedReadMs?: number;
+  /** The player made a legal move, right or wrong; before anything is shown. `state`: after it. */
+  onPlayed?: (wrong: boolean, move: Uci, state: PuzzleState) => void;
+  /** A hint was taken. */
+  onHint?: (state: PuzzleState) => void;
   /** The line is solved, a moment after its last move. */
   onSolved: (state: PuzzleState) => void;
 };
@@ -58,7 +63,7 @@ function hintMarks(state: PuzzleState | null): BoardMark[] {
       ];
 }
 
-export function useLinePlayer({ effects, quietSetup = false, ...handlers }: LinePlayerOptions) {
+export function useLinePlayer({ effects, quietSetup = false, wrongMoveMs = WRONG_MOVE_MS, solvedReadMs = 0, ...handlers }: LinePlayerOptions) {
   const handlersRef = useRef(handlers);
   useEffect(() => {
     handlersRef.current = handlers;
@@ -87,7 +92,9 @@ export function useLinePlayer({ effects, quietSetup = false, ...handlers }: Line
   const [marks, setMarks] = useState<BoardMark[]>([]);
   const [busy, setBusy] = useState(false);
   const [lastFeedback, setLastFeedback] = useState<MoveFeedback>(null);
-  /** The solving move's celebration is on screen (effects only). */
+  /** The hint just taken, until the next move: 1 the piece, 2 its square too. */
+  const [lastHint, setLastHint] = useState<1 | 2 | null>(null);
+  /** The solving move's celebration is on screen, or without the effects its text is being read. */
   const [celebrating, setCelebrating] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -113,8 +120,8 @@ export function useLinePlayer({ effects, quietSetup = false, ...handlers }: Line
 
   /** A line to play, from its first position. The board to play it on is mounted with it (a new key). */
   const begin = useCallback(
-    (line: PuzzleState, { theme = null }: { theme?: string | null } = {}) => {
-      effectsRef.current = createPuzzleEffects(events, { theme });
+    (line: PuzzleState) => {
+      effectsRef.current = createPuzzleEffects(events);
       setEngine(line);
     },
     [events, setEngine],
@@ -130,6 +137,7 @@ export function useLinePlayer({ effects, quietSetup = false, ...handlers }: Line
     setMarks([]);
     setBusy(false);
     setLastFeedback(null);
+    setLastHint(null);
   }, [fx, setEngine]);
 
   // The setup move, once the line's board is mounted: the first line's, and the one that starts over. An
@@ -157,7 +165,10 @@ export function useLinePlayer({ effects, quietSetup = false, ...handlers }: Line
       const state = engineRef.current;
       if (!state) return;
       const outcome = playMove(state, move.uci);
-      if (outcome.kind !== "illegal") handlersRef.current.onPlayed?.(outcome.kind === "wrong", move.uci);
+      if (outcome.kind !== "illegal") {
+        setLastHint(null);
+        handlersRef.current.onPlayed?.(outcome.kind === "wrong", move.uci, outcome.state);
+      }
 
       switch (outcome.kind) {
         case "illegal":
@@ -166,7 +177,7 @@ export function useLinePlayer({ effects, quietSetup = false, ...handlers }: Line
 
         case "wrong":
           setEngine(outcome.state);
-          setLastFeedback("wrong");
+          setLastFeedback(outcome.moreHints ? "moreHints" : "wrong");
           onLanding(move, feedback.wrong);
           fx((puzzleEffects) => puzzleEffects.wrongMove(move));
           setMarks([
@@ -175,7 +186,7 @@ export function useLinePlayer({ effects, quietSetup = false, ...handlers }: Line
             { square: move.to, tone: "wrong" },
           ]);
           setBusy(true);
-          later(WRONG_MOVE_MS, () => {
+          later(wrongMoveMs, () => {
             boardRef.current?.reset(state.fen, { lastMove: state.lastMove, slideBack: { from: move.from, to: move.to } });
             setMarks(hintMarks(outcome.state));
             setBusy(false);
@@ -212,16 +223,17 @@ export function useLinePlayer({ effects, quietSetup = false, ...handlers }: Line
           setMarks([{ square: move.to, tone: "correct" }]);
           setBusy(true);
           // The scene, then the other side giving up, from the moment the piece lands.
-          if (celebrated) {
+          const staysMs = celebrated ? CELEBRATION_MS : solvedReadMs;
+          if (staysMs > 0) {
             setCelebrating(true);
-            later(move.slideMs + CELEBRATION_MS, () => setCelebrating(false));
+            later(move.slideMs + staysMs, () => setCelebrating(false));
           }
           later(RESULT_DELAY_MS, () => handlersRef.current.onSolved(outcome.state));
           return;
         }
       }
     },
-    [feedback, fx, later, onLanding, setEngine],
+    [feedback, fx, later, onLanding, setEngine, solvedReadMs, wrongMoveMs],
   );
 
   const hint = useCallback(() => {
@@ -230,8 +242,9 @@ export function useLinePlayer({ effects, quietSetup = false, ...handlers }: Line
     if (!next) return;
     setEngine(next.state);
     setMarks(hintMarks(next.state));
+    setLastHint(next.hint.level);
     feedback.hint();
-    handlersRef.current.onHint?.(next.state.hintCount);
+    handlersRef.current.onHint?.(next.state);
   }, [feedback, setEngine]);
 
   /** Ends the celebration now. */
@@ -254,6 +267,7 @@ export function useLinePlayer({ effects, quietSetup = false, ...handlers }: Line
     interactive: !busy && engine?.phase === "player",
     canHint: !busy && engine !== null && requestHint(engine) !== null,
     lastFeedback,
+    lastHint,
     celebrating,
     movesFound: engine?.correctMoveCount ?? 0,
     movesTotal: engine ? playerMoveCount(engine) : 0,

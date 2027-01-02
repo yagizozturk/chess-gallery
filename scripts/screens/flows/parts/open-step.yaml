@@ -1,9 +1,7 @@
-# From the map: the step to play, its popup, Start, until the player's turn. Its solution is in output.answer.
+# From the map: the step to play, until the player's turn. Its solution is in output.answer.
 appId: com.chessgallery.app
 ---
 - tapOn: { text: "Adım .*|Büyük Açılış", selected: true }
-- runFlow: { file: wait.yaml, env: { MS: "800" } }
-- tapOn: "Başla"
 - extendedWaitUntil: { visible: "Hamleler 0/.*", timeout: 15000 }
 # The opponent's move.
 - runFlow: { file: wait.yaml, env: { MS: "1500" } }

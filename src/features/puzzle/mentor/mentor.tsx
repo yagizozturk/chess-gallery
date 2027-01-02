@@ -14,9 +14,10 @@ import { playFonts, puzzleColors } from "@/theme";
 // =================================================================================================
 // The mentor over the board (specs/020-mentor-bubble): the Master (master.tsx) leans on the board's
 // frame, reacts to the puzzle's moments and talks in a bubble drawn here. The bubble always says the
-// status ("White to play", "Correct!"); with the board effects on, the game's texts (FORK!, CHECKMATE!,
+// status ("White to play", "Correct!"); with the board effects on, the game's texts (CHECKMATE!,
 // COMBO x3) take their turns in it first. While the Master's voice says a line (specs/031-character-voice)
-// the bubble says that line, in the player's language, over both. Screen readers hear the status only.
+// the bubble says that line, in the player's language, over both, unless the status is one to keep.
+// Screen readers hear the status only.
 // =================================================================================================
 
 /** The Master's canvas on screen: his artboard is 480 x 480. */
@@ -48,6 +49,8 @@ export type MentorStatus = {
   long?: boolean;
   /** No game text takes its place (the first puzzle's greeting, specs/037-first-open). */
   alone?: boolean;
+  /** To be read: the voice is heard but its line does not take the bubble, nor does the combo. "CHECKMATE!" still comes first. */
+  keep?: boolean;
 };
 
 type MentorProps = {
@@ -73,10 +76,11 @@ const LINE_COLORS: Record<BubbleLine["kind"], string> = {
   combo: puzzleColors.bubbleCombo,
 };
 
-export function Mentor({ events, status, watch, width, voiceText = null }: MentorProps) {
+export function Mentor({ events, status, watch, width, voiceText: voiceLine = null }: MentorProps) {
   const { t } = useTranslation();
   const line = useBubbleLine(events);
-  const said = status.alone ? null : line;
+  const voiceText = status.keep ? null : voiceLine;
+  const said = status.alone || (status.keep && line?.line.kind === "combo") ? null : line;
   const pop = useSharedValue(1);
 
   const lineText = (line: BubbleLine) => {

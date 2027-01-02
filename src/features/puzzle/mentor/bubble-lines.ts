@@ -4,7 +4,7 @@ import { BUBBLE_LINE_MS } from "@/features/puzzle/board/effects/timing";
 
 // =================================================================================================
 // What the mentor says in the bubble over the board (specs/020-mentor-bubble). The game's own texts
-// ("FORK!", "CHECKMATE!", "COMBO x3") take turns in it, the most important first, each
+// ("CHECKMATE!", "COMBO x3") take turns in it, the most important first, each
 // for a while; when they are said, the status line ("White to play", "Correct!") comes back. Plain data:
 // the tests read it without the animation library or the translations.
 // =================================================================================================
@@ -14,7 +14,7 @@ export type BubbleLine = { kind: "label"; label: ThemeLabel } | { kind: "combo";
 /** A line and when it is said, in ms from the moment it came with. */
 export type TimedBubbleLine = { line: BubbleLine; start: number; end: number };
 
-/** A moment's lines, in the order they are said: the theme's label, then the combo. The move itself is not said. */
+/** A moment's lines, in the order they are said: the label, then the combo. The move itself is not said. */
 export function bubbleLinesOf(moment: readonly BoardEvent[]): { line: BubbleLine; at: number }[] {
   const lines: { line: BubbleLine; at: number }[] = [];
   const theme = eventOf(moment, "theme");

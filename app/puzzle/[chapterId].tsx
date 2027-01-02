@@ -4,7 +4,7 @@ import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Alert, BackHandler, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, BackHandler, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { queryKeys } from "@/api/keys";
@@ -19,20 +19,23 @@ import { OfflineBanner } from "@/features/offline/offline-banner";
 import { usePlayJourney } from "@/features/offline/use-play-journey";
 import { useFirstPuzzleEvents, useGreeting, useIsFirstPuzzle } from "@/features/onboarding/use-first-puzzle";
 import { DayStreakScreen } from "@/features/puzzle/day-streak";
+import { GiveUpModal } from "@/features/puzzle/give-up-modal";
 import { PuzzleStreakScreen } from "@/features/puzzle/puzzle-streak";
 import { isStreakMilestone } from "@/features/puzzle/puzzle-streak-goal";
 import { BoardOverEffects, BoardUnderEffects } from "@/features/puzzle/board/effects/board-layers";
 import { BoardStage } from "@/features/puzzle/board/effects/board-stage";
 import { useEffectHaptics } from "@/features/puzzle/board/effects/use-effect-haptics";
+import { countedHints } from "@/features/puzzle/engine/puzzle-engine";
 import { matedKing } from "@/features/puzzle/board/board-rules";
 import { GalleryBoard } from "@/features/puzzle/board/gallery-board";
 import { useBoardSize } from "@/features/puzzle/board/use-board-size";
 import type { MasterWatch } from "@/features/puzzle/mentor/master-cues";
-import { Mentor, type MentorStatus } from "@/features/puzzle/mentor/mentor";
+import { Mentor } from "@/features/puzzle/mentor/mentor";
 import { setPendingReveal } from "@/features/puzzle/pending-reveal";
 import { PuzzleResult } from "@/features/puzzle/puzzle-result";
 import { solveAccuracy } from "@/features/puzzle/result-notes";
 import { PuzzleButton, Sparkle } from "@/features/puzzle/puzzle-ui";
+import { puzzleStatus } from "@/features/puzzle/puzzle-status";
 import { usePuzzlePlayer } from "@/features/puzzle/use-puzzle-player";
 import { streakAfterSolve } from "@/features/puzzle/voice/voice-director";
 import { useMasterVoice } from "@/features/puzzle/voice/use-master-voice";
@@ -50,8 +53,9 @@ import { playFonts, puzzleColors, spacing } from "@/theme";
 
 // The puzzle screen (specs/014-puzzle-screen): the map's dark wall, the stat pills, a violet board.
 // Over the board the mentor says the status and the game's texts in a bubble (specs/020-mentor-bubble);
-// under it, the theme and the moves. After the solve the result opens over the whole screen
-// (specs/035-title-bar), then a new title's celebration, then a streak screen.
+// under it, the moves. What the puzzle is about is said only once it is solved (specs/040-puzzle-screen-polish).
+// After the solve the result opens over the whole screen (specs/035-title-bar), then a new title's celebration,
+// then a streak screen.
 // With the board effects on (specs/019-board-effects) the board stands on a stage that moves it, and
 // the effects draw under and over its pieces; off, the stage stands still and the layers are not there.
 
@@ -104,27 +108,26 @@ export default function PuzzleScreen() {
     maxHeight: height - insets.top - insets.bottom - AROUND_BOARD,
   });
 
-  const confirmAbandon = () => {
+  /** "Give up this puzzle?" is open. */
+  const [asking, setAsking] = useState(false);
+  const leave = () => {
     if (player.status === "loading" || player.status === "error" || player.status === "unavailable") {
       router.back();
-      return;
+    } else if (player.untouched) {
+      // Nothing was played: the puzzle stays as it is, for the next time (specs/040-puzzle-screen-polish).
+      firstPuzzleQuit();
+      router.back();
+    } else {
+      setAsking(true);
     }
-    const loss = player.abandonLoss;
-    const cost = loss ? `${t(loss.about ? "puzzle.abandonCostAbout" : "puzzle.abandonCost", { count: loss.amount })} ` : "";
-    Alert.alert(t("puzzle.abandonTitle"), cost + t("puzzle.abandonBody"), [
-      { text: t("puzzle.keepPlaying"), style: "cancel" },
-      {
-        text: t("puzzle.abandonConfirm"),
-        style: "destructive",
-        onPress: () => {
-          // Giving up is a setback: no review prompt right after it (specs/029).
-          noteSetback();
-          firstPuzzleQuit();
-          // The first puzzle has nothing to lose yet: straight to the map.
-          player.abandon(() => router.back(), { silent: firstPuzzle });
-        },
-      },
-    ]);
+  };
+  const giveUp = () => {
+    setAsking(false);
+    // Giving up is a setback: no review prompt right after it (specs/029).
+    noteSetback();
+    firstPuzzleQuit();
+    // The first puzzle has nothing to lose yet: straight to the map.
+    player.abandon(() => router.back(), { silent: firstPuzzle });
   };
 
   // An error screen (the puzzle did not load, or the solve was not saved) is a setback too.
@@ -210,13 +213,13 @@ export default function PuzzleScreen() {
     else onContinue();
   };
 
-  /** The close button and Android back: Continue on the result (and the screens after it), skip a celebration, otherwise ask first. */
+  /** The close button and Android back: Continue on the result (and the screens after it), skip a celebration, otherwise leave, after asking if there is something to give up. */
   const onBack = () => {
     if (streakScreen) onStreakContinue();
     else if (newTitle) onTitleContinue();
     else if (player.status === "result") afterResult("continue");
     else if (player.status === "celebrating") player.skipCelebration();
-    else confirmAbandon();
+    else leave();
   };
 
   useEffect(() => {
@@ -265,32 +268,28 @@ export default function PuzzleScreen() {
   const orientation = side === "w" ? "white" : "black";
   const squareSize = boardSize / 8;
   const assignment = player.assignment;
-  const themeName = assignment?.theme_slug
-    ? t(`themes.${assignment.theme_slug}` as "themes.fork", { defaultValue: assignment.theme_title ?? assignment.theme_slug })
-    : null;
 
-  // The bubble says whose move it is; feedback takes its place until the next move.
-  const status = ((): MentorStatus => {
-    if (greeting) return { text: t("puzzle.first.greeting"), tone: "plain", alone: true };
-    switch (player.status) {
-      case "loading":
-        return { text: t("puzzle.status.loading"), tone: "plain" };
-      case "intro":
-        return { text: t("puzzle.status.opponent"), tone: "plain" };
-      case "saving":
-        return { text: t("puzzle.status.saving"), tone: "plain" };
-      default:
-        if (engine?.phase === "solved")
-          return { text: t(player.lastFeedback === "alternative" ? "puzzle.status.alternative" : "puzzle.status.solved"), tone: "correct" };
-        if (engine?.phase === "opponent") return { text: t("puzzle.status.opponent"), tone: "plain" };
-        if (player.lastFeedback === "wrong") return { text: t("puzzle.status.wrong"), tone: "wrong" };
-        if (player.lastFeedback === "correct") return { text: t("puzzle.status.correct"), tone: "correct" };
-        if (player.restarted) return { text: t("puzzle.status.restarted"), tone: "plain" };
-        return { text: t(`puzzle.toPlay.${side}`), tone: "plain" };
-    }
-  })();
+  const status = greeting
+    ? { text: t("puzzle.first.greeting"), tone: "plain" as const, alone: true }
+    : puzzleStatus(t, {
+        status: player.status,
+        phase: engine?.phase ?? null,
+        side,
+        lastFeedback: player.lastFeedback,
+        lastHint: player.lastHint,
+        wrongMoves: engine?.wrongMoveCount ?? 0,
+        hintsLeft: player.hintsLeft,
+        restarted: player.restarted,
+        theme: assignment?.theme_slug ?? null,
+      });
   const boardWidth = boardSize + FRAME * 2;
 
+  // No word about the hints left before there is a puzzle to have them.
+  const hintTitle = !engine
+    ? t("puzzle.hint")
+    : player.hintsLeft > 0
+      ? `${t("puzzle.hint")} · ${t("puzzle.hintsLeft", { count: player.hintsLeft })}`
+      : t("puzzle.noHints");
   // What the next hint leaves of the brushes; nothing after a wrong move, when hints cost no more.
   const { hintKeeps } = player;
   const hintNote =
@@ -420,21 +419,7 @@ export default function PuzzleScreen() {
               </View>
             </BoardStage>
 
-            <View style={[styles.meta, { width: boardWidth }]}>
-              {assignment ? (
-                <View style={styles.metaItems}>
-                  {themeName ? (
-                    <View style={styles.metaItem}>
-                      <SymbolView name={{ ios: "scope", android: "track_changes" }} size={20} weight="bold" tintColor={puzzleColors.metaIcon} />
-                      <AppText style={styles.metaText} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                        {themeName}
-                      </AppText>
-                    </View>
-                  ) : null}
-                </View>
-              ) : (
-                <View style={styles.metaItems} />
-              )}
+            <View style={styles.meta}>
               {engine ? (
                 <View style={styles.moves}>
                   <AppText style={styles.movesText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
@@ -455,7 +440,7 @@ export default function PuzzleScreen() {
                   <Sparkle />
                   <View style={styles.hintButton}>
                     <PuzzleButton
-                      title={player.hintsLeft > 0 ? `${t("puzzle.hint")} · ${t("puzzle.hintsLeft", { count: player.hintsLeft })}` : t("puzzle.noHints")}
+                      title={hintTitle}
                       note={hintNote}
                       disabled={!player.canHint}
                       icon={
@@ -479,7 +464,7 @@ export default function PuzzleScreen() {
       <PuzzleResult
         visible={player.status === "result"}
         result={player.result}
-        accuracy={engine ? solveAccuracy(engine) : 100}
+        accuracy={engine ? solveAccuracy({ ...engine, hintCount: countedHints(engine) }) : 100}
         hints={engine?.hintCount ?? 0}
         mistakes={engine?.wrongMoveCount ?? 0}
         section={section ?? null}
@@ -489,6 +474,13 @@ export default function PuzzleScreen() {
         onUrlExpired={() => void queryClient.invalidateQueries({ queryKey: queryKeys.journeyAll })}
         onContinue={() => afterResult("continue")}
         onPlayAgain={() => afterResult("again")}
+      />
+      <GiveUpModal
+        // The attempt can end while the question is open (the solve saved late): then there is nothing to ask.
+        visible={asking && player.status !== "result" && player.status !== "celebrating"}
+        loss={player.abandonLoss}
+        onKeepPlaying={() => setAsking(false)}
+        onGiveUp={giveUp}
       />
       {newTitle ? <TitleCelebration place={newTitle.place} onContinue={onTitleContinue} /> : null}
       <DayStreakScreen visible={streakScreen?.kind === "day"} streak={dayStreak} onContinue={onStreakContinue} />
@@ -507,10 +499,8 @@ const styles = StyleSheet.create({
   body: { flex: 1, alignItems: "center", gap: spacing.md },
   // The character's hands rest on the board's frame, over it.
   mentor: { zIndex: 2, marginBottom: -spacing.md },
-  meta: { minHeight: 36, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.xs },
-  metaItems: { flex: 1, gap: 2 },
-  metaItem: { flexDirection: "row", alignItems: "center", gap: 6 },
-  metaText: { flexShrink: 1, fontFamily: playFonts.bodyBold, fontSize: 18, lineHeight: 24, color: puzzleColors.meta },
+  // As tall as the moves in it, so nothing under the board moves when they come.
+  meta: { minHeight: 37, alignItems: "center", justifyContent: "center" },
   moves: {
     paddingHorizontal: spacing.lg,
     paddingVertical: 6,

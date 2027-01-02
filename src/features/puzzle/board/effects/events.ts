@@ -10,8 +10,8 @@ import type { Color, PieceSymbol, Square } from "chess.js";
 /** Who moved. */
 export type Mover = "player" | "opponent";
 
-/** The big titles a puzzle's theme can show (FR-012). */
-export type ThemeLabel = "pin" | "fork" | "skewer" | "mate";
+/** The big titles of a move. The puzzle's own theme has none: it would give the answer away (specs/040-puzzle-screen-polish). */
+export type ThemeLabel = "mate";
 
 /**
  * Something that happens on the board. `at`: ms from publishing until the effect starts, which is when
@@ -33,7 +33,7 @@ export type BoardEvent =
   | { type: "correct"; square: Square; combo: number; critical: boolean; at: number }
   /** The player's move was wrong; it is taken back. */
   | { type: "wrong"; square: Square; at: number }
-  /** The moment of the puzzle's theme. */
+  /** The moment of a title. */
   | { type: "theme"; label: ThemeLabel; at: number }
   /** The move solves the puzzle. `notation`: "25. Bf6!!". */
   | { type: "solved"; square: Square; notation: string; at: number }

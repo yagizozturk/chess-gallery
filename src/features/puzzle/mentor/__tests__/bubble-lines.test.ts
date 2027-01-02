@@ -39,11 +39,11 @@ describe("mentor bubble lines", () => {
 
   it("says the lines one after another, each when its event comes", () => {
     const lines = bubbleLinesOf([
-      { type: "theme", label: "fork", at: AT },
+      { type: "theme", label: "mate", at: AT },
       { type: "correct", square: "c7", combo: 2, critical: true, at: AT },
     ]);
     expect(scheduleBubbleLines(lines)).toEqual([
-      { line: { kind: "label", label: "fork" }, start: AT, end: AT + BUBBLE_LINE_MS },
+      { line: { kind: "label", label: "mate" }, start: AT, end: AT + BUBBLE_LINE_MS },
       { line: { kind: "combo", count: 2 }, start: AT + BUBBLE_LINE_MS, end: AT + 2 * BUBBLE_LINE_MS },
     ]);
   });

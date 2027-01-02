@@ -257,8 +257,7 @@ export const boardColors = {
 export const puzzleColors = {
   wall: "#14162E", // darkMapColors.background
   text: "#FFFFFF",
-  meta: "#B49CFF", // the theme under the board
-  metaIcon: "#FCC233",
+  meta: "#B49CFF", // the moves under the board
   button: "#7B5CE6", // the back button and the moves pill
   buttonEdge: "#5238B8",
   sparkle: "#7E5FE8",
@@ -285,7 +284,7 @@ export const puzzleColors = {
   bubble: "#FBF3E8",
   bubbleText: "#1F1B4D", // the status
   bubbleCorrect: "#1F9D55",
-  bubbleLabel: "#6B4CD9", // "FORK!", "CHECKMATE!"
+  bubbleLabel: "#6B4CD9", // "CHECKMATE!"
   bubbleCombo: "#F2861C", // "COMBO x3"
 } as const;
 
