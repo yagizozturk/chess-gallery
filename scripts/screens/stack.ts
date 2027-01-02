@@ -64,7 +64,7 @@ export function stackKeys(): { anonKey: string; serviceKey: string } | null {
 function syncContent(): void {
   const env = { SUPABASE_WORKDIR: WORKDIR };
   run("npx", ["tsx", "scripts/seed-images.ts"], env);
-  for (const script of ["paintings", "gates", "section-names", "decorations", "figures", "painting-descriptions", "painting-facts"]) {
+  for (const script of ["paintings", "gates", "section-names", "decorations", "figures", "painting-descriptions", "painting-facts", "bonus-wheels"]) {
     run("npx", ["tsx", `scripts/sync-${script}.ts`, "--target", "local"], env);
   }
 }

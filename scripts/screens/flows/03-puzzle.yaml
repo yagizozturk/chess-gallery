@@ -3,10 +3,10 @@ name: 03-puzzle
 ---
 - runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":3,"brushes":150,"cleanStreak":3,"puzzle":"attack"}' } }
 - runScript: { file: parts/control.js, env: { ACTION: slow, BODY: '{"match":"start_puzzle_attempt","ms":5000}' } }
-- tapOn: { text: "Adım .*", selected: true, waitToSettleTimeoutMs: 100 }
+- tapOn: { text: "Step .*", selected: true, waitToSettleTimeoutMs: 100 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "1200" } }
 - takeScreenshot: 01-tahta-hazirlaniyor
-- extendedWaitUntil: { visible: "Hamleler 0/.*", timeout: 15000 }
+- extendedWaitUntil: { visible: "Moves 0/.*", timeout: 15000 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "4500" } }
 - runScript: { file: parts/control.js, env: { ACTION: solution } }
 - takeScreenshot: 02-oyuncunun-sirasi
@@ -14,26 +14,26 @@ name: 03-puzzle
 - runFlow: { file: parts/wait.yaml, env: { MS: "300" } }
 - takeScreenshot: 03-tas-secili
 - tapOn: { point: "${output.answer.moves[0].from}", waitToSettleTimeoutMs: 100 }
-- tapOn: "İpucu.*"
+- tapOn: "Hint.*"
 - runFlow: { file: parts/wait.yaml, env: { MS: "600" } }
 - takeScreenshot: 04-ilk-ipucu
-- tapOn: "İpucu.*"
+- tapOn: "Hint.*"
 - runFlow: { file: parts/wait.yaml, env: { MS: "600" } }
 - takeScreenshot: 05-ikinci-ipucu
 - runScript: { file: parts/control.js, env: { ACTION: snap, BODY: '{"match":"record_puzzle_move","ms":250,"name":"03-puzzle/06-dogru-hamle"}' } }
 - runScript: { file: parts/control.js, env: { ACTION: snap, BODY: '{"match":"save_puzzle_attempt","ms":700,"name":"03-puzzle/07-cozum-kutlamasi"}' } }
 - runFlow: parts/solve.yaml
-- extendedWaitUntil: { visible: "Tekrar oyna", timeout: 20000 }
+- extendedWaitUntil: { visible: "Play again", timeout: 20000 }
 
 - runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":3,"brushes":150,"cleanStreak":3,"puzzle":"attack"}' } }
 - runFlow: parts/open-step.yaml
 - runScript: { file: parts/control.js, env: { ACTION: snap, BODY: '{"match":"record_wrong_move","ms":0,"name":"03-puzzle/08-yanlis-hamle"}' } }
 - runFlow: { file: parts/move.yaml, env: { FROM: "${output.answer.wrong.from}", TO: "${output.answer.wrong.to}" } }
 - runFlow: { file: parts/wait.yaml, env: { MS: "1500" } }
-- tapOn: "Vazgeç"
+- tapOn: "Give up"
 - runFlow: { file: parts/wait.yaml, env: { MS: "700" } }
 - takeScreenshot: 09-vazgecme-uyarisi
-- tapOn: "Oynamaya devam et"
+- tapOn: "Keep playing"
 - runScript: { file: parts/control.js, env: { ACTION: expire } }
 - runFlow: { file: parts/move.yaml, env: { FROM: "${output.answer.wrong.from}", TO: "${output.answer.wrong.to}" } }
 - runFlow: { file: parts/wait.yaml, env: { MS: "4000" } }
@@ -49,11 +49,11 @@ name: 03-puzzle
 - runFlow: parts/open-step.yaml
 - runScript: { file: parts/control.js, env: { ACTION: fail, BODY: '{"match":"save_puzzle_attempt"}' } }
 - runFlow: parts/solve.yaml
-- extendedWaitUntil: { visible: "Sonucun kaydedilemedi.", timeout: 15000 }
+- extendedWaitUntil: { visible: "Your solve isn't saved yet.*", timeout: 15000 }
 - takeScreenshot: 12-kayit-hatasi
 
 - runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":3,"brushes":150,"cleanStreak":3,"puzzle":"mate"}' } }
 - runScript: { file: parts/control.js, env: { ACTION: fail, BODY: '{"match":"start_puzzle_attempt"}' } }
-- tapOn: { text: "Adım .*", selected: true }
-- extendedWaitUntil: { visible: "Puzzle yüklenemedi.", timeout: 20000 }
+- tapOn: { text: "Step .*", selected: true }
+- extendedWaitUntil: { visible: "Couldn't load the puzzle.", timeout: 20000 }
 - takeScreenshot: 13-puzzle-yuklenemedi

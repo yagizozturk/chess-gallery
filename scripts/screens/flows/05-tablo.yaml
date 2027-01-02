@@ -7,74 +7,74 @@ name: 05-tablo
 - runFlow: parts/solve.yaml
 - runFlow: parts/result.yaml
 - runScript: { file: parts/control.js, env: { ACTION: catch, BODY: '{"name":"05-tablo/01-tahmin-bildirimi","gold":true}' } }
-- tapOn: "Devam"
+- tapOn: "Continue"
 - runScript: { file: parts/control.js, env: { ACTION: caught } }
 - runFlow: { file: parts/wait.yaml, env: { MS: "3000" } }
-- tapOn: ".*Tabloyu Tahmin Et"
-- extendedWaitUntil: { visible: "Tahmin et", timeout: 10000 }
+- tapOn: "Guess the Painting"
+- extendedWaitUntil: { visible: "Guess", timeout: 10000 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "1200" } }
 - takeScreenshot: 02-tahmin-penceresi
-- inputText: "Yildizli Gece"
-- tapOn: "Tahmin et"
-- extendedWaitUntil: { visible: "Olmadı", timeout: 10000 }
+- inputText: "The Starry Night"
+- tapOn: "Guess"
+- extendedWaitUntil: { visible: "Not quite", timeout: 10000 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "600" } }
 - takeScreenshot: 03-yanlis-tahmin
 - runScript: { file: parts/control.js, env: { ACTION: fail, BODY: '{"match":"guess_painting"}' } }
-- tapOn: "Tahmin et"
-- extendedWaitUntil: { visible: "Tahminin gönderilemedi.*", timeout: 15000 }
+- tapOn: "Guess"
+- extendedWaitUntil: { visible: "Couldn't send your guess.*", timeout: 15000 }
 - takeScreenshot: 04-tahmin-hatasi
 - runScript: { file: parts/control.js, env: { ACTION: fail, BODY: '{}' } }
 - eraseText: 20
-- inputText: "Inci Kupeli Kiz"
+- inputText: "Girl with a Pearl Earring"
 - runScript: { file: parts/control.js, env: { ACTION: snap, BODY: '{"match":"guess_painting","ms":2200,"name":"05-tablo/05-dogru-tahmin"}' } }
-- tapOn: "Tekrar dene"
-- extendedWaitUntil: { visible: "Paylaş", timeout: 15000 }
+- tapOn: "Try again"
+- extendedWaitUntil: { visible: "Share", timeout: 15000 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "6000" } }
 - takeScreenshot: 06-tablo-acildi
 - swipe: { start: "50%,75%", end: "50%,20%", duration: 600 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "1200" } }
 - takeScreenshot: 07-bilgi-karti
 - swipe: { start: "50%,30%", end: "50%,85%", duration: 600 }
-- tapOn: "Paylaş"
+- tapOn: "Share"
 - runFlow: { file: parts/wait.yaml, env: { MS: "4000" } }
 - takeScreenshot: 08-paylasim
 
 # A guest's first painting: asked to save the collection.
 - runFlow: { file: parts/start.yaml, env: { SCENE: '{"named":1,"brushes":170}' } }
-- extendedWaitUntil: { visible: "Şimdi değil", timeout: 15000 }
+- extendedWaitUntil: { visible: "Not now", timeout: 15000 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "800" } }
 - takeScreenshot: 09-koleksiyonunu-kaydet
 
 # The last step of the first painting.
 - runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":8,"brushes":220,"cleanStreak":1,"days":2,"playedToday":true,"puzzle":"mate"}' } }
 - takeScreenshot: 10-son-adim
-- tapOn: "Büyük Açılış"
-- extendedWaitUntil: { visible: "Hamleler 0/.*", timeout: 15000 }
+- tapOn: "Final Reveal"
+- extendedWaitUntil: { visible: "Moves 0/.*", timeout: 15000 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "1500" } }
 - runScript: { file: parts/control.js, env: { ACTION: solution } }
 - runFlow: parts/solve.yaml
 - runFlow: parts/result.yaml
-- tapOn: "Devam"
-- extendedWaitUntil: { visible: "Paylaş", timeout: 15000 }
+- tapOn: "Continue"
+- extendedWaitUntil: { visible: "Share", timeout: 15000 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "5000" } }
 - takeScreenshot: 12-son-adimla-acildi
 
 # A saved account that finishes its third painting: the App Store's own review window.
 - runFlow: { file: parts/start.yaml, env: { SCENE: '{"named":2,"brushes":300,"cleanStreak":1,"days":2,"playedToday":true,"linked":true,"puzzle":"mate"}' } }
 - launchApp
-- extendedWaitUntil: { visible: "Harita", timeout: 40000 }
+- extendedWaitUntil: { visible: "Map", timeout: 40000 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "5000" } }
 - runFlow: parts/open-step.yaml
 - runFlow: parts/solve.yaml
 - runFlow: parts/result.yaml
-- tapOn: "Devam"
+- tapOn: "Continue"
 - runFlow: { file: parts/wait.yaml, env: { MS: "2500" } }
-- tapOn: ".*Tabloyu Tahmin Et"
-- extendedWaitUntil: { visible: "Tahmin et", timeout: 10000 }
+- tapOn: "Guess the Painting"
+- extendedWaitUntil: { visible: "Guess", timeout: 10000 }
 - inputText: "Mona Lisa"
-- tapOn: "Tahmin et"
-- extendedWaitUntil: { visible: "Paylaş", timeout: 15000 }
+- tapOn: "Guess"
+- extendedWaitUntil: { visible: "Share", timeout: 15000 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "3000" } }
-- tapOn: "Devam et"
+- tapOn: "Continue"
 - runFlow: { file: parts/wait.yaml, env: { MS: "3500" } }
 - takeScreenshot: 13-degerlendirme-istegi

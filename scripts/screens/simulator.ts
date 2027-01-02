@@ -1,5 +1,5 @@
 /**
- * The simulator of the screen map (npm run screens) and the app on it: its own iPhone, in Turkish, with a
+ * The simulator of the screen map (npm run screens) and the app on it: its own iPhone, in English, with a
  * fixed clock in the status bar, and a Release build that knows only the screens stack.
  */
 import { spawnSync } from "node:child_process";
@@ -36,14 +36,21 @@ export function bootSimulator(): string {
   simctl("bootstatus", id, "-b");
   const language = ["-g", "AppleLanguages"];
   // A new simulator takes the Mac's languages.
-  if (!/^\(\s*"?tr-TR/.test(simctl("spawn", id, "defaults", "read", ...language))) {
-    simctl("spawn", id, "defaults", "write", ...language, "-array", "tr-TR");
-    simctl("spawn", id, "defaults", "write", "-g", "AppleLocale", "-string", "tr_TR");
+  if (!/^\(\s*"?en-US/.test(simctl("spawn", id, "defaults", "read", ...language))) {
+    simctl("spawn", id, "defaults", "write", ...language, "-array", "en-US");
+    simctl("spawn", id, "defaults", "write", "-g", "AppleLocale", "-string", "en_US");
     // The system's own texts (alerts, the share sheet) follow after a restart.
     simctl("shutdown", id);
     simctl("boot", id);
     simctl("bootstatus", id, "-b");
   }
+  // The Mac's keyboards come back at every boot, and the last one used stays: English, after each.
+  const keyboard = "en_US@sw=QWERTY;hw=Automatic";
+  const keyboardSettings = ["spawn", id, "defaults", "write", "com.apple.keyboard.preferences"];
+  simctl("spawn", id, "defaults", "write", "-g", "AppleKeyboards", "-array", keyboard, "emoji@sw=Emoji");
+  simctl(...keyboardSettings, "KeyboardLastUsed", "-string", keyboard);
+  simctl(...keyboardSettings, "KeyboardsCurrentAndNext", "-array", keyboard, keyboard);
+  simctl(...keyboardSettings, "KeyboardLastUsedForLanguage", "-dict", "ASCIICapable", keyboard, "en_US", keyboard);
   // Else the keyboard's first use shows the system's own tip over it.
   for (const domain of ["com.apple.Preferences", "com.apple.keyboard.preferences"])
     simctl("spawn", id, "defaults", "write", domain, "DidShowContinuousPathIntroduction", "-bool", "true");

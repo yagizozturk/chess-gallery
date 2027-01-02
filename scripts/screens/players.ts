@@ -40,8 +40,8 @@ export type PlayerState = {
 
 /** Other visitors for the leaderboard: name, brushes. */
 const RIVALS: [string, number][] = [
-  ["Rüya Tuval", 1340], ["Sessiz Palet", 1120], ["Mavi Atölye", 905], ["Gece Bekçisi", 760], ["Altın Çerçeve", 640], ["Küçük Piyon", 515],
-  ["Fırtınalı Deniz", 430], ["Ayçiçeği", 320], ["Kayıp At", 240], ["Suluboya", 150], ["Çapraz Fil", 85], ["Yeni Ziyaretçi", 20],
+  ["Dreamy Canvas", 1340], ["Quiet Palette", 1120], ["Blue Studio", 905], ["Night Watch", 760], ["Golden Frame", 640], ["Little Pawn", 515],
+  ["Stormy Sea", 430], ["Sunflower", 320], ["Lost Knight", 240], ["Watercolor", 150], ["Diagonal Bishop", 85], ["New Visitor", 20],
 ];
 
 const quote = (value: string) => `'${value.replaceAll("'", "''")}'`;
@@ -65,7 +65,7 @@ export function preparePlayer(userId: string, state: PlayerState): void {
     // Never handed out by chance: a player gets one only when the scene asks for it.
     `update public.puzzles set is_active = false where is_active and id in (${Object.values(PUZZLES).map(quote).join(", ")})`,
     `select set_config('request.jwt.claims', '{"sub":"${userId}","role":"authenticated"}', false)`,
-    `select public.complete_onboarding('medium', ${quote(state.name ?? "Neşeli Ressam")})`,
+    `select public.complete_onboarding('medium', ${quote(state.name ?? "Quiet Vermeer")})`,
     `do $$
      declare v_attempt record; v_moves integer; v_section record;
      begin
@@ -108,7 +108,7 @@ export function preparePlayer(userId: string, state: PlayerState): void {
     );
   }
   if (state.linked) {
-    const email = "neseli.ressam@example.com";
+    const email = "quiet.vermeer@example.com";
     statements.push(
       `insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
        values ('screens-${userId}', ${id}, '{"sub":"screens-${userId}","email":"${email}"}', 'google', now(), now(), now())`,
