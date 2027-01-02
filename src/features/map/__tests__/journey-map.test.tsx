@@ -87,9 +87,11 @@ jest.mock("@/features/map/painting-viewer", () => ({
   },
 }));
 const mockToast = jest.fn<(toast: { title: string; message?: string }) => void>();
+/** Another toast is on the screen. */
+let mockToastShown = false;
 jest.mock("@/components/toast", () => {
   const toast = { show: (shown: { title: string }) => mockToast(shown) };
-  return { useToast: () => toast };
+  return { useToast: () => toast, useToastShown: () => mockToastShown };
 });
 jest.mock("@/features/auth/auth-provider", () => ({ useAuth: () => ({ status: "signed-out" }) }));
 jest.mock("@/lib/analytics", () => ({ track: () => undefined }));
@@ -149,6 +151,7 @@ beforeEach(async () => {
   jest.useFakeTimers();
   jest.clearAllMocks();
   mockFocused = true;
+  mockToastShown = false;
   root = createRoot();
   await show(smallJourney());
 });
@@ -313,6 +316,18 @@ describe("a streak left out after the result (specs/041-result-polish)", () => {
     await act(async () => mockViewer.onClose());
     await wait(1000);
     expect(toasts()).toEqual([{ title: "2-day streak!", tone: "gold" }]);
+  });
+
+  it("waits for a toast that is already up, so that two never cover the card", async () => {
+    mockToastShown = true;
+    await act(async () => setStreakNews({ kind: "puzzle", count: 25 }));
+    await show();
+    await wait(3000);
+    expect(mockToast).not.toHaveBeenCalled();
+    mockToastShown = false;
+    await show();
+    await wait(1000);
+    expect(toasts()).toEqual([{ title: "25 clean solves in a row!", tone: "gold" }]);
   });
 
   it("waits for the guest's save reminder, too", async () => {

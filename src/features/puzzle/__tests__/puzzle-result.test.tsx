@@ -139,12 +139,12 @@ describe("the piece that opens", () => {
     await show(section(4, total), result(460, 470));
     expect(texts()).toContain(`3/${total}`);
     expect(mockMosaic).toMatchObject({ liftTileIndex: 3, glow: { tileIndex: 3 } });
-    await wait(T.clothHoldMs);
+    await wait(T.progressAtMs);
     expect(texts()).toContain(`4/${total}`);
     expect(texts()).not.toContain(NAME);
 
     // Two seconds in all, then it leaves with its progress.
-    await wait(T.paintingMs - T.clothHoldMs - 50);
+    await wait(T.paintingMs - T.progressAtMs - 50);
     expect(texts()).toContain(`4/${total}`);
     await wait(T.leaveMs + 100);
     expect(texts()).not.toContain(`/${total}`);
@@ -154,17 +154,17 @@ describe("the piece that opens", () => {
     await show(section(5, 9, { guessed_correctly: true, revealed: true }), result(460, 470, 4));
     expect(texts()).toContain("4/9");
     expect(mockMosaic).toMatchObject({ revealed: true, liftTileIndex: null, glow: { tileIndex: 4 } });
-    await wait(T.clothHoldMs);
+    await wait(T.progressAtMs);
     expect(texts()).toContain("5/9");
     expect(texts()).not.toContain(NAME);
   });
 
   it("waits for a picture that is late, and is right without it", async () => {
     await show(section(3, 9), result(460, 470));
-    await wait(T.clothHoldMs + 100);
+    await wait(T.progressAtMs + 100);
     expect(texts()).toContain("3/9");
     await show(section(4, 9), result(460, 470));
-    await wait(T.clothHoldMs);
+    await wait(T.progressAtMs);
     expect(texts()).toContain("4/9");
   });
 

@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useToast } from "@/components/toast";
+import { useToast, useToastShown } from "@/components/toast";
 import type { StreakNews } from "@/features/puzzle/after-result";
 
 // A streak whose screen was left out after the result (specs/041-result-polish) waits here until the map is
@@ -29,22 +29,23 @@ export const NEWS_SETTLE_MS = 500;
 /** As long as the toast is on the screen (components/toast.tsx). */
 const NEWS_MS = 3200;
 
-/** Tells the news once `calm` (nothing over the map, nothing moving on it). True while there is some to tell, or it is being read. */
+/** Tells the news once `calm` (nothing over the map, nothing moving on it) and no other toast is up. True while there is some to tell, or it is being read. */
 export function useStreakNews(calm: boolean): boolean {
   const { t } = useTranslation();
   const toast = useToast();
+  const busy = useToastShown();
   const news = useSyncExternalStore(subscribe, () => waiting);
   const [reading, setReading] = useState(false);
 
   useEffect(() => {
-    if (!calm || !news) return;
+    if (!calm || busy || !news) return;
     const timer = setTimeout(() => {
       set(null);
       setReading(true);
       toast.show({ title: t(news.kind === "day" ? "map.dayStreakNews" : "map.puzzleStreakNews", { count: news.count }), tone: "gold" });
     }, NEWS_SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [calm, news, toast, t]);
+  }, [calm, busy, news, toast, t]);
 
   useEffect(() => {
     if (!reading) return;

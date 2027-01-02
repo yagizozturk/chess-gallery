@@ -59,7 +59,6 @@ export const FLOWS: Record<string, Flow> = {
       "03-tekrar-cozum": "Tekrar çözüm",
       "04-ipucuyla-cozum": "Kazanç: ipucuyla",
       "05-hatali-cozum-kayip": "Kayıp: hatalı çözüm",
-      "06-vazgecildi-kayip": "Kayıp: vazgeçildi",
       "07-kademe-atladi": "Kademe atladı",
       "08-kademe-atladi-unvan-yolu": "Kademe atladı: unvan yolu",
       "09-yeni-unvan": "Yeni unvan",

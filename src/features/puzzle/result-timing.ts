@@ -9,9 +9,10 @@ export const RESULT_TIMING = {
   firstPieceMs: 1400,
   /** The painting alone, large, its new tile opening. Left out when no tile opened. */
   paintingMs: 2000,
-  /** Within it: the cloth holds, then lifts while the progress under the painting fills… */
+  /** Within it: the cloth holds, then lifts (slowly at first) while the progress under the painting fills… */
   clothHoldMs: 200,
   clothLiftMs: 700,
+  progressAtMs: 480,
   /** …and the new tile lights up as the cloth goes. */
   glowAtMs: 650,
   /** The tile's picture is not here yet (a slow connection): the progress waits for it this long at the most. */

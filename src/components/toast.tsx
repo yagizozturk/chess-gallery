@@ -13,6 +13,8 @@ export type Toast = { title: string; message?: string; tone?: ToastTone };
 type ToastContextValue = { show: (toast: Toast) => void };
 
 const ToastContext = createContext<ToastContextValue | null>(null);
+/** Apart from the one above, so that a toast coming or going re-renders only who asks for it. */
+const ToastShownContext = createContext(false);
 const DURATION_MS = 3200;
 const MAX_VISIBLE = 3;
 
@@ -32,7 +34,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   return (
     <ToastContext.Provider value={value}>
-      {children}
+      <ToastShownContext.Provider value={toasts.length > 0}>{children}</ToastShownContext.Provider>
       <View pointerEvents="none" style={[styles.host, { top: insets.top + spacing.sm }]}>
         {toasts.map((toast) => (
           <Animated.View
@@ -65,6 +67,9 @@ export function useToast(): ToastContextValue {
   if (!value) throw new Error("useToast must be used inside ToastProvider");
   return value;
 }
+
+/** Whether a toast is on the screen: news that can wait waits for it, so that two never cover the map's card. */
+export const useToastShown = (): boolean => useContext(ToastShownContext);
 
 const styles = StyleSheet.create({
   host: { position: "absolute", left: spacing.lg, right: spacing.lg, gap: spacing.sm, alignItems: "center" },

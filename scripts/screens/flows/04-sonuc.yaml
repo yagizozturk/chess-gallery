@@ -32,18 +32,6 @@ name: 04-sonuc
 - runFlow: parts/result.yaml
 - takeScreenshot: 05-hatali-cozum-kayip
 
-- runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":2,"brushes":160,"cleanStreak":2,"days":2,"playedToday":true,"puzzle":"attack"}' } }
-- runFlow: parts/open-step.yaml
-# A puzzle nobody has touched is left without a question: a hint first.
-- tapOn: "İpucu.*"
-- runFlow: { file: parts/wait.yaml, env: { MS: "600" } }
-- tapOn: "Vazgeç"
-- runFlow: { file: parts/wait.yaml, env: { MS: "700" } }
-# The card's own "Vazgeç", under the yellow button.
-- tapOn: { text: "Vazgeç", below: "Oynamaya devam et" }
-- runFlow: parts/result.yaml
-- takeScreenshot: 06-vazgecildi-kayip
-
 - runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":2,"brushes":195,"cleanStreak":2,"days":2,"playedToday":true,"puzzle":"mate"}' } }
 - runFlow: parts/open-step.yaml
 - runScript: { file: parts/control.js, env: { ACTION: snap, BODY: '{"match":"save_puzzle_attempt","ms":5300,"name":"04-sonuc/07-kademe-atladi"}' } }

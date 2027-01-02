@@ -130,7 +130,7 @@ flowchart LR
 | [Doğru hamle](03-puzzle/06-dogru-hamle.png) | Tahta efektleri | Hamle | Sonraki hamle ya da kutlama |
 | [Çözüm kutlaması](03-puzzle/07-cozum-kutlamasi.png) | Kısa kutlama, dokununca atlanır | Son hamle | Sonuç |
 | [Yanlış hamle](03-puzzle/08-yanlis-hamle.png) | Hamle geri alınır | Hamle | Oyuncunun sırası |
-| [Vazgeçme penceresi](03-puzzle/09-vazgecme-uyarisi.png) | Kaybedilecek fırçayı söyler | Geri butonu | "Vazgeç" ile Sonuç, "Oynamaya devam et" |
+| [Vazgeçme penceresi](03-puzzle/09-vazgecme-uyarisi.png) | Kaybedilecek fırçayı söyler | Geri butonu | "Vazgeç" ile Harita (fırça sayısı sayarak iner), "Oynamaya devam et" |
 | [Uzun süre hamle yok](03-puzzle/10-uzun-sure-hamle-yok.png) | 10 dakika sonra aynı puzzle baştan başlar. **Şu an "Rakip oynuyor…"da takılıyor.** | Geç gelen hamle | Geri butonu |
 | [Terfi seçimi](03-puzzle/11-terfi-secimi.png) | Piyonun yeni taşı | Piyon son sıraya gelince | Hamle |
 | [Sonuç kaydedilemedi](03-puzzle/12-kayit-hatasi.png) | Çözüm sunucuya gitmedi | Son hamle | "Tekrar dene" ile Sonuç |
@@ -147,9 +147,8 @@ flowchart LR
   S -- "doğru" --> D[Doğru hamle] -- "rakip oynar" --> S
   D -- "son hamle" --> C[Çözüm kutlaması] --> R[Sonuç]
   C -- "kayıt hatası" --> E[Kaydedilemedi] -- "Tekrar dene" --> R
-  S -- "geri" --> V[Vazgeçme penceresi] -- "Vazgeç" --> R
+  S -- "geri" --> V[Vazgeçme penceresi] -- "Vazgeç" --> M
   V -- "Oynamaya devam et" --> S
-  V -- "Vazgeç, kaybedecek fırça yoksa" --> M
 ```
 
 ## 4. Sonuç
@@ -163,27 +162,25 @@ flowchart LR
 | [Tekrar çözüm](04-sonuc/03-tekrar-cozum.png) | Fırça kazandırmaz | "Tekrar oyna" | "Devam", "Tekrar oyna" |
 | [Kazanç: ipucuyla](04-sonuc/04-ipucuyla-cozum.png) | Yarım fırça | Bir ipucuyla çözüm | "Devam", "Tekrar oyna" |
 | [Kayıp: hatalı çözüm](04-sonuc/05-hatali-cozum-kayip.png) | Fırça eksilir, parça yine açılır | Yanlış hamleden sonra çözüm | "Devam", "Tekrar oyna" |
-| [Kayıp: vazgeçildi](04-sonuc/06-vazgecildi-kayip.png) | Fırça eksilir, parça açılmaz | Vazgeçme penceresi | "Devam", "Tekrar oyna" |
 | [Kademe atladı](04-sonuc/07-kademe-atladi.png) | Tüp dolar, boşalır | Eşiği geçen çözüm | Unvan yolu (kendiliğinden) |
 | [Kademe atladı: unvan yolu](04-sonuc/08-kademe-atladi-unvan-yolu.png) | İşaret yeni kademeye tırmanır | Kademe atlama, tüpe dokunma | "Devam" |
-| [Yeni unvan](04-sonuc/09-yeni-unvan.png) | Tam ekran kutlama | Yeni unvanda "Devam" | Seri ekranları ya da Harita |
-| [Gün serisi](04-sonuc/10-gun-serisi.png) | Günün ilk çözümü | Sonuçta "Devam" | Harita |
-| [Puzzle serisi](04-sonuc/11-puzzle-serisi.png) | 3, 5, 10… hatasız çözüm | Sonuçta "Devam" | Harita |
+| [Yeni unvan](04-sonuc/09-yeni-unvan.png) | Tam ekran kutlama | Yeni unvanda "Devam" | Harita (atlanan seri orada bildirim olur) |
+| [Gün serisi](04-sonuc/10-gun-serisi.png) | Günün ilk çözümü, 2. günden itibaren | Sonuçta "Devam" | Harita |
+| [Puzzle serisi](04-sonuc/11-puzzle-serisi.png) | 5, 10, 25, 50, 100… hatasız çözüm | Sonuçta "Devam" | Harita |
 
 ```mermaid
 flowchart LR
   P[Puzzle] -- "ilk çözüm" --> K[Açılan kare] --> T[Boya tüpü: kazanç ya da kayıp]
-  P -- "tekrar ya da vazgeçme" --> T
+  P -- "tekrar" --> T
+  P -- "vazgeçme" --> M[Harita]
   T -- "kademe atladı" --> U[Unvan yolu]
   T -- "Tekrar oyna" --> P
   T -- "Devam" --> Q{Kutlanacak bir şey var mı?}
   U -- "Devam" --> Q
-  Q -- "yeni unvan" --> Y[Yeni unvan] --> S{Seri?}
-  Q -- "sadece seri" --> S
-  S -- "günün ilk çözümü" --> G[Gün serisi] --> M[Harita]
-  S -- "3, 5, 10… hatasız" --> Z[Puzzle serisi] --> M
-  S -- "yok" --> M
-  Q -- "yok" --> M
+  Q -- "yeni unvan" --> Y[Yeni unvan] --> M
+  Q -- "günün ilk çözümü, 2. günden itibaren" --> G[Gün serisi] --> M
+  Q -- "5, 10, 25, 50… hatasız" --> Z[Puzzle serisi] --> M
+  Q -- "yok ya da tablo tamamlandı" --> M
 ```
 
 ## 5. Tablo

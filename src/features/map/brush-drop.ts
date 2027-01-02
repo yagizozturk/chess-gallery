@@ -29,8 +29,8 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** The puzzle screen slides away first. */
-export const DROP_WAIT_MS = 450;
+/** The puzzle screen slides away first, and the old number is seen for a moment. */
+export const DROP_WAIT_MS = 800;
 export const DROP_MS = 700;
 const FRAME_MS = 40;
 

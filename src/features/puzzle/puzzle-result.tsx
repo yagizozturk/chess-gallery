@@ -146,7 +146,7 @@ function Result({ result, accuracy, hints, mistakes, section, rules: titleRules,
   const [counted, setCounted] = useState(still);
   useEffect(() => {
     if (!ready || counted) return;
-    const timer = setTimeout(() => setCounted(true), pictured ? RESULT_TIMING.clothHoldMs : RESULT_TIMING.tileWaitMs);
+    const timer = setTimeout(() => setCounted(true), pictured ? RESULT_TIMING.progressAtMs : RESULT_TIMING.tileWaitMs);
     return () => clearTimeout(timer);
   }, [ready, counted, pictured]);
   const pieces = section !== null && tileIndex !== null ? pieceProgress(section, tileIndex) : null;

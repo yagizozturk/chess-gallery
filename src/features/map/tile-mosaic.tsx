@@ -213,5 +213,5 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 0 },
   },
-  sheen: { flex: 1, backgroundColor: "rgba(255, 244, 200, 0.34)" },
+  sheen: { flex: 1, backgroundColor: "rgba(255, 244, 200, 0.2)" },
 });
