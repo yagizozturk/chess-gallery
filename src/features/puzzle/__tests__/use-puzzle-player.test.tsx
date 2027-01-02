@@ -216,17 +216,6 @@ describe("the first puzzle (specs/037-first-open)", () => {
     await act(async () => player.onMove(SOLUTION));
     expect(mockSounds).toEqual(["solved"]);
   });
-
-  it("given up, it leaves at once: no result, whatever the save says", async () => {
-    saved = { coins: { outcome: "loss", lost: 0, total: 0 } };
-    await open();
-    const left = jest.fn();
-    await act(async () => player.abandon(left, { silent: true }));
-    await settle(1000);
-    expect(left).toHaveBeenCalledTimes(1);
-    expect(player.result).toBeNull();
-    expect(attempts[0]?.status).toBe("abandoned");
-  });
 });
 
 describe("analytics", () => {
@@ -286,18 +275,71 @@ describe("brushes at stake", () => {
     await open();
     expect([player.hintKeeps, player.abandonLoss]).toEqual([null, null]);
   });
+});
 
-  it("giving up shows its result when it cost brushes, and sends brush_lost", async () => {
-    saved = { revealed_tile_index: null, coins: { total: 0, puzzle: 0, lost: 5, outcome: "loss" }, balance: { before: 500, after: 495 } };
-    await open();
-    const left = jest.fn();
+describe("giving up (specs/041-result-polish)", () => {
+  const LOSS = { revealed_tile_index: null, coins: { total: 0, puzzle: 0, lost: 5, outcome: "loss" }, balance: { before: 500, after: 495 } };
+  const giveUp = async () => {
+    const left = jest.fn<(costs: boolean) => void>();
     await act(async () => player.abandon(left));
     await settle(5000);
+    expect(player.result).toBeNull();
+    expect(player.status).not.toBe("result");
+    return left.mock.calls;
+  };
 
-    expect(left).not.toHaveBeenCalled();
-    expect(player.status).toBe("result");
-    expect(player.result).toMatchObject({ quit: true });
+  it("leaves without a result, saved, its loss told and counted", async () => {
+    saved = LOSS;
+    await open();
+    expect(await giveUp()).toEqual([[true]]);
+    expect(attempts[0]?.status).toBe("abandoned");
+    expect(mockTrack).toHaveBeenCalledWith("puzzle_finished", expect.objectContaining({ result: "abandoned", offline: false }));
     expect(mockTrack).toHaveBeenCalledWith("brush_lost", { amount: 5, level: 7 });
+  });
+
+  it("says so when it took nothing", async () => {
+    saved = { ...LOSS, coins: { ...LOSS.coins, lost: 0 } };
+    await open();
+    expect(await giveUp()).toEqual([[false]]);
+    expect(mockTrack).not.toHaveBeenCalledWith("brush_lost", expect.anything());
+  });
+
+  it("offline goes to the queue and leaves; the loss is known after the sync", async () => {
+    goOffline();
+    await open();
+    await takeHint();
+    expect(await giveUp()).toEqual([[true]]);
+    expect(offlineStore().get().queue).toEqual([expect.objectContaining({ status: "abandoned", hintCount: 1, brushRules: true })]);
+    expect(mockTrack).toHaveBeenCalledWith("puzzle_finished", expect.objectContaining({ result: "abandoned", offline: true }));
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it("offline a puzzle lost before costs nothing more", async () => {
+    goOffline();
+    await open();
+    await giveUp();
+    await close();
+    await open();
+    expect(await giveUp()).toEqual([[false]]);
+  });
+
+  it("a save that fails leaves all the same, and nothing was taken", async () => {
+    await open();
+    mockRpc.mockImplementation(async () => ({ data: null, error: { message: "server error" } }));
+    expect(await giveUp()).toEqual([[false]]);
+    expect(offlineStore().get().queue).toEqual([]);
+  });
+
+  it("the connection gone mid-puzzle: the save goes to the queue", async () => {
+    goOffline();
+    mockOnline = true;
+    stakes = { puzzle_id: offlineStore().get().pack!.steps[0]!.puzzle.puzzle_id };
+    await open();
+    expect(player.offline).toBe(false);
+    mockOnline = false;
+    mockRpc.mockImplementation(async () => ({ data: null, error: { message: "no connection" } }));
+    expect(await giveUp()).toEqual([[true]]);
+    expect(offlineStore().get().queue).toEqual([expect.objectContaining({ status: "abandoned" })]);
   });
 });
 

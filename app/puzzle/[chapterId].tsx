@@ -14,14 +14,15 @@ import { BackButton } from "@/components/back-button";
 import { Button } from "@/components/button";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useBasicsGiven } from "@/features/basics/use-basics";
+import { expectBrushDrop } from "@/features/map/brush-drop";
 import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
 import { OfflineBanner } from "@/features/offline/offline-banner";
 import { usePlayJourney } from "@/features/offline/use-play-journey";
 import { useFirstPuzzleEvents, useGreeting, useIsFirstPuzzle } from "@/features/onboarding/use-first-puzzle";
+import { afterResult } from "@/features/puzzle/after-result";
 import { DayStreakScreen } from "@/features/puzzle/day-streak";
 import { GiveUpModal } from "@/features/puzzle/give-up-modal";
 import { PuzzleStreakScreen } from "@/features/puzzle/puzzle-streak";
-import { isStreakMilestone } from "@/features/puzzle/puzzle-streak-goal";
 import { BoardOverEffects, BoardUnderEffects } from "@/features/puzzle/board/effects/board-layers";
 import { BoardStage } from "@/features/puzzle/board/effects/board-stage";
 import { useEffectHaptics } from "@/features/puzzle/board/effects/use-effect-haptics";
@@ -36,6 +37,7 @@ import { PuzzleResult } from "@/features/puzzle/puzzle-result";
 import { solveAccuracy } from "@/features/puzzle/result-notes";
 import { PuzzleButton, Sparkle } from "@/features/puzzle/puzzle-ui";
 import { puzzleStatus } from "@/features/puzzle/puzzle-status";
+import { setStreakNews } from "@/features/puzzle/streak-news";
 import { usePuzzlePlayer } from "@/features/puzzle/use-puzzle-player";
 import { streakAfterSolve } from "@/features/puzzle/voice/voice-director";
 import { useMasterVoice } from "@/features/puzzle/voice/use-master-voice";
@@ -54,8 +56,8 @@ import { playFonts, puzzleColors, spacing } from "@/theme";
 // The puzzle screen (specs/014-puzzle-screen): the map's dark wall, the stat pills, a violet board.
 // Over the board the mentor says the status and the game's texts in a bubble (specs/020-mentor-bubble);
 // under it, the moves. What the puzzle is about is said only once it is solved (specs/040-puzzle-screen-polish).
-// After the solve the result opens over the whole screen (specs/035-title-bar), then a new title's celebration,
-// then a streak screen.
+// After the solve the result opens over the whole screen (specs/035-title-bar), then at most one more: a new
+// title's celebration or a streak screen (specs/041-result-polish). A puzzle given up goes straight to the map.
 // With the board effects on (specs/019-board-effects) the board stands on a stage that moves it, and
 // the effects draw under and over its pieces; off, the stage stands still and the layers are not there.
 
@@ -126,8 +128,12 @@ export default function PuzzleScreen() {
     // Giving up is a setback: no review prompt right after it (specs/029).
     noteSetback();
     firstPuzzleQuit();
-    // The first puzzle has nothing to lose yet: straight to the map.
-    player.abandon(() => router.back(), { silent: firstPuzzle });
+    const coins = journey?.player.coins;
+    player.abandon((costs) => {
+      // Straight to the map, where the brushes count down (specs/041-result-polish).
+      if (costs && userId && coins !== undefined) expectBrushDrop(userId, coins);
+      router.back();
+    });
   };
 
   // An error screen (the puzzle did not load, or the solve was not saved) is a setback too.
@@ -150,74 +156,43 @@ export default function PuzzleScreen() {
     // Once per result: the journey refetched after the save must not send it again.
   }, [solved]);
 
-  /**
-   * A streak screen once, after the result: the day streak at the day's first solve (specs/024-day-streak-screen),
-   * else the puzzle streak when a clean first solve takes the clean streak to a milestone (specs/033-puzzle-streak-screen;
-   * not offline, where the streak waits for the sync). Continue or Play again on the result open it, and
-   * its Continue does what was pressed.
-   */
-  const [streakScreen, setStreakScreen] = useState<{ kind: "day" | "puzzle"; then: "continue" | "again" } | null>(null);
-  const [streakSeen, setStreakSeen] = useState(false);
-  const dayStreak = player.result?.day_streak ?? null;
-  const puzzleStreak = player.result?.streak ?? null;
-  const streakKind = (): "day" | "puzzle" | null => {
-    const result = player.result;
-    if (!result || streakSeen) return null;
-    if (dayStreak?.first_today) return "day";
-    if (result.clean && result.rated && !result.pending && isStreakMilestone(result.streak.current)) return "puzzle";
-    return null;
-  };
-  /** A new title (specs/035-title-bar): its celebration comes after the result, before the streak screens. */
-  const [newTitle, setNewTitle] = useState<{ place: TitlePlace; then: "continue" | "again" } | null>(null);
-  const [titleShown, setTitleShown] = useState(false);
+  /** A new title (specs/035-title-bar): this solve took the brushes past its threshold. */
   const titleReached = (): TitlePlace | null => {
     const balance = player.result?.balance;
     const rules = journey?.brush_rules;
-    if (!balance || !rules || titleShown || player.result?.pending) return null;
+    if (!balance || !rules || player.result?.pending) return null;
     const place = placeAt(balance.after, rules);
     return place.title > placeAt(balance.before, rules).title ? place : null;
   };
-  const onTitleContinue = () => {
-    const then = newTitle?.then ?? "continue";
-    setNewTitle(null);
-    afterTitle(then);
-  };
-  const afterResult = (then: "continue" | "again") => {
-    const place = titleReached();
+  /**
+   * The one full screen after the result, if any (after-result.ts, specs/041-result-polish): a new title's
+   * celebration, the day streak or the puzzle streak. Continue or Play again on the result open it, and its
+   * Continue does what was pressed.
+   */
+  const [after, setAfter] = useState<{ screen: "title" | "day" | "puzzle"; title: TitlePlace | null; then: "continue" | "again" } | null>(null);
+  const go = (then: "continue" | "again") => (then === "again" ? onPlayAgain() : onContinue());
+  const onResultDone = (then: "continue" | "again") => {
+    const title = titleReached();
+    if (title && userId) markTitleShown(userId, title);
     // The first solve ends on the map: no title, no streak.
-    if (firstPuzzle) {
-      if (place && userId) markTitleShown(userId, place);
+    if (firstPuzzle || !player.result) {
       onContinue();
       return;
     }
-    if (!place) {
-      afterTitle(then);
-      return;
-    }
-    setTitleShown(true);
-    if (userId) markTitleShown(userId, place);
-    setNewTitle({ place, then });
+    const { screen, news } = afterResult(player.result, title !== null);
+    if (news) setStreakNews(news);
+    if (screen) setAfter({ screen, title, then });
+    else go(then);
   };
-  const afterTitle = (then: "continue" | "again") => {
-    const kind = streakKind();
-    if (kind) {
-      setStreakSeen(true);
-      setStreakScreen({ kind, then });
-    } else if (then === "continue") onContinue();
-    else onPlayAgain();
-  };
-  const onStreakContinue = () => {
-    const then = streakScreen?.then;
-    setStreakScreen(null);
-    if (then === "again") onPlayAgain();
-    else onContinue();
+  const onAfterDone = () => {
+    setAfter(null);
+    go(after?.then ?? "continue");
   };
 
   /** The close button and Android back: Continue on the result (and the screens after it), skip a celebration, otherwise leave, after asking if there is something to give up. */
   const onBack = () => {
-    if (streakScreen) onStreakContinue();
-    else if (newTitle) onTitleContinue();
-    else if (player.status === "result") afterResult("continue");
+    if (after) onAfterDone();
+    else if (player.status === "result") onResultDone("continue");
     else if (player.status === "celebrating") player.skipCelebration();
     else leave();
   };
@@ -472,8 +447,8 @@ export default function PuzzleScreen() {
         coins={journey?.player.coins ?? 0}
         firstPiece={firstPuzzle && !given.piece}
         onUrlExpired={() => void queryClient.invalidateQueries({ queryKey: queryKeys.journeyAll })}
-        onContinue={() => afterResult("continue")}
-        onPlayAgain={() => afterResult("again")}
+        onContinue={() => onResultDone("continue")}
+        onPlayAgain={() => onResultDone("again")}
       />
       <GiveUpModal
         // The attempt can end while the question is open (the solve saved late): then there is nothing to ask.
@@ -482,9 +457,9 @@ export default function PuzzleScreen() {
         onKeepPlaying={() => setAsking(false)}
         onGiveUp={giveUp}
       />
-      {newTitle ? <TitleCelebration place={newTitle.place} onContinue={onTitleContinue} /> : null}
-      <DayStreakScreen visible={streakScreen?.kind === "day"} streak={dayStreak} onContinue={onStreakContinue} />
-      <PuzzleStreakScreen visible={streakScreen?.kind === "puzzle"} streak={puzzleStreak} onContinue={onStreakContinue} />
+      {after?.title ? <TitleCelebration place={after.title} onContinue={onAfterDone} /> : null}
+      <DayStreakScreen visible={after?.screen === "day"} streak={player.result?.day_streak ?? null} onContinue={onAfterDone} />
+      <PuzzleStreakScreen visible={after?.screen === "puzzle"} streak={player.result?.streak ?? null} onContinue={onAfterDone} />
     </View>
   );
 }

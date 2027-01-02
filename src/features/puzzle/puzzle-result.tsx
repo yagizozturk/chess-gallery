@@ -20,10 +20,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { JourneySection, SaveAttemptResult } from "@/api/types";
 import { AppText } from "@/components/app-text";
 import { HeadingGlyphs } from "@/components/heading-glyphs";
+import { ProgressLine } from "@/features/map/progress-line";
 import { TileMosaic } from "@/features/map/tile-mosaic";
 import { MasterpieceSeal, SEAL_WIDTH } from "@/features/puzzle/masterpiece-seal";
 import { PuzzleButton } from "@/features/puzzle/puzzle-ui";
-import { formatNet, formatSolveTime, quietSolve, resultView, solveMarks } from "@/features/puzzle/result-notes";
+import { formatNet, formatSolveTime, pieceProgress, quietSolve, resultView, solveMarks } from "@/features/puzzle/result-notes";
 import { fillPlan, RESULT_TIMING } from "@/features/puzzle/result-timing";
 import { MARKS_HEIGHT, QuietMarksView, SolveMarksView } from "@/features/puzzle/solve-marks";
 import { CountText, NEXT_HEIGHT, NextMark, TotalMark } from "@/features/puzzle/tube-marks";
@@ -37,12 +38,13 @@ import { useTitleText } from "@/features/titles/use-title-text";
 import { colors, darkMapColors, playFonts, spacing } from "@/theme";
 
 // The result screen (specs/035-title-bar): over the whole puzzle screen once the attempt is saved (and the
-// board's celebration is over). One thing at a time: the painting, large, its new tile opening; it is lifted
+// board's celebration is over). One thing at a time: the painting, large, its new tile opening and lighting up,
+// how much of it is open filling under it (specs/041-result-polish); it is lifted
 // away and the paint tube takes its place, the number counting in its bowl while the paint and the line with
 // the player's brushes rise or sink; then the title and three thin bars, what was done fully and what was not.
-// All three full is a masterpiece: a seal, and the tube's frame in gold. When a level was passed the tube then
-// draws back and the whole road of the titles shows, the player's mark climbing; later a tap on the tube opens
-// and closes it. A tap before the end jumps to it. The clock is
+// All three full is a masterpiece: a seal, and the tube's frame in gold. When a level within the title was passed the
+// tube then draws back and the whole road of the titles shows, the player's mark climbing (a new title has its
+// celebration next instead); a tap on the tube always opens and closes it. A tap before the end jumps to it. The clock is
 // in result-timing.ts. No confetti here: that is for a new title (title-celebration.tsx).
 // The player's first solve (specs/037-first-open) is only its piece: the painting stays, no tube comes.
 
@@ -53,6 +55,11 @@ const MAX_CONTENT = 460;
 /** The painting's cream frame. */
 const PAINTING_FRAME = 8;
 const FRAME_EDGE = 5;
+/** Under the painting: how much of it is open, and the gap between them. */
+const PROGRESS_HEIGHT = 30;
+const PROGRESS_GAP = spacing.lg;
+/** The bar is as wide as the painting, a narrow one's a little wider. */
+const MIN_PROGRESS = 220;
 /** How far up the painting goes as it is lifted away. */
 const LIFT = 70;
 const MAX_TUBE = 320;
@@ -88,7 +95,7 @@ type PuzzleResultProps = {
 };
 
 /**
- * The full screen after a solve, or a puzzle given up, over the puzzle screen. Only Continue, Play again or
+ * The full screen after a solve, over the puzzle screen. Only Continue, Play again or
  * Android back (handled by the puzzle screen) take it away; they work from the first moment.
  */
 export function PuzzleResult({ visible, result, ...rest }: PuzzleResultProps) {
@@ -120,7 +127,10 @@ function Result({ result, accuracy, hints, mistakes, section, rules: titleRules,
   const [room, setRoom] = useState(0);
   const contentWidth = Math.min(width - 2 * spacing.xl, MAX_CONTENT);
   /** Only a tile that opened is shown; else the screen starts with the tube. */
-  const painting = view.opensTile && section !== null && section.status !== "locked" ? paintingSize(section, contentWidth, room) : null;
+  const tileIndex = section !== null && section.status !== "locked" ? result.revealed_tile_index : null;
+  // The first piece stands alone: nothing under it.
+  const below = firstPiece ? 0 : PROGRESS_GAP + PROGRESS_HEIGHT;
+  const painting = section !== null && tileIndex !== null ? paintingSize(section, contentWidth, room - below) : null;
   const first = painting !== null;
   // The next level's name, then the tube, in the middle of the stage.
   const tubeHeight = Math.round(Math.max(MIN_TUBE, Math.min(MAX_TUBE, room - NEXT_HEIGHT - EDGE)));
@@ -129,6 +139,17 @@ function Result({ result, accuracy, hints, mistakes, section, rules: titleRules,
   const tubeY = Math.max(0, (room - NEXT_HEIGHT - tubeHeight - EDGE) / 2) + NEXT_HEIGHT;
 
   const roadRow = Math.min(MAX_ROAD_ROW, Math.floor(room / ROAD_ROWS));
+
+  const ready = room > 0;
+  // The progress fills as the cloth lifts, which waits for the tile's picture; with Reduce Motion it is full at once.
+  const pictured = section !== null && (section.guessed_correctly || section.tiles.some((tile) => tile.tile_index === tileIndex && tile.url));
+  const [counted, setCounted] = useState(still);
+  useEffect(() => {
+    if (!ready || counted) return;
+    const timer = setTimeout(() => setCounted(true), pictured ? RESULT_TIMING.clothHoldMs : RESULT_TIMING.tileWaitMs);
+    return () => clearTimeout(timer);
+  }, [ready, counted, pictured]);
+  const pieces = section !== null && tileIndex !== null ? pieceProgress(section, tileIndex) : null;
 
   const [done, setDone] = useState(false);
   /** The painting has left the stage. */
@@ -145,10 +166,13 @@ function Result({ result, accuracy, hints, mistakes, section, rules: titleRules,
   const marks = useSharedValue(0);
   const seal = useSharedValue(0);
 
-  // The road of the titles: by itself once, when this result passed a level.
+  // The road of the titles: by itself once, when this result passed a level within the title. A new title has
+  // its celebration after this screen.
   const place = useMemo(() => (rules ? placeAt(after, rules) : null), [after, rules]);
-  const fromLevel = rules ? placeAt(before, rules).level : 0;
+  const from = rules ? placeAt(before, rules) : null;
+  const fromLevel = from?.level ?? 0;
   const passedLevel = !pending && place !== null && place.level > fromLevel;
+  const showsRoad = passedLevel && place.title === from?.title;
   const [road, setRoad] = useState<"unseen" | "open" | "closed">("unseen");
   const roadOpen = road === "open";
   const roadIn = useSharedValue(0);
@@ -166,6 +190,7 @@ function Result({ result, accuracy, hints, mistakes, section, rules: titleRules,
       climb.value = withDelay(T.roadMs + T.climbWaitMs, withTiming(1, { duration: T.climbMs, easing: Easing.inOut(Easing.cubic) }));
     }
   };
+  const [pressed, setPressed] = useState(false);
   const toggleRoad = () => {
     if (!roadOpen) {
       openRoad();
@@ -219,7 +244,6 @@ function Result({ result, accuracy, hints, mistakes, section, rules: titleRules,
     setDone(true);
   };
 
-  const ready = room > 0;
   useEffect(() => {
     if (!ready) return;
     const T = RESULT_TIMING;
@@ -230,7 +254,7 @@ function Result({ result, accuracy, hints, mistakes, section, rules: titleRules,
         finish();
         return;
       }
-      const timer = setTimeout(finish, leaveAt);
+      const timer = setTimeout(finish, firstPiece ? T.firstPieceMs : leaveAt);
       return () => clearTimeout(timer);
     }
     if (firstPiece) {
@@ -280,11 +304,11 @@ function Result({ result, accuracy, hints, mistakes, section, rules: titleRules,
 
   const unseen = road === "unseen";
   useEffect(() => {
-    if (!done || !passedLevel || !unseen) return;
+    if (!done || !showsRoad || !unseen) return;
     const timer = setTimeout(openRoad, RESULT_TIMING.roadHoldMs);
     return () => clearTimeout(timer);
     // Once, unless the player opened it first.
-  }, [done, passedLevel, unseen]);
+  }, [done, showsRoad, unseen]);
   // The mark arrives: a light touch, no sound (the reward had its own).
   useEffect(() => {
     if (still || !roadOpen || !passedLevel || climb.value === 1) return;
@@ -313,8 +337,7 @@ function Result({ result, accuracy, hints, mistakes, section, rules: titleRules,
   const time = formatSolveTime(result.duration_ms / 1000);
   const timeText = "minutes" in time ? `${time.minutes}:${String(time.seconds).padStart(2, "0")}` : t("puzzle.result.seconds", { count: time.seconds });
   const shownAccuracy = Math.round(result.coins.breakdown?.accuracy ?? accuracy);
-  // A puzzle given up has no accuracy worth a word.
-  const facts = view.heading === "quit" ? timeText : t("puzzle.result.timeAccuracy", { time: timeText, accuracy: shownAccuracy });
+  const facts = t("puzzle.result.timeAccuracy", { time: timeText, accuracy: shownAccuracy });
   // Beside the number: a wheel's x2 (specs/036-bonus-games), a painting's bonus.
   const chips = [view.multiplier > 1 ? t("bonus.times", { n: view.multiplier }) : null, view.bonus ? t("puzzle.result.bonus") : null].filter((chip) => chip !== null);
   const chipsHeight = chips.length * CHIP_HEIGHT + (chips.length - 1) * spacing.xs;
@@ -342,33 +365,38 @@ function Result({ result, accuracy, hints, mistakes, section, rules: titleRules,
         <View pointerEvents={done ? "box-none" : "none"} style={styles.stage} onLayout={(event) => setRoom(Math.round(event.nativeEvent.layout.height))}>
           {ready && painting && section && !gone ? (
             <Animated.View
-              style={[styles.painting, { top: (room - painting.outerHeight) / 2 }, paintingStyle]}
-              accessible
-              accessibilityRole="image"
-              accessibilityLabel={t("puzzle.result.painting")}
+              style={[styles.piece, { top: (room - painting.outerHeight - below) / 2 }, paintingStyle]}
             >
-              <View style={styles.canvas}>
-                <TileMosaic
-                  rows={section.grid_rows}
-                  cols={section.grid_cols}
-                  width={painting.width}
-                  height={painting.height}
-                  tiles={section.tiles}
-                  fullImageUrl={section.painting.full_image_url}
-                  revealed={section.guessed_correctly}
-                  onUrlExpired={onUrlExpired}
-                  // Reduce Motion: the tile is simply open.
-                  liftTileIndex={section.guessed_correctly || still ? null : result.revealed_tile_index}
-                  liftHoldMs={RESULT_TIMING.clothHoldMs}
-                  liftMs={RESULT_TIMING.clothLiftMs}
-                />
+              <View style={styles.painting} accessible accessibilityRole="image" accessibilityLabel={t("puzzle.result.painting")}>
+                <View style={styles.canvas}>
+                  <TileMosaic
+                    rows={section.grid_rows}
+                    cols={section.grid_cols}
+                    width={painting.width}
+                    height={painting.height}
+                    tiles={section.tiles}
+                    fullImageUrl={section.painting.full_image_url}
+                    revealed={section.guessed_correctly}
+                    onUrlExpired={onUrlExpired}
+                    // Reduce Motion: the tile is simply open.
+                    liftTileIndex={section.guessed_correctly || still ? null : tileIndex}
+                    liftHoldMs={RESULT_TIMING.clothHoldMs}
+                    liftMs={RESULT_TIMING.clothLiftMs}
+                    glow={firstPiece || tileIndex === null ? null : { tileIndex, delayMs: RESULT_TIMING.glowAtMs, still }}
+                  />
+                </View>
               </View>
+              {firstPiece || !pieces ? null : (
+                <View style={[styles.progress, { width: Math.min(contentWidth, Math.max(MIN_PROGRESS, painting.outerWidth)) }]}>
+                  <ProgressLine open={counted ? pieces.after : pieces.before} total={pieces.total} size="stage" />
+                </View>
+              )}
             </Animated.View>
           ) : null}
           {ready && legs && rules ? (
             <Animated.View style={[StyleSheet.absoluteFill, tubeSideStyle]} accessibilityElementsHidden={roadOpen} importantForAccessibility={roadOpen ? "no-hide-descendants" : "auto"}>
               <Animated.View style={[styles.next, { top: tubeY - NEXT_HEIGHT }, besideStyle]}>
-                <NextMark total={total} rules={rules} />
+                <NextMark total={total} rules={rules} pressed={pressed} />
               </Animated.View>
               <Animated.View style={[styles.tube, { top: tubeY }, tubeStyle]} accessible accessibilityLabel={spoken}>
                 <PaintTube height={tubeHeight} fill={fill} shine={shine} stir={stir} gold={gold} still={still}>
@@ -415,6 +443,8 @@ function Result({ result, accuracy, hints, mistakes, section, rules: titleRules,
             <Pressable
               style={StyleSheet.absoluteFill}
               onPress={withButtonSound(toggleRoad)}
+              onPressIn={() => setPressed(true)}
+              onPressOut={() => setPressed(false)}
               accessibilityRole="button"
               accessibilityLabel={t(roadOpen ? "titles.hideRoad" : "titles.showRoad")}
             />
@@ -438,7 +468,7 @@ function Result({ result, accuracy, hints, mistakes, section, rules: titleRules,
           ) : quiet ? (
             <QuietMarksView quiet={quiet} progress={marks} time={timeText} />
           ) : (
-            // Given up, or not known until the sync: no bars, a line or two in their room.
+            // Not known until the sync (or an older server): no bars, a line or two in their room.
             <View style={styles.instead}>
               {pending ? (
                 <AppText style={styles.line} numberOfLines={2} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
@@ -477,13 +507,13 @@ function Result({ result, accuracy, hints, mistakes, section, rules: titleRules,
   );
 }
 
-/** The painting as large as the stage lets it be, and its height with the frame. */
+/** The painting as large as its room lets it be, and its size with the frame. */
 function paintingSize(section: JourneySection, maxWidth: number, room: number) {
   const { painting } = section;
   const aspect = painting.width > 0 && painting.height > 0 ? painting.width / painting.height : section.grid_cols / section.grid_rows;
   const frame = 2 * PAINTING_FRAME + FRAME_EDGE;
   const height = Math.max(0, Math.min((maxWidth - 2 * PAINTING_FRAME) / aspect, room - frame));
-  return { width: Math.round(height * aspect), height: Math.round(height), outerHeight: Math.round(height) + frame };
+  return { width: Math.round(height * aspect), height: Math.round(height), outerWidth: Math.round(height * aspect) + 2 * PAINTING_FRAME, outerHeight: Math.round(height) + frame };
 }
 
 // Three sizes on this screen: the heading and the number, the title (and Continue), the rest.
@@ -492,8 +522,9 @@ const styles = StyleSheet.create({
   content: { flex: 1, gap: spacing.lg },
   heading: { fontFamily: playFonts.heading, fontSize: 34, lineHeight: 42, color: colors.text, textAlign: "center" },
   stage: { flex: 1, alignItems: "center" },
+  piece: { position: "absolute", alignItems: "center" },
+  progress: { height: PROGRESS_HEIGHT, marginTop: PROGRESS_GAP, justifyContent: "center" },
   painting: {
-    position: "absolute",
     padding: PAINTING_FRAME,
     borderRadius: 8,
     backgroundColor: darkMapColors.frame,

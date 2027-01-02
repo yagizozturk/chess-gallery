@@ -21,13 +21,15 @@ type SaveAccountReminderProps = {
   completedPaintings: number;
   /** It opens: nothing else may ask for the player's attention now (the review prompt). */
   onShow?: () => void;
+  /** It is about to open, or open (true): nothing else may come over the map. */
+  onBusy?: (busy: boolean) => void;
 };
 
 /**
  * "Save your collection": a guest who completes their 1st, 3rd and 10th painting is asked once each to
  * save the account with Apple or Google (specs/027). Nothing for a saved account.
  */
-export function SaveAccountReminder({ ready, completedPaintings, onShow }: SaveAccountReminderProps) {
+export function SaveAccountReminder({ ready, completedPaintings, onShow, onBusy }: SaveAccountReminderProps) {
   const { t } = useTranslation();
   const toast = useToast();
   const auth = useAuth();
@@ -63,6 +65,9 @@ export function SaveAccountReminder({ ready, completedPaintings, onShow }: SaveA
     }, SETTLE_MS);
     return () => clearTimeout(timer);
   }, [ready, due, guestId, sheet.visible, onShow]);
+
+  const busy = sheet.visible || (ready && due !== null);
+  useEffect(() => onBusy?.(busy), [busy, onBusy]);
 
   const close = () => setSheet((current) => ({ ...current, visible: false }));
 

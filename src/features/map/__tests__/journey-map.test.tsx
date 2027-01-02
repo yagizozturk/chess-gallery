@@ -10,6 +10,7 @@ import { JourneyMap } from "@/features/map/journey-map";
 import type { StepState } from "@/features/map/map-rows";
 import { journey as smallJourney } from "@/features/offline/__tests__/fixtures";
 import { setPendingReveal, takePendingReveal } from "@/features/puzzle/pending-reveal";
+import { setStreakNews } from "@/features/puzzle/streak-news";
 import { en } from "@/i18n/en";
 import "@/i18n";
 
@@ -108,7 +109,13 @@ jest.mock("@/features/map/card-rules", () => ({
 }));
 jest.mock("@/components/chunky", () => ({ Chunky: () => null }));
 jest.mock("@/components/tab-bar", () => ({ TAB_BAR_HEIGHT: 60 }));
-jest.mock("@/features/auth/save-account-reminder", () => ({ SaveAccountReminder: () => null }));
+let mockReminder: (busy: boolean) => void;
+jest.mock("@/features/auth/save-account-reminder", () => ({
+  SaveAccountReminder: ({ onBusy }: { onBusy: (busy: boolean) => void }) => {
+    mockReminder = onBusy;
+    return null;
+  },
+}));
 jest.mock("@/features/bonus/boost-chip", () => ({ BoostChip: () => null }));
 jest.mock("@/features/map/final-painting", () => ({ FinalPainting: () => null, finalPaintingSize: () => ({ width: 90, height: 90 }) }));
 jest.mock("@/features/map/gate-art", () => ({ GateArt: () => null }));
@@ -252,5 +259,71 @@ describe("the lessons", () => {
     expect(toasts()).toEqual([{ title: en.basics.finished.title, message: en.basics.finished.line, tone: "gold" }]);
     expect(mockRouter.push).not.toHaveBeenCalled();
     expect(takePendingReveal()).toBeNull();
+  });
+});
+
+describe("a streak left out after the result (specs/041-result-polish)", () => {
+  const leave = async () => {
+    mockFocused = false;
+    await show();
+  };
+  const comeBack = async (next?: Journey) => {
+    mockFocused = true;
+    await show(next);
+  };
+  const solved = (tiles: number): Journey => {
+    const before = smallJourney();
+    const sections = before.sections.map((one, i) =>
+      i === 0 ? { ...one, tiles_open: tiles, tiles: Array.from({ length: tiles }, (_, tile_index) => ({ tile_index, url: null })), can_guess: false } : one,
+    );
+    return { ...before, sections };
+  };
+
+  it("is told once, when the map is back", async () => {
+    await leave();
+    await act(async () => setStreakNews({ kind: "day", count: 3 }));
+    await wait(5000);
+    expect(mockToast).not.toHaveBeenCalled();
+    await comeBack();
+    await wait(1000);
+    expect(toasts()).toEqual([{ title: "3-day streak!", tone: "gold" }]);
+
+    await leave();
+    await comeBack();
+    await wait(5000);
+    expect(mockToast).toHaveBeenCalledTimes(1);
+  });
+
+  it("the puzzles in a row have their own words", async () => {
+    await act(async () => setStreakNews({ kind: "puzzle", count: 10 }));
+    await wait(1000);
+    expect(toasts()).toEqual([{ title: "10 clean solves in a row!", tone: "gold" }]);
+  });
+
+  it("waits until the finished painting is closed", async () => {
+    await leave();
+    await act(async () => {
+      setStreakNews({ kind: "day", count: 2 });
+      setPendingReveal({ sectionId: "A", chapterId: "A4", tileIndex: 3 });
+    });
+    await comeBack(solved(4));
+    expect(mockViewer.visible).toBe(true);
+    await wait(10_000);
+    expect(mockToast).not.toHaveBeenCalled();
+    await act(async () => mockViewer.onClose());
+    await wait(1000);
+    expect(toasts()).toEqual([{ title: "2-day streak!", tone: "gold" }]);
+  });
+
+  it("waits for the guest's save reminder, too", async () => {
+    await act(async () => {
+      setStreakNews({ kind: "day", count: 4 });
+      mockReminder(true);
+    });
+    await wait(10_000);
+    expect(mockToast).not.toHaveBeenCalled();
+    await act(async () => mockReminder(false));
+    await wait(1000);
+    expect(toasts()).toEqual([{ title: "4-day streak!", tone: "gold" }]);
   });
 });

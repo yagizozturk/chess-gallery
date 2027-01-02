@@ -55,7 +55,7 @@ export function useFirstPuzzleEvents({
   };
   useEffect(() => {
     if (started) send("first_puzzle_started");
-    if (result && !result.quit) send("first_puzzle_solved");
+    if (result) send("first_puzzle_solved");
   });
   return () => send("first_puzzle_quit");
 }

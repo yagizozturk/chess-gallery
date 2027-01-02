@@ -6,12 +6,14 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withDelay,
+  withSequence,
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
 import { ClothCover } from "@/features/map/art";
 import { imageSource } from "@/features/map/image-source";
+import { tubeColors } from "@/theme";
 
 export type MosaicTile = { tile_index: number; url: string | null };
 
@@ -37,6 +39,8 @@ type TileMosaicProps = {
   /** How long that cloth holds before it lifts, and how long the lift takes. */
   liftHoldMs?: number;
   liftMs?: number;
+  /** A tile to point out (the result screen): a golden frame around it lights up once, after this long; `still`: it simply stays. */
+  glow?: { tileIndex: number; delayMs: number; still: boolean } | null;
 };
 
 /**
@@ -59,6 +63,7 @@ export function TileMosaic({
   liftTiles,
   liftHoldMs = LIFT_HOLD_MS,
   liftMs = LIFT_MS,
+  glow = null,
 }: TileMosaicProps) {
   const urls = new Map(tiles.map((tile) => [tile.tile_index, tile.url]));
   const showFull = revealed && !!fullImageUrl;
@@ -66,18 +71,22 @@ export function TileMosaic({
   const [fullReady, setFullReady] = useState(showFull);
   const uncovered = showFull && fullReady;
 
-  const cells = [];
-  for (let index = 0; index < rows * cols; index++) {
+  const cellAt = (index: number) => {
     const r = Math.floor(index / cols);
     const c = index % cols;
     const left = Math.round((c * width) / cols);
     const top = Math.round((r * height) / rows);
-    const cellWidth = Math.round(((c + 1) * width) / cols) - left;
-    const cellHeight = Math.round(((r + 1) * height) / rows) - top;
+    return { left, top, width: Math.round(((c + 1) * width) / cols) - left, height: Math.round(((r + 1) * height) / rows) - top };
+  };
+
+  const cells = [];
+  for (let index = 0; index < rows * cols; index++) {
+    const place = cellAt(index);
+    const { width: cellWidth, height: cellHeight } = place;
     const url = urls.get(index);
 
     cells.push(
-      <View key={index} style={[styles.cell, { left, top, width: cellWidth, height: cellHeight }]}>
+      <View key={index} style={[styles.cell, place]}>
         {url && !uncovered ? (
           <Image
             source={imageSource(url)}
@@ -109,6 +118,8 @@ export function TileMosaic({
         />
       ) : null}
       {cells}
+      {/* Over its neighbours, once its picture is there. */}
+      {glow && (uncovered || urls.get(glow.tileIndex)) ? <TileGlow place={cellAt(glow.tileIndex)} delayMs={glow.delayMs} still={glow.still} /> : null}
     </View>
   );
 }
@@ -165,6 +176,42 @@ function LiftingCover({ width, height, seed, holdMs, liftMs }: { width: number; 
   );
 }
 
+const GLOW_IN_MS = 220;
+const GLOW_HOLD_MS = 380;
+const GLOW_OUT_MS = 480;
+
+type TileGlowProps = { place: { left: number; top: number; width: number; height: number }; delayMs: number; still: boolean };
+
+/** The light on a freshly opened tile: in, a moment, and out again; with Reduce Motion its frame stays. */
+function TileGlow({ place, delayMs, still }: TileGlowProps) {
+  const light = useSharedValue(still ? 1 : 0);
+
+  useEffect(() => {
+    if (still) return;
+    light.value = withDelay(
+      delayMs,
+      withSequence(withTiming(1, { duration: GLOW_IN_MS }), withDelay(GLOW_HOLD_MS, withTiming(0, { duration: GLOW_OUT_MS }))),
+    );
+  }, [light, delayMs, still]);
+
+  const animated = useAnimatedStyle(() => ({ opacity: light.value }));
+  return (
+    <Animated.View pointerEvents="none" style={[styles.glow, place, animated]}>
+      {still ? null : <View style={styles.sheen} />}
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
   cell: { position: "absolute", overflow: "hidden" },
+  glow: {
+    position: "absolute",
+    borderWidth: 3,
+    borderColor: tubeColors.goldLight,
+    shadowColor: tubeColors.gold,
+    shadowOpacity: 1,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 0 },
+  },
+  sheen: { flex: 1, backgroundColor: "rgba(255, 244, 200, 0.34)" },
 });

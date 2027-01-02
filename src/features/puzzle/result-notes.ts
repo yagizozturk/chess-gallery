@@ -1,9 +1,9 @@
-import type { BrushOutcome, SaveAttemptResult } from "@/api/types";
+import type { BrushOutcome, JourneySection, SaveAttemptResult } from "@/api/types";
 
 // What the result screen says (specs/035-title-bar). Plain data, so the tests read it without the screen.
 
-/** The title of the screen. solved: earned, a replay or an already lost puzzle; quit: given up. */
-export type ResultHeading = "solved" | "hinted" | "hard" | "quit";
+/** The title of the screen. solved: earned, a replay or an already lost puzzle. */
+export type ResultHeading = "solved" | "hinted" | "hard";
 
 export type ResultView = {
   heading: ResultHeading;
@@ -13,8 +13,6 @@ export type ResultView = {
   bonus: boolean;
   /** 2 when a wheel's x2 doubled what the puzzle earned (specs/036-bonus-games), else 1. */
   multiplier: number;
-  /** The painting comes first, its new tile opening; else the screen starts with the tube. */
-  opensTile: boolean;
 };
 
 /** An older server says no outcome: whatever came is what was earned. */
@@ -25,18 +23,26 @@ function outcomeOf(result: SaveAttemptResult): BrushOutcome {
 export function resultView(result: SaveAttemptResult): ResultView {
   const { coins } = result;
   const outcome = outcomeOf(result);
-  const quit = result.quit === true;
   const net = coins.total - (coins.lost ?? 0);
   const bonus = coins.final_bonus + coins.full_collection + coins.achievements > 0;
   // Two hints: "0" is the news. A loss that found the total on its threshold, a replay: no number.
   const quiet = net === 0 && outcome !== "hints";
   return {
-    heading: quit ? "quit" : outcome === "loss" ? "hard" : outcome === "hints" ? "hinted" : "solved",
+    heading: outcome === "loss" ? "hard" : outcome === "hints" ? "hinted" : "solved",
     net: result.pending || quiet ? null : net,
     bonus: !result.pending && bonus,
     multiplier: coins.puzzle > 0 ? (coins.multiplier ?? 1) : 1,
-    opensTile: result.revealed_tile_index !== null,
   };
+}
+
+/**
+ * How much of the painting this solve has opened: the steps solved, whether the painting was named before or
+ * not. The section may be the one from before the save or the one fetched after it.
+ */
+export function pieceProgress(section: Pick<JourneySection, "tiles" | "tiles_open" | "total_tiles">, tileIndex: number): { before: number; after: number; total: number } {
+  const counted = section.tiles.some((tile) => tile.tile_index === tileIndex);
+  const after = Math.min(section.total_tiles, section.tiles_open + (counted ? 0 : 1));
+  return { before: after - 1, after, total: section.total_tiles };
 }
 
 /** One of the three things the player's own play adds to the brushes. */
@@ -68,7 +74,7 @@ export const STREAK_FULL = 5;
  */
 export function solveMarks(result: SaveAttemptResult): SolveMarks | null {
   const { breakdown } = result.coins;
-  if (result.pending || result.quit) return null;
+  if (result.pending) return null;
   if (outcomeOf(result) === "loss") {
     const marks = (["clean", "speed", "streak"] as const).map((kind) => ({ kind, fill: 0 }));
     return { marks, streak: 0, dim: true, masterpiece: false };
@@ -92,7 +98,7 @@ export type QuietSolve = { reason: "replay" | "spent"; accuracy: number };
  * only the accuracy as a bar, and a line saying nothing is earned. null otherwise.
  */
 export function quietSolve(result: SaveAttemptResult, accuracy: number): QuietSolve | null {
-  if (result.pending || result.quit) return null;
+  if (result.pending) return null;
   const outcome = outcomeOf(result);
   if (outcome !== "replay" && outcome !== "spent") return null;
   const shown = result.coins.breakdown?.accuracy ?? accuracy;

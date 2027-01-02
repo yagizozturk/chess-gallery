@@ -8,11 +8,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "@/components/app-text";
 import { streakCoins } from "@/features/puzzle/puzzle-streak-goal";
 import { PuzzleButton } from "@/features/puzzle/puzzle-ui";
-import { Count, Eyebrow, Knight, StreakCoinView } from "@/features/puzzle/streak-parts";
+import { Count, Eyebrow, Knight, StreakCoinView, StreakGap } from "@/features/puzzle/streak-parts";
 import { colors, dayStreakColors, playFonts, spacing } from "@/theme";
 
 // The puzzle streak screen (specs/033-puzzle-streak-screen): after the result of a clean first solve that
-// takes the clean streak to a milestone (3, 5, 10, every 5 after). Like the day streak screen: "◆ PUZZLE
+// takes the clean streak to a milestone (puzzle-streak-goal.ts). Like the day streak screen: "◆ PUZZLE
 // STREAK ◆", the knight, the count ticking up by this solve, "in a row, no mistakes!", a card of coins
 // toward the next milestone, the best streak, and Continue.
 
@@ -90,9 +90,13 @@ export function PuzzleStreakScreen({ visible, streak, onContinue }: PuzzleStreak
           accessibilityLabel={t("puzzle.puzzleStreak.toGoal", { count: left, goal })}
         >
           <View style={styles.coins}>
-            {coins.map((state, index) => (
-              <StreakCoinView key={index} state={state} size={coinSize} />
-            ))}
+            {coins.map((state, index) =>
+              state === "gap" ? (
+                <StreakGap key={index} size={coinSize} />
+              ) : (
+                <StreakCoinView key={index} state={state} size={coinSize} />
+              ),
+            )}
           </View>
           <AppText style={styles.goal} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={MAX_FONT_SCALE}>
             {t("puzzle.puzzleStreak.toGoal", { count: left, goal })}

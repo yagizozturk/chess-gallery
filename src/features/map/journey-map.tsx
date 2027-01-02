@@ -34,6 +34,7 @@ import { useSkipBasics } from "@/features/basics/use-skip-basics";
 import { BoostChip } from "@/features/bonus/boost-chip";
 import { WheelNode } from "@/features/bonus/wheel-node";
 import { CARD_SPACE, COMPACT_HEIGHT, dragBegan, letGo, scrolled, WIDE_HEIGHT } from "@/features/map/card-rules";
+import { CountingTopBar } from "@/features/map/counting-top-bar";
 import { decorationUrl } from "@/features/map/decoration-url";
 import { decorationsByBend } from "@/features/map/decorations";
 import { figureBox, figureDecorations, figureMax, figuresByBend, sectionFigurePool, skiesByBend, wallAroundFigure } from "@/features/map/figures";
@@ -73,10 +74,11 @@ import { type StepEntrance, StepNode } from "@/features/map/step-node";
 import { OfflineBanner } from "@/features/offline/offline-banner";
 import { requireOnline } from "@/features/offline/require-online";
 import { tileSeen } from "@/features/map/tile-seen";
-import { TOP_BAR_HEIGHT, TopBar } from "@/features/map/top-bar";
+import { TOP_BAR_HEIGHT } from "@/features/map/top-bar";
 import { useCardCollapse } from "@/features/map/use-card-collapse";
 import { useOpenOnce } from "@/features/map/use-open-once";
 import { takePendingReveal, usePendingReveal } from "@/features/puzzle/pending-reveal";
+import { useStreakNews } from "@/features/puzzle/streak-news";
 import { dropReviewRequest, requestReview, useReviewPrompt } from "@/features/review/review";
 import type { ShareMoment } from "@/features/share/use-share-painting";
 import { TitleCelebration } from "@/features/titles/title-celebration";
@@ -593,16 +595,16 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
   // Linking an account needs the connection (specs/030-offline-play).
   const reminderReady = calm && online;
   const completedPaintings = sections.filter((section) => section.status === "completed" && !isBasics(section)).length;
-  useReviewPrompt(calm, completedPaintings);
+  const [reminding, setReminding] = useState(false);
+  // A streak whose screen was left out after the result: told once nothing is over the map, and the solved
+  // step and the next one have had their moment.
+  const telling = useStreakNews(calm && !reminding && (!stepAnim || stepAnim.phase === "glow"));
+  useReviewPrompt(calm && !telling, completedPaintings);
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {focused ? <StatusBar style="light" /> : null}
-      <TopBar
-        coins={total}
-        cleanStreak={journey.player.clean_streak}
-        pending={pendingSync}
-      />
+      <CountingTopBar coins={total} cleanStreak={journey.player.clean_streak} pending={pendingSync} userId={userId} inFront={focused} />
       <View style={styles.map}>
         <View style={styles.list}>
           <MapBackdrop scrollY={scrollOffset} inset={CARD_SPACE} />
@@ -717,7 +719,7 @@ export function JourneyMap({ journey, fetchedAt, onUrlExpired, pendingSync = fal
           <TitleCelebration place={title} onContinue={() => titleSeen.celebrated(userId, title)} />
         </Modal>
       ) : null}
-      <SaveAccountReminder ready={reminderReady} completedPaintings={completedPaintings} onShow={dropReviewRequest} />
+      <SaveAccountReminder ready={reminderReady} completedPaintings={completedPaintings} onShow={dropReviewRequest} onBusy={setReminding} />
     </View>
   );
 }

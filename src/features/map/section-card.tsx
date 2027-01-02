@@ -3,7 +3,6 @@ import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
-  Easing,
   Extrapolation,
   FadeIn,
   interpolate,
@@ -35,6 +34,7 @@ import {
 } from "@/features/map/card-rules";
 import { CollectionBadge, isFullCollection } from "@/features/map/collection-badge";
 import { fitPainting } from "@/features/map/layout";
+import { ProgressLine } from "@/features/map/progress-line";
 import type { SectionTheme } from "@/features/map/section-theme";
 import { TileMosaic } from "@/features/map/tile-mosaic";
 import type { CardCollapse } from "@/features/map/use-card-collapse";
@@ -52,9 +52,8 @@ const MAGNIFIER = 44;
 const COLOUR_CHANGE = { duration: 250 };
 /** A section's content coming in. */
 const CONTENT_MS = 220;
-/** A freshly opened tile's cloth lifts, and the bar fills to the new count. */
+/** A freshly opened tile's cloth lifts. */
 const LIFT_MS = 650;
-const FILL_MS = 700;
 /** A painting's name longer than this is written smaller, on up to two lines. */
 const SHORT_TITLE = 12;
 // The card's height is fixed, so its text may only grow so much.
@@ -231,7 +230,7 @@ function CardContent(props: SectionCardProps & { compact: boolean; progress: Sha
               </AppText>
             </View>
           ) : (
-            <ProgressLine open={open} total={section.total_tiles} thin />
+            <ProgressLine open={open} total={section.total_tiles} size="small" />
           )}
         </View>
         {chance ? <Magnifier ready={chance === "ready"} onPress={chance === "ready" ? onGuess : onGuessWaiting} /> : null}
@@ -271,27 +270,6 @@ function CardContent(props: SectionCardProps & { compact: boolean; progress: Sha
         {lifting.length > 0 ? <Twinkles /> : null}
       </Animated.View>
     </Animated.View>
-  );
-}
-
-/** How much of the painting is open: one bar, whatever the number of tiles, and the count beside it. */
-function ProgressLine({ open, total, thin = false }: { open: number; total: number; thin?: boolean }) {
-  const { t } = useTranslation();
-  const share = total > 0 ? Math.min(1, Math.max(0, open / total)) : 0;
-  const filled = useSharedValue(share);
-  useEffect(() => {
-    filled.value = withTiming(share, { duration: FILL_MS, easing: Easing.out(Easing.cubic) });
-  }, [filled, share]);
-  const fill = useAnimatedStyle(() => ({ width: `${filled.value * 100}%` }));
-  return (
-    <View style={styles.progressRow} pointerEvents="none" accessible accessibilityLabel={t("map.tilesOpen", { open, total })}>
-      <View style={[styles.track, thin && styles.thinTrack]}>
-        <Animated.View style={[styles.fill, fill]} />
-      </View>
-      <AppText style={styles.count} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-        {t("map.progress", { open, total })}
-      </AppText>
-    </View>
   );
 }
 
@@ -472,10 +450,6 @@ const styles = StyleSheet.create({
   compactTitle: { fontFamily: playFonts.bodyBold, fontSize: 18, lineHeight: 23, color: "#FFFFFF" },
   lockedRow: { flexDirection: "row", alignItems: "center", gap: 6 },
 
-  progressRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  track: { flex: 1, height: 10, borderRadius: 5, overflow: "hidden", backgroundColor: "rgba(0, 0, 0, 0.26)" },
-  thinTrack: { height: 6, borderRadius: 3 },
-  fill: { height: "100%", borderRadius: 5, backgroundColor: darkMapColors.spark },
   count: { fontFamily: playFonts.bodyBold, fontSize: 14, lineHeight: 18, color: "rgba(255, 255, 255, 0.92)", fontVariant: ["tabular-nums"] },
 
   painting: { position: "absolute" },

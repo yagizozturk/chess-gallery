@@ -222,8 +222,6 @@ export type SaveAttemptResult = {
    * streak are not known yet; the tile and the next step are.
    */
   pending?: boolean;
-  /** The app's own mark: the puzzle was given up, not solved. */
-  quit?: boolean;
 };
 
 /** The day streak after a solve (specs/024-day-streak-screen), Europe/Istanbul days. */

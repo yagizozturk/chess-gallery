@@ -170,6 +170,18 @@ export function StreakCoinView({ state, size }: { state: CoinState; size: number
   return <View style={[styles.coin, styles.empty, round]} />;
 }
 
+/** "···" in a coin's room: the puzzles between the coins and the goal. */
+export function StreakGap({ size }: { size: number }) {
+  const dot = Math.round(size * 0.16);
+  return (
+    <View style={[styles.coin, styles.gap, { width: size, height: size, gap: dot }]}>
+      {[0, 1, 2].map((i) => (
+        <View key={i} style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: dayStreakColors.eyebrow }} />
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   eyebrowRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   line: { flex: 1, height: 3, borderRadius: 2, backgroundColor: dayStreakColors.line },
@@ -185,6 +197,7 @@ const styles = StyleSheet.create({
   count: { fontFamily: playFonts.heading, color: dayStreakColors.number, textAlign: "center", fontVariant: ["tabular-nums"] },
   countEdge: { position: "absolute", left: 0, right: 0, color: dayStreakColors.numberEdge },
   coin: { alignItems: "center", justifyContent: "center" },
+  gap: { flexDirection: "row" },
   done: { backgroundColor: dayStreakColors.done, borderBottomWidth: 4, borderBottomColor: dayStreakColors.doneEdge },
   today: { backgroundColor: dayStreakColors.todayFace, borderWidth: 4, borderColor: dayStreakColors.todayRim },
   empty: { backgroundColor: dayStreakColors.empty },

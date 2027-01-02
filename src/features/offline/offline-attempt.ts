@@ -59,17 +59,17 @@ export function queuedAttempt(pack: OfflinePack, step: OfflinePackStep, finish: 
   };
 }
 
-/** What the sync will say of the attempt, as far as the app can tell: the kind, not the amount. */
+/** What the sync will say of a solve, as far as the app can tell: the kind, not the amount. */
 export function offlineOutcome(attempt: QueuedAttempt, state: BrushState, hintFactors: number[] | undefined): BrushOutcome {
   if (state === "solved") return "replay";
   if (state === "lost") return "spent";
-  if (attempt.status === "abandoned" || attempt.wrongMoveCount > 0 || attempt.mistakeBefore) return "loss";
+  if (attempt.wrongMoveCount > 0 || attempt.mistakeBefore) return "loss";
   return hintFactors?.[attempt.hintCount + (attempt.hintsBefore ?? 0)] === 0 ? "hints" : "gain";
 }
 
 /**
- * The result screen of an attempt that ended offline: for a solve, the tile it opens, whether the
- * painting is now whole, the next step. Brushes and rating are not known until the sync (`pending`).
+ * The result screen of a puzzle solved offline: the tile it opens, whether the painting is now whole,
+ * the next step. Brushes and rating are not known until the sync (`pending`).
  * `journey` is the map before this attempt (the optimistic one, with the queue so far).
  */
 export function offlineResult(
@@ -78,15 +78,14 @@ export function offlineResult(
   attempt: QueuedAttempt,
   state: BrushState = "open",
 ): SaveAttemptResult {
-  const solved = attempt.status === "completed";
   const section = journey?.sections.find((s) => s.section_id === attempt.sectionId);
-  const tilesOpen = (section?.tiles_open ?? 0) + (solved ? 1 : 0);
+  const tilesOpen = (section?.tiles_open ?? 0) + 1;
   const total = section?.total_tiles ?? Number.POSITIVE_INFINITY;
   const index = pack.steps.findIndex((step) => step.chapter_id === attempt.chapterId);
   const next = index >= 0 ? (pack.steps[index + 1]?.chapter_id ?? null) : null;
   return {
     attempt_id: attempt.clientAttemptId,
-    clean: solved && attempt.wrongMoveCount === 0 && attempt.hintCount === 0,
+    clean: attempt.wrongMoveCount === 0 && attempt.hintCount === 0,
     rated: false,
     duration_ms: attempt.durationMs,
     rating_before: null,
@@ -106,14 +105,13 @@ export function offlineResult(
       current: journey?.player.clean_streak ?? 0,
       best: journey?.player.clean_streak ?? 0,
     },
-    chapter_completed: solved,
-    section_completed: solved && tilesOpen >= total,
-    revealed_tile_index: solved ? attempt.tileIndex : null,
+    chapter_completed: true,
+    section_completed: tilesOpen >= total,
+    revealed_tile_index: attempt.tileIndex,
     guess_unlocked: false,
-    next_chapter_id: solved ? next : attempt.chapterId,
+    next_chapter_id: next,
     achievements: [],
     day_streak: null,
     pending: true,
-    quit: !solved,
   };
 }

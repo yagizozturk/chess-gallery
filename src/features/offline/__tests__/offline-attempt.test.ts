@@ -65,13 +65,6 @@ describe("offline attempt", () => {
     expect(result.coins.total).toBe(0);
   });
 
-  it("opens nothing for a puzzle given up, and stays on its step", () => {
-    const p = pack();
-    const result = offlineResult(journey(), p, queuedAttempt(p, p.steps[0]!, { ...finish, status: "abandoned" }));
-    expect(result).toMatchObject({ quit: true, pending: true, chapter_completed: false, revealed_tile_index: null, next_chapter_id: "A3" });
-    expect(result.coins.outcome).toBe("loss");
-  });
-
   it("knows the kind of the outcome, not the amount", () => {
     const p = pack();
     const attempt = (over: Partial<typeof finish> & { mistakeBefore?: boolean; hintsBefore?: number }) =>

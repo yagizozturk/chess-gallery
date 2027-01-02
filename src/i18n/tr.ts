@@ -290,7 +290,6 @@ export const tr: Partly<Translation> = {
         solved: "Bulmaca çözüldü!",
         hinted: "İpucuyla çözüldü",
         hard: "Zor oldu ama çözdün!",
-        quit: "Bu sefer olmadı",
       },
       painting: "Tablon, az önce açtığın parçayla",
       bonus: "tablo bonusu",

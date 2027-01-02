@@ -43,8 +43,8 @@ import { isOnline } from "@/lib/network";
 // mid-puzzle goes to the queue too, if the pack holds the step.
 // Brushes (specs/035-title-bar): a wrong move and a hint are reported as they happen (record_wrong_move,
 // record_hint) and kept on the device, so closing the app does not undo them: the hints of a visit that
-// never ended count towards the puzzle's two. A puzzle given up while it could still cost brushes
-// ends on the result screen like a solve; otherwise giving up just leaves.
+// never ended count towards the puzzle's two. A puzzle given up is saved and left: it has no result
+// (specs/041-result-polish).
 // A puzzle nobody has touched, on this visit or an earlier one, is left without a word to the server or the
 // queue (specs/040-puzzle-screen-polish): its attempt stays open and the step opens on it again. A player out
 // of hints gets more after three wrong moves; those, and the way to them, are kept on the device only.
@@ -254,11 +254,11 @@ export function usePuzzlePlayer(
     });
   }, [assignment, restart, stakes.state]);
 
-  /** onDone gets the result the screen now shows; null: it shows none. `silent`: it shows none whatever the save says. */
+  /** A solve ends on its result. A puzzle given up calls onLeft, saved or not: whether it took brushes (offline: may have). */
   const finish = useCallback(
-    (status: "completed" | "abandoned", state: PuzzleState, onDone?: (result: SaveAttemptResult | null) => void, silent = false) => {
+    (status: "completed" | "abandoned", state: PuzzleState, onLeft?: (costs: boolean) => void) => {
       if (!assignment || startedAtRef.current === null) {
-        onDone?.(null);
+        onLeft?.(false);
         return;
       }
       const counters = attemptCounters(state);
@@ -298,10 +298,8 @@ export function usePuzzlePlayer(
           first_solve: status === "completed",
           offline: true,
         });
-        // Giving up shows a result only while it could cost brushes.
-        const ended = !silent && (status === "completed" || stakes.state === "open") ? offlineResult(before, play.pack, attempt, stakes.state) : null;
-        if (ended) setResult(ended);
-        onDone?.(ended);
+        if (status === "completed") setResult(offlineResult(before, play.pack, attempt, stakes.state));
+        else onLeft?.(stakes.state === "open");
       };
 
       if (offlineRef.current) {
@@ -334,15 +332,12 @@ export function usePuzzlePlayer(
               const rules = journeyRef.current?.brush_rules;
               track("brush_lost", { amount: lost, level: rules && saved.balance ? placeAt(saved.balance.after, rules).level : 0 });
             }
-            const quit = status === "abandoned";
-            const shown = !silent && (!quit || saved.coins?.outcome === "loss") ? { ...saved, quit } : null;
-            if (shown) setResult(shown);
-            onDone?.(shown);
+            if (status === "completed") setResult(saved);
+            else onLeft?.(lost > 0);
           },
           onError: (error) => {
             if (isExpired(error) && status === "completed") {
               restart(assignment.attempt_id);
-              onDone?.(null);
               return;
             }
             // The connection went mid-puzzle: the attempt waits in the queue, if the pack holds the step.
@@ -353,7 +348,7 @@ export function usePuzzlePlayer(
               queue({ pack, step }, Crypto.randomUUID());
               return;
             }
-            onDone?.(null);
+            onLeft?.(false);
           },
         },
       );
@@ -380,18 +375,12 @@ export function usePuzzlePlayer(
     [assignment, stakes.state],
   );
 
-  /** Records the attempt as abandoned (the caller confirms first). onLeave: there is no result to show. `silent`: never show one. */
+  /** Records the attempt as abandoned (the caller confirms first), then leaves. `costs`: it took brushes, or may have (offline). */
   const abandon = useCallback(
-    (onLeave: () => void, { silent = false }: { silent?: boolean } = {}) => {
+    (onLeave: (costs: boolean) => void) => {
       const state = engineRef.current;
-      if (!state || result) {
-        onLeave();
-        return;
-      }
-      const onDone = (ended: SaveAttemptResult | null) => {
-        if (!ended) onLeave();
-      };
-      finish("abandoned", state, onDone, silent);
+      if (!state || result) onLeave(false);
+      else finish("abandoned", state, onLeave);
     },
     [engineRef, finish, result],
   );

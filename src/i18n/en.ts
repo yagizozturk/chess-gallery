@@ -206,6 +206,9 @@ export const en = {
     empty: "No paintings on display yet.",
     fullCollection: "Unveiled",
     level: "LEVEL {{n}}",
+    // A streak whose screen was left out after the result (specs/041-result-polish).
+    dayStreakNews: "{{count}}-day streak!",
+    puzzleStreakNews: "{{count}} clean solves in a row!",
   },
   section: {
     guess: "Guess the Painting",
@@ -354,7 +357,6 @@ export const en = {
         solved: "Puzzle solved!",
         hinted: "Solved with hints",
         hard: "Tough one, but you got it!",
-        quit: "Not this time",
       },
       painting: "Your painting, with the piece you just opened",
       bonus: "painting bonus",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 
 import type { SaveAttemptResult } from "@/api/types";
-import { formatNet, formatSolveTime, quietSolve, resultView, solveAccuracy, solveMarks } from "@/features/puzzle/result-notes";
+import { formatNet, formatSolveTime, pieceProgress, quietSolve, resultView, solveAccuracy, solveMarks } from "@/features/puzzle/result-notes";
 
 const result = (coins: Partial<SaveAttemptResult["coins"]>, extra: Partial<SaveAttemptResult> = {}) =>
   ({
@@ -12,7 +12,7 @@ const result = (coins: Partial<SaveAttemptResult["coins"]>, extra: Partial<SaveA
 
 describe("resultView", () => {
   it("shows what a clean solve earned", () => {
-    expect(resultView(result({ total: 14, puzzle: 14, outcome: "gain" }))).toEqual({ heading: "solved", net: 14, bonus: false, multiplier: 1, opensTile: true });
+    expect(resultView(result({ total: 14, puzzle: 14, outcome: "gain" }))).toEqual({ heading: "solved", net: 14, bonus: false, multiplier: 1 });
   });
 
   it("shows 0 after two hints", () => {
@@ -29,16 +29,6 @@ describe("resultView", () => {
     expect(resultView(result({ total: 60, puzzle: 10, final_bonus: 50, outcome: "gain" }))).toMatchObject({ net: 60, bonus: true });
   });
 
-  it("opens no tile for a puzzle given up", () => {
-    expect(resultView(result({ lost: 5, outcome: "loss" }, { quit: true, revealed_tile_index: null }))).toEqual({
-      heading: "quit",
-      net: -5,
-      bonus: false,
-      multiplier: 1,
-      opensTile: false,
-    });
-  });
-
   it("says when a wheel's x2 doubled the puzzle, not when there was nothing to double", () => {
     expect(resultView(result({ total: 28, puzzle: 28, multiplier: 2, outcome: "gain" }))).toMatchObject({ net: 28, multiplier: 2 });
     expect(resultView(result({ lost: 4, multiplier: 2, outcome: "loss" }))).toMatchObject({ net: -4, multiplier: 1 });
@@ -46,7 +36,7 @@ describe("resultView", () => {
 
   it("shows no number on a replay, an already lost puzzle, or before the sync", () => {
     expect(resultView(result({ outcome: "replay" }, { revealed_tile_index: null }))).toMatchObject({ heading: "solved", net: null });
-    expect(resultView(result({ outcome: "spent" }))).toMatchObject({ heading: "solved", net: null, opensTile: true });
+    expect(resultView(result({ outcome: "spent" }))).toMatchObject({ heading: "solved", net: null });
     expect(resultView(result({ outcome: "loss" }, { pending: true }))).toMatchObject({ heading: "hard", net: null });
   });
 
@@ -81,10 +71,9 @@ describe("solveMarks", () => {
     expect(solve?.marks.every((mark) => mark.fill === 0)).toBe(true);
   });
 
-  it("is not there when nothing was at stake, it was given up, or it waits for the sync", () => {
+  it("is not there when nothing was at stake, or it waits for the sync", () => {
     expect(solveMarks(result({ outcome: "replay" }))).toBeNull();
     expect(solveMarks(result({ outcome: "spent" }))).toBeNull();
-    expect(solveMarks(result({ outcome: "loss" }, { quit: true }))).toBeNull();
     expect(fills({}, { pending: true })).toBeNull();
   });
 });
@@ -121,9 +110,24 @@ describe("quietSolve", () => {
     expect(quietSolve(result({ outcome: "spent" }), 100)).toEqual({ reason: "spent", accuracy: 1 });
   });
 
-  it("is nothing for a solve at stake, one given up or one waiting for the sync", () => {
+  it("is nothing for a solve at stake, or one waiting for the sync", () => {
     expect(quietSolve(result({ total: 14, outcome: "gain" }), 100)).toBeNull();
-    expect(quietSolve(result({ outcome: "replay" }, { quit: true }), 0)).toBeNull();
     expect(quietSolve(result({ outcome: "replay" }, { pending: true }), 100)).toBeNull();
+  });
+});
+
+describe("pieceProgress", () => {
+  const section = (open: number, total: number, tiles = open) => ({ tiles_open: open, total_tiles: total, tiles: Array.from({ length: tiles }, (_, i) => ({ tile_index: i, url: null })) });
+
+  it("counts the new piece once, before and after the map has heard of it", () => {
+    for (const total of [9, 12, 16, 24]) {
+      expect(pieceProgress(section(3, total), 7)).toEqual({ before: 3, after: 4, total });
+      expect(pieceProgress(section(4, total), 3)).toEqual({ before: 3, after: 4, total });
+    }
+  });
+
+  it("ends on the whole painting", () => {
+    expect(pieceProgress(section(8, 9), 8)).toEqual({ before: 8, after: 9, total: 9 });
+    expect(pieceProgress(section(9, 9), 8)).toEqual({ before: 8, after: 9, total: 9 });
   });
 });
