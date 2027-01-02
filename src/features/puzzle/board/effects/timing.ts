@@ -42,8 +42,8 @@ export const CAMERA_MAX_SCALE = 1.08;
 export const PIN_MS = 1500;
 export const THREAT_MS = 1200;
 export const MARK_MS = 800;
-/** A wrong move is taken back after 450 ms; its "??" stays a little longer. */
-export const WRONG_MARK_MS = 700;
+/** A wrong move is taken back after 800 ms (use-puzzle-player.ts); its "??" is whole until then and fades as the piece goes. */
+export const WRONG_MARK_MS = 1150;
 /** The solving move's scene (FR-014). */
 export const BRILLIANT_MS = 1200;
 /** Its camera: much closer than a move, leaning further, in, held, and back by the scene's end. */

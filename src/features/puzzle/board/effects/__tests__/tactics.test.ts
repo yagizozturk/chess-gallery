@@ -3,7 +3,7 @@ import { describe, expect, it } from "@jest/globals";
 import { describeMove } from "@/features/puzzle/board/effects/analysis";
 import { type Tactics, tacticsOf } from "@/features/puzzle/board/effects/tactics";
 
-// What a move does to the other side: the pins and loose pieces it creates, its forks and skewers.
+// What a move does to the other side: the pins and loose pieces it creates.
 
 function tactics(fen: string, uci: string): Tactics {
   const facts = describeMove(fen, uci);
@@ -60,38 +60,5 @@ describe("threats", () => {
   it("the mover's own loose pieces are not shown", () => {
     // White's king stops guarding the bishop on b5, which Black's rook attacks: White's own doing.
     expect(tactics("4k3/8/8/1B6/2K5/8/8/1r6 w - - 0 1", "c4d3").threats).toEqual([]);
-  });
-});
-
-describe("forks", () => {
-  it("a knight on the king and a rook", () => {
-    expect(tactics("r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1", "d5c7").fork).toBe(true);
-  });
-
-  it("a knight on the king and the queen", () => {
-    expect(tactics("4k3/1q6/8/8/4N3/8/8/4K3 w - - 0 1", "e4d6").fork).toBe(true);
-  });
-
-  it("not when a pawn simply takes the knight", () => {
-    expect(tactics("4k3/1qp5/8/8/4N3/8/8/4K3 w - - 0 1", "e4d6").fork).toBe(false);
-  });
-
-  it("not when only one piece is attacked", () => {
-    expect(tactics("4k3/8/8/8/r7/8/8/1N2K3 w - - 0 1", "b1c3").fork).toBe(false);
-  });
-});
-
-describe("skewers", () => {
-  it("a bishop on the king with the queen behind it", () => {
-    expect(tactics("6q1/8/4k3/8/8/8/8/4KB2 w - - 0 1", "f1c4").skewer).toBe(true);
-  });
-
-  it("a pin is not a skewer: the piece behind is worth more", () => {
-    expect(tactics("4k3/3n4/8/8/8/8/8/4KB2 w - - 0 1", "f1b5").skewer).toBe(false);
-  });
-
-  it("not when the skewering piece can be taken for nothing", () => {
-    // The queen on g8 is behind the king, but the rook on c8 takes the bishop on c4 for nothing.
-    expect(tactics("2r3q1/8/4k3/8/8/8/8/4KB2 w - - 0 1", "f1c4").skewer).toBe(false);
   });
 });

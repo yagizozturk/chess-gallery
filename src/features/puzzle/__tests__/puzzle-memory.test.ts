@@ -31,6 +31,16 @@ describe("puzzle memory", () => {
     expect(createPuzzleMemory(() => kv).get("a", "p2")).toEqual({ hints: 2, mistake: true });
   });
 
+  it("an attempt given up leaves the puzzle untouched again, its own hints and mistake kept", () => {
+    const memory = createPuzzleMemory(() => kv);
+    memory.note("a", "p3", { touched: true, hints: 2, mistake: true, more: { given: 2, taken: 1, misses: 0 } });
+    memory.gaveUp("a", "p3", true);
+    expect(memory.get("a", "p3")).toEqual({ hints: 2, mistake: true, lost: true });
+    // A replay given up, of a puzzle nothing is known about: still nothing.
+    memory.gaveUp("a", "p4", false);
+    expect(memory.get("a", "p4")).toEqual({});
+  });
+
   it("reads what the first builds kept, one word per puzzle", () => {
     const old = createMemoryStore();
     writeJson(old, "puzzle.memory.a", { p1: "mistake", p2: "lost" });

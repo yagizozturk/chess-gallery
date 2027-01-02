@@ -4,10 +4,13 @@ import {
   applyReply,
   applySetup,
   attemptCounters,
+  countedHints,
   createPuzzle,
   currentHint,
   expectedMove,
   hintsLeft,
+  moreHintsOf,
+  NO_MORE_HINTS,
   playerMoveCount,
   playMove,
   type PuzzleState,
@@ -193,6 +196,71 @@ describe("hints", () => {
     const wrong = playMove(hinted, "c6d8");
     expect(wrong.kind).toBe("wrong");
     expect(currentHint(wrong.state)).toEqual({ level: 1, from: "c6" });
+  });
+});
+
+describe("more hints for a player who is stuck", () => {
+  const STUCK = { ...FORK, moreHints: NO_MORE_HINTS };
+  const both = (state: PuzzleState) => requestHint(requestHint(state)!.state)!.state;
+  /** A wrong move: the position stays, whether it brought new hints. */
+  const miss = (state: PuzzleState) => {
+    const outcome = playMove(state, "c6d8");
+    if (outcome.kind !== "wrong") throw new Error("expected wrong");
+    return outcome;
+  };
+
+  it("three wrong moves without hints bring two more, again and again", () => {
+    let state = both(started(STUCK));
+    for (const round of [1, 2, 3]) {
+      for (const n of [1, 2, 3]) {
+        const wrong = miss(state);
+        expect([round, n, wrong.moreHints, hintsLeft(wrong.state)]).toEqual([round, n, n === 3, n === 3 ? 2 : 0]);
+        state = wrong.state;
+      }
+      // Both can be taken on the same move, from its piece on.
+      const piece = requestHint(state)!;
+      expect(piece.hint).toEqual({ level: 1, from: "c6" });
+      const square = requestHint(piece.state)!;
+      expect(square.hint).toEqual({ level: 2, from: "c6", to: "e7" });
+      state = square.state;
+    }
+    expect(state.hintCount).toBe(8);
+  });
+
+  it("the count starts when the last hint is taken", () => {
+    let state = started(STUCK);
+    for (let i = 0; i < 5; i++) state = miss(state).state;
+    expect(hintsLeft(state)).toBe(2);
+    state = both(state);
+    expect([miss(state).moreHints, miss(miss(state).state).moreHints]).toEqual([false, false]);
+    expect(miss(miss(miss(state).state).state).moreHints).toBe(true);
+  });
+
+  it("the server hears of two at most", () => {
+    let state = both(started(STUCK));
+    for (let i = 0; i < 3; i++) state = miss(state).state;
+    state = both(state);
+    expect(state.hintCount).toBe(4);
+    expect([countedHints(state), attemptCounters(state).hintCount]).toEqual([2, 2]);
+    expect(moreHintsOf(state)).toEqual({ given: 2, taken: 2, misses: 0 });
+  });
+
+  it("goes on where an earlier visit left it", () => {
+    const left = started({ ...STUCK, hintsBefore: 2, moreHints: { given: 2, taken: 1, misses: 0 } });
+    expect([hintsLeft(left), attemptCounters(left).hintCount]).toEqual([1, 0]);
+    const waiting = started({ ...STUCK, hintsBefore: 2, moreHints: { given: 0, taken: 0, misses: 2 } });
+    expect(hintsLeft(waiting)).toBe(0);
+    expect(miss(waiting).moreHints).toBe(true);
+  });
+
+  it("a line that does not say so (a bonus game's) gives none", () => {
+    let state = both(started(FORK));
+    for (let i = 0; i < 6; i++) {
+      const wrong = miss(state);
+      expect(wrong.moreHints).toBe(false);
+      state = wrong.state;
+    }
+    expect(hintsLeft(state)).toBe(0);
   });
 });
 

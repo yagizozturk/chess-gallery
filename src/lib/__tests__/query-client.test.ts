@@ -19,8 +19,8 @@ afterEach(() => {
 describe("failed calls", () => {
   it("go to Sentry with the query's name, not its ids", async () => {
     const error = rpcError("profile_not_found");
-    await expect(queryClient.fetchQuery({ queryKey: ["chapterPreview", "an-id"], queryFn: () => Promise.reject(error), retry: false })).rejects.toBe(error);
-    expect(mockReport.mock.calls).toEqual([[error, "chapterPreview"]]);
+    await expect(queryClient.fetchQuery({ queryKey: ["leaderboard", "an-id"], queryFn: () => Promise.reject(error), retry: false })).rejects.toBe(error);
+    expect(mockReport.mock.calls).toEqual([[error, "leaderboard"]]);
   });
 
   it("go to Sentry from a mutation too, but not what the player can put right", async () => {

@@ -19,7 +19,7 @@ beforeEach(() => {
   effects = createPuzzleEffects(events);
 });
 
-/** The effects of a puzzle with a theme (or a fixed pick of the other side's line). */
+/** The effects with a fixed pick of the other side's line. */
 function withOptions(options: PuzzleEffectsOptions) {
   effects = createPuzzleEffects(events, options);
 }
@@ -117,48 +117,15 @@ describe("tactics of a move", () => {
   });
 });
 
-describe("the theme's label", () => {
-  it("shows once, on the first right move with the theme's pattern", () => {
-    withOptions({ theme: "pin" });
+describe("the title of a move", () => {
+  it("is said for a mate only: a pin or a fork is not named", () => {
     effects.playerMove(playerMove(FORK_FEN, "d5c7"), false);
     effects.playerMove(playerMove(PIN_FEN, "a1e1"), false);
-    effects.playerMove(playerMove(PIN_FEN, "a1e1"), false);
-    expect(moments.map((moment) => eventOf(moment, "theme")?.label ?? null)).toEqual([null, "pin", null]);
-  });
-
-  it("a fork", () => {
-    withOptions({ theme: "fork" });
-    effects.playerMove(playerMove(FORK_FEN, "d5c7"), false);
-    expect(labels()).toEqual(["fork"]);
-  });
-
-  it("shows on the last move when no right move had the pattern", () => {
-    withOptions({ theme: "skewer" });
-    effects.playerMove(playerMove(FORK_FEN, "d5c7"), false);
     effects.playerMove(playerMove(PIN_FEN, "a1e1"), true);
-    expect(labels()).toEqual(["skewer"]);
-    expect(eventOf(moments[1]!, "theme")?.at).toBe(0);
-  });
-
-  it("a mate shows MATE! and nothing else", () => {
-    withOptions({ theme: "pin" });
-    effects.playerMove(playerMove(MATE_FEN, "e1e8"), true);
+    expect(labels()).toEqual([]);
+    effects.playerMove(playerMove(MATE_FEN, "e1e8", 220), true);
     expect(labels()).toEqual(["mate"]);
-  });
-
-  it("themes without a label show none, but a mate still does", () => {
-    withOptions({ theme: "deflection" });
-    effects.playerMove(playerMove(PIN_FEN, "a1e1"), false);
-    effects.playerMove(playerMove(MATE_FEN, "e1e8"), true);
-    expect(labels()).toEqual(["mate"]);
-  });
-
-  it("starting over shows it again", () => {
-    withOptions({ theme: "pin" });
-    effects.playerMove(playerMove(PIN_FEN, "a1e1"), false);
-    effects.reset();
-    effects.playerMove(playerMove(PIN_FEN, "a1e1"), false);
-    expect(labels()).toEqual(["pin", "pin"]);
+    expect(eventOf(moments[3]!, "theme")?.at).toBe(220);
   });
 });
 

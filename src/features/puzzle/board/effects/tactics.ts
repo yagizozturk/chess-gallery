@@ -3,9 +3,8 @@ import { Chess, type Color, type PieceSymbol, type Square } from "chess.js";
 import { other, PIECE_VALUES } from "@/features/puzzle/board/effects/analysis";
 
 // =================================================================================================
-// The tactics a move makes, for the board effects (specs/019-board-effects, FR-010–FR-012): the pins
-// and threats it creates against the other side, and whether it forks or skewers. Only what the mover
-// does to the other side: what a side does to itself is never shown, it could give the solution away.
+// The tactics a move makes, for the board effects (specs/019-board-effects, FR-010, FR-011): the pins
+// and threats it creates against the other side. Only what the mover does to the other side: what a side does to itself is never shown, it could give the solution away.
 // Pure functions over FENs, chess.js does the rules; once per move, only while the effects are on.
 // =================================================================================================
 
@@ -14,9 +13,9 @@ export type Pin = { pinned: Square; pinner: Square; king: Square };
 /** The other side's piece on `square` is attacked and undefended; `knight`: a knight among its attackers. */
 export type Threat = { square: Square; knight: Square | null };
 
-export type Tactics = { pins: Pin[]; threats: Threat[]; fork: boolean; skewer: boolean };
+export type Tactics = { pins: Pin[]; threats: Threat[] };
 
-const NO_TACTICS: Tactics = { pins: [], threats: [], fork: false, skewer: false };
+const NO_TACTICS: Tactics = { pins: [], threats: [] };
 
 type Step = readonly [file: number, rank: number];
 const LINES: readonly Step[] = [
@@ -32,9 +31,6 @@ const DIAGONALS: readonly Step[] = [
   [-1, -1],
 ];
 const DIRECTIONS = [...LINES, ...DIAGONALS];
-
-/** Worth, with the king above everything: a fork or skewer of the king always counts. */
-const WORTH: Record<PieceSymbol, number> = { ...PIECE_VALUES, k: 100 };
 
 const FILES = "abcdefgh";
 
@@ -94,52 +90,6 @@ export function hangingPieces(chess: Chess, color: Color): Square[] {
     .map(({ square }) => square);
 }
 
-/** The other side can take the piece on `square` for nothing, or with something worth less (Lichess's "bad spot"). */
-function standsBadly(chess: Chess, square: Square, piece: Placed): boolean {
-  const takers = chess.attackers(square, other(piece.color));
-  if (takers.length === 0) return false;
-  if (chess.attackers(square, piece.color).length === 0) return true;
-  return takers.some((from) => {
-    const taker = chess.get(from);
-    return taker !== undefined && WORTH[taker.type] < WORTH[piece.type];
-  });
-}
-
-/**
- * The piece on `square` forks: it attacks two or more of the other side's pieces (pawns aside), each
- * worth more than it, or undefended and not hitting it back; and it does not simply stand to be taken.
- * Lichess's fork, near enough.
- */
-export function isFork(chess: Chess, square: Square): boolean {
-  const piece = chess.get(square);
-  if (!piece || piece.type === "k") return false;
-  const forker: Placed = { square, ...piece };
-  if (standsBadly(chess, square, forker)) return false;
-  const targets = pieces(chess, other(piece.color)).filter((target) => {
-    if (target.type === "p" || !chess.attackers(target.square, piece.color).includes(square)) return false;
-    const worthMore = WORTH[target.type] > WORTH[piece.type];
-    const loose = chess.attackers(target.square, target.color).length === 0 && !chess.attackers(square, target.color).includes(target.square);
-    return worthMore || loose;
-  });
-  return targets.length >= 2;
-}
-
-/**
- * The rook, bishop or queen on `square` skewers: along one of its lines the first piece it meets is the
- * other side's king, queen or rook, and the next one behind it is theirs too and worth less.
- */
-export function isSkewer(chess: Chess, square: Square): boolean {
-  const piece = chess.get(square);
-  if (!piece || (piece.type !== "q" && piece.type !== "r" && piece.type !== "b")) return false;
-  if (standsBadly(chess, square, { square, ...piece })) return false;
-  const victim = other(piece.color);
-  return DIRECTIONS.some((step) => {
-    if (!slidesAlong(piece.type, step)) return false;
-    const [front, back] = firstTwo(chess, square, step);
-    return front?.color === victim && back?.color === victim && WORTH[front.type] >= WORTH.r && WORTH[front.type] > WORTH[back.type];
-  });
-}
-
 /** What a move does to the other side: the facts of describeMove (analysis.ts) are enough. */
 export function tacticsOf({ fenBefore, fenAfter, to, color }: { fenBefore: string; fenAfter: string; to: Square; color: Color }): Tactics {
   try {
@@ -151,7 +101,7 @@ export function tacticsOf({ fenBefore, fenAfter, to, color }: { fenBefore: strin
     const looseBefore = new Set(hangingPieces(before, victim));
     const worthOn = (square: Square) => {
       const piece = after.get(square);
-      return piece ? WORTH[piece.type] : 0;
+      return piece && piece.type !== "k" ? PIECE_VALUES[piece.type] : 0;
     };
     return {
       pins: findPins(after, victim).filter(({ pinned, pinner }) => !pinsBefore.has(pinned + pinner)),
@@ -164,8 +114,6 @@ export function tacticsOf({ fenBefore, fenAfter, to, color }: { fenBefore: strin
           // The knight that just moved, if it is one of them: its L is the news.
           return { square, knight: knights.includes(to) ? to : (knights[0] ?? null) };
         }),
-      fork: isFork(after, to),
-      skewer: isSkewer(after, to),
     };
   } catch {
     return NO_TACTICS;

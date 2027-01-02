@@ -10,8 +10,17 @@ import { packStep, playMode } from "@/features/offline/pack-rules";
 import { offlineStore } from "@/features/offline/store";
 import { syncNow } from "@/features/offline/sync";
 import type { OfflinePack, OfflinePackStep } from "@/features/offline/types";
-import { attemptCounters, createPuzzle, hintsLeft, type PuzzleState } from "@/features/puzzle/engine/puzzle-engine";
+import {
+  attemptCounters,
+  countedHints,
+  createPuzzle,
+  hintsLeft,
+  moreHintsOf,
+  NO_MORE_HINTS,
+  type PuzzleState,
+} from "@/features/puzzle/engine/puzzle-engine";
 import { puzzleMemory } from "@/features/puzzle/puzzle-memory";
+import { hasSolvedTheme } from "@/features/puzzle/puzzle-status";
 import { useLinePlayer } from "@/features/puzzle/use-line-player";
 import { estimateLoss, hintFactor, placeAt } from "@/features/titles/title-rules";
 import { track } from "@/lib/analytics";
@@ -36,9 +45,16 @@ import { isOnline } from "@/lib/network";
 // record_hint) and kept on the device, so closing the app does not undo them: the hints of a visit that
 // never ended count towards the puzzle's two. A puzzle given up while it could still cost brushes
 // ends on the result screen like a solve; otherwise giving up just leaves.
+// A puzzle nobody has touched, on this visit or an earlier one, is left without a word to the server or the
+// queue (specs/040-puzzle-screen-polish): its attempt stays open and the step opens on it again. A player out
+// of hints gets more after three wrong moves; those, and the way to them, are kept on the device only.
 
 /** private.attempt_idle_limit (10 minutes), plus a margin for the move report's trip to the server. */
 const IDLE_LIMIT_MS = 10 * 60_000 + 5_000;
+/** How long a wrong move stays: long enough to see what was wrong with it. */
+export const PUZZLE_WRONG_MOVE_MS = 800;
+/** Without the board effects: how long "Solved! That was a fork." can be read before the result. */
+export const SOLVED_READ_MS = 2000;
 
 function isExpired(error: unknown): boolean {
   return error instanceof RpcError && error.code === "attempt_expired";
@@ -78,11 +94,14 @@ export function usePuzzlePlayer(
 ) {
   const start = useStartPuzzleAttempt();
   const save = useSavePuzzleAttempt();
+  const [assignment, setAssignment] = useState<PuzzleAssignment | null>(null);
   const line = useLinePlayer({
     effects,
     quietSetup,
-    onPlayed: (wrong) => reportMove(wrong),
-    onHint: (hintCount) => rememberHint(hintCount),
+    wrongMoveMs: PUZZLE_WRONG_MOVE_MS,
+    solvedReadMs: hasSolvedTheme(assignment?.theme_slug) ? SOLVED_READ_MS : 0,
+    onPlayed: (wrong, _move, state) => reportMove(wrong, state),
+    onHint: (state) => rememberHint(state),
     onSolved: (state) => finish("completed", state),
   });
   const { begin: beginLine, clear: clearLine, engineRef } = line;
@@ -97,7 +116,8 @@ export function usePuzzlePlayer(
   /** Each player move (right or wrong), in ms from the start: the offline sync checks them. */
   const moveOffsetsRef = useRef<number[]>([]);
 
-  const [assignment, setAssignment] = useState<PuzzleAssignment | null>(null);
+  /** A move was made or a hint taken in this puzzle, on this visit or an earlier one that never ended. */
+  const [touched, setTouched] = useState(false);
   const startedAtRef = useRef<number | null>(null);
   /** When the player last moved (or the attempt started): the idle clock. */
   const lastMoveAtRef = useRef<number | null>(null);
@@ -124,7 +144,14 @@ export function usePuzzlePlayer(
         const hintsKept = remembered.hints ?? 0;
         // Only while they can matter: a replay, or a puzzle lost before, starts with its hints whole.
         const hintsBefore = state === "open" ? Math.max(started.hints_taken ?? 0, hintsKept) : 0;
-        const puzzle = createPuzzle({ startFen: started.start_fen, setupMove: started.setup_move, moves: started.moves, hintsBefore });
+        const puzzle = createPuzzle({
+          startFen: started.start_fen,
+          setupMove: started.setup_move,
+          moves: started.moves,
+          hintsBefore,
+          moreHints: (state === "open" && remembered.more) || NO_MORE_HINTS,
+        });
+        if (remembered.touched || (state === "open" && (hadMistake || hintsBefore > 0))) setTouched(true);
         startedAtRef.current = Date.now();
         lastMoveAtRef.current = Date.now();
         moveOffsetsRef.current = [];
@@ -138,7 +165,7 @@ export function usePuzzlePlayer(
           }
         }
         setAssignment(started);
-        beginLine(puzzle, { theme: started.theme_slug });
+        beginLine(puzzle);
       } catch (error) {
         setSetupError(error instanceof Error ? error : new Error(String(error)));
       }
@@ -210,12 +237,16 @@ export function usePuzzlePlayer(
   }, [engineRef, restart]);
 
   /** Reports a move; a refused one means the attempt expired. Other failures are ignored (the save decides). */
-  const reportMove = useCallback((wrong: boolean) => {
+  const reportMove = useCallback((wrong: boolean, state: PuzzleState) => {
     lastMoveAtRef.current = Date.now();
     if (startedAtRef.current !== null) moveOffsetsRef.current.push(Date.now() - startedAtRef.current);
     setRestarted(false);
+    setTouched(true);
     if (!assignment) return;
-    if (wrong && stakes.state === "open") puzzleMemory.note(offlineStore().get().userId, assignment.puzzle_id, { mistake: true });
+    puzzleMemory.note(offlineStore().get().userId, assignment.puzzle_id, {
+      touched: true,
+      ...(wrong && stakes.state === "open" ? { mistake: true, more: moreHintsOf(state) } : null),
+    });
     if (offlineRef.current) return;
     const attemptId = assignment.attempt_id;
     (wrong ? recordWrongMove : recordPuzzleMove)(attemptId).catch((error: unknown) => {
@@ -237,7 +268,7 @@ export function usePuzzlePlayer(
       const remember = () => {
         const { userId } = offlineStore().get();
         if (status === "completed") puzzleMemory.forget(userId, puzzleId);
-        else if (stakes.state === "open") puzzleMemory.note(userId, puzzleId, { lost: true });
+        else puzzleMemory.gaveUp(userId, puzzleId, stakes.state === "open");
       };
 
       /** To the offline queue; a solve shows what is known until the sync. */
@@ -332,10 +363,19 @@ export function usePuzzlePlayer(
 
   /** On the device and on the server, so closing the app does not undo it. */
   const rememberHint = useCallback(
-    (hintCount: number) => {
-      if (!assignment || stakes.state !== "open") return;
-      puzzleMemory.note(offlineStore().get().userId, assignment.puzzle_id, { hints: hintCount });
-      if (!offlineRef.current) recordHint(assignment.attempt_id, hintCount).catch(() => undefined);
+    (state: PuzzleState) => {
+      setTouched(true);
+      if (!assignment) return;
+      const { userId } = offlineStore().get();
+      if (stakes.state !== "open") {
+        puzzleMemory.note(userId, assignment.puzzle_id, { touched: true });
+        return;
+      }
+      const hints = countedHints(state);
+      const more = moreHintsOf(state);
+      puzzleMemory.note(userId, assignment.puzzle_id, { touched: true, hints, more });
+      // The hints beyond the puzzle's own are not the server's business: it takes two at most.
+      if (!offlineRef.current && more.taken === 0) recordHint(assignment.attempt_id, hints).catch(() => undefined);
     },
     [assignment, stakes.state],
   );
@@ -401,8 +441,11 @@ export function usePuzzlePlayer(
     /** The player may move. */
     interactive: status === "playing" && line.interactive,
     lastFeedback: line.lastFeedback,
+    lastHint: line.lastHint,
     restarted,
-    /** Hints left in this puzzle (two in all). */
+    /** Nobody has moved or taken a hint in this puzzle: it can be left without asking, and stays as it is. */
+    untouched: !touched,
+    /** Hints left in this puzzle (two, and two more each time the player is stuck without). */
     hintsLeft: engine ? hintsLeft(engine) : 0,
     canHint: status === "playing" && line.canHint,
     movesFound: line.movesFound,

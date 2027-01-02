@@ -6,7 +6,7 @@ export const POPUP_IN_MS = 200;
 const PANEL_RISE = 24;
 
 /**
- * How every popup card comes in (the account sheet, the gallery's painting, the map's step popup): a
+ * How every popup card comes in (the account sheet, the gallery's painting, giving up a puzzle): a
  * quick fade while it grows from 96% to its size, easing out. No spring, so nothing overshoots and
  * settles back; a modal's own fade carries the backdrop.
  */

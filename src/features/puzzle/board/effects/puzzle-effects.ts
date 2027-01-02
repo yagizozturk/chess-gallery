@@ -1,6 +1,6 @@
 import { describeMove, type MoveFacts, PIECE_VALUES } from "@/features/puzzle/board/effects/analysis";
 import { nextCombo } from "@/features/puzzle/board/effects/combo";
-import { type BoardEvent, type BoardEvents, type Mover, RESIGN_LINES, type ThemeLabel } from "@/features/puzzle/board/effects/events";
+import { type BoardEvent, type BoardEvents, type Mover, RESIGN_LINES } from "@/features/puzzle/board/effects/events";
 import { type Tactics, tacticsOf } from "@/features/puzzle/board/effects/tactics";
 import { BRILLIANT_MS, LAND_AFTER_SLIDE_MS, MARK_POOLS } from "@/features/puzzle/board/effects/timing";
 import type { BoardMove } from "@/features/puzzle/board/gallery-board";
@@ -9,8 +9,8 @@ import type { Uci } from "@/features/puzzle/engine/uci";
 // =================================================================================================
 // Turns the moments of a puzzle into board events (specs/019-board-effects). The puzzle player calls
 // it where it decides (setup move, verdict on a move, reply, start over); this file decides what each
-// moment shows. Keeps what the events need across moves: the combo and whether the theme's label has
-// been shown. No UI and no animation here.
+// moment shows. Keeps the combo across moves. The puzzle's theme is not known here: what it is, the bubble
+// says once it is solved (puzzle-status.ts). No UI and no animation here.
 // =================================================================================================
 
 export type PuzzleEffects = {
@@ -25,27 +25,9 @@ export type PuzzleEffects = {
 };
 
 export type PuzzleEffectsOptions = {
-  /** The puzzle's theme (start_puzzle_attempt's theme_slug). */
-  theme?: string | null;
   /** Picks what the other side says when it gives up; tests fix it. */
   random?: () => number;
 };
-
-type PatternLabel = Exclude<ThemeLabel, "mate">;
-
-/** The themes with a label of their own (spec: Kararlar). Checkmate needs none: every mate shows "MATE!". */
-const THEME_LABELS: Readonly<Record<string, PatternLabel>> = { pin: "pin", fork: "fork", skewer: "skewer" };
-
-function showsPattern(label: PatternLabel, tactics: Tactics): boolean {
-  switch (label) {
-    case "pin":
-      return tactics.pins.length > 0;
-    case "fork":
-      return tactics.fork;
-    case "skewer":
-      return tactics.skewer;
-  }
-}
 
 /** What any move shows, whoever played it: the move, the piece it takes, the check it gives. */
 export function moveEvents(facts: MoveFacts, mover: Mover, travelMs: number): BoardEvent[] {
@@ -73,10 +55,8 @@ function tacticEvents(tactics: Tactics, at: number): BoardEvent[] {
   ];
 }
 
-export function createPuzzleEffects(events: BoardEvents, { theme = null, random = Math.random }: PuzzleEffectsOptions = {}): PuzzleEffects {
-  const themeLabel = theme ? (THEME_LABELS[theme] ?? null) : null;
+export function createPuzzleEffects(events: BoardEvents, { random = Math.random }: PuzzleEffectsOptions = {}): PuzzleEffects {
   let combo = 0;
-  let themeShown = false;
 
   return {
     opponentMove(fenBefore, uci) {
@@ -92,20 +72,13 @@ export function createPuzzleEffects(events: BoardEvents, { theme = null, random 
       const facts = describeMove(move.fenBefore, move.uci);
       const tactics = facts ? tacticsOf(facts) : null;
 
-      // Every mate shows "MATE!" and nothing else; the theme's label shows once, on the first right move
-      // with its pattern, or on the last one if none had it (spec: Kararlar).
-      let label: ThemeLabel | null = null;
-      if (facts?.mate) label = "mate";
-      else if (themeLabel && !themeShown && (solved || (tactics !== null && showsPattern(themeLabel, tactics)))) label = themeLabel;
-      if (label && label !== "mate") themeShown = true;
-
       const moment: BoardEvent[] = [
         ...(facts ? moveEvents(facts, "player", at) : []),
         // Every right move but the last is the only one that wins there: critical (spec: Kararlar).
         { type: "correct", square: move.to, combo, critical: !solved, at },
         // The solving move has its scene: no pins or threats over it.
         ...(tactics && !solved ? tacticEvents(tactics, at) : []),
-        ...(label ? [{ type: "theme", label, at } satisfies BoardEvent] : []),
+        ...(facts?.mate ? [{ type: "theme", label: "mate", at } satisfies BoardEvent] : []),
       ];
       if (solved) {
         moment.push({ type: "solved", square: move.to, notation: facts ? `${facts.number} ${facts.san}!!` : "", at });
@@ -125,7 +98,6 @@ export function createPuzzleEffects(events: BoardEvents, { theme = null, random 
 
     reset() {
       combo = nextCombo(combo, "reset");
-      themeShown = false;
       events.emit([{ type: "reset", at: 0 }]);
     },
   };

@@ -370,6 +370,200 @@ describe("a hint outlives the app", () => {
   });
 });
 
+/** The puzzle from the device: the pack's first step, as this chapter's. */
+function goOffline(line: typeof PUZZLE = PUZZLE) {
+  mockOnline = false;
+  const p = pack();
+  const step = { ...p.steps[0]!, chapter_id: CHAPTER };
+  offlineStore().setUser("player-1");
+  offlineStore().setPack({ ...p, steps: [{ ...step, puzzle: { ...step.puzzle, ...line } }, ...p.steps.slice(1)] });
+}
+const close = () => act(async () => root.unmount());
+const takeHint = () => act(async () => player.hint());
+
+describe("leaving a puzzle nobody has touched (specs/040-puzzle-screen-polish)", () => {
+  beforeEach(() => {
+    offlineStore().setUser("player-1");
+    stakes = { brush_state: "open", had_mistake: false, brush_loss: 5, hints_taken: 0 };
+  });
+
+  it("leaves no trace, and the same attempt is there the next time", async () => {
+    await open();
+    expect(player.untouched).toBe(true);
+    await close();
+    expect(mockRpc.mock.calls.map(([name]) => name)).toEqual(["start_puzzle_attempt"]);
+
+    await open();
+    expect([player.assignment?.attempt_id, player.untouched]).toEqual(["attempt-1", true]);
+    expect(attempts).toHaveLength(1);
+  });
+
+  it("offline too: nothing in the queue, the same puzzle the next time", async () => {
+    goOffline();
+    await open();
+    const puzzleId = player.assignment?.puzzle_id;
+    expect([player.offline, player.untouched]).toEqual([true, true]);
+    await close();
+    expect(offlineStore().get().queue).toEqual([]);
+
+    await open();
+    expect([player.assignment?.puzzle_id, player.untouched]).toEqual([puzzleId, true]);
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it("a right move, a wrong one and a hint each touch it, on the next visit too", async () => {
+    for (const [line, touch] of [
+      [LONG_PUZZLE, () => play("a1b1")],
+      [LONG_PUZZLE, () => play("a1a2")],
+      [PUZZLE, takeHint],
+    ] as const) {
+      deviceStore().remove("puzzle.memory.player-1");
+      puzzle = line;
+      attempts = [];
+      await open();
+      expect(player.untouched).toBe(true);
+      await touch();
+      expect(player.untouched).toBe(false);
+      await close();
+      await open();
+      expect(player.untouched).toBe(false);
+      await close();
+    }
+    await open();
+  });
+
+  it("offline a move touches it for the next visit as well", async () => {
+    goOffline(LONG_PUZZLE);
+    await open();
+    await play("a1b1");
+    await close();
+    await open();
+    expect(player.untouched).toBe(false);
+  });
+
+  it("the server remembers a hint or a mistake of another phone", async () => {
+    stakes = { ...stakes, hints_taken: 1 };
+    await open();
+    expect(player.untouched).toBe(false);
+  });
+
+  it("given up, it is untouched again on its next attempt", async () => {
+    puzzle = LONG_PUZZLE;
+    await open();
+    await play("a1b1");
+    await act(async () => player.abandon(() => undefined));
+    await settle(1000);
+    await close();
+    expect(attempts[0]?.status).toBe("abandoned");
+
+    stakes = { ...stakes, brush_state: "lost" };
+    await open();
+    expect([player.assignment?.attempt_id, player.untouched]).toEqual(["attempt-2", true]);
+  });
+});
+
+describe("more hints for a player who is stuck (specs/040-puzzle-screen-polish)", () => {
+  const MISS = "a1a2";
+  const reported = () => mockRpc.mock.calls.filter(([name]) => name === "record_hint").map(([, args]) => args.p_hints_taken);
+  const solveIt = async () => {
+    for (const uci of ["a1b1", "b1c1", "c1d1", "d1e1"]) await play(uci);
+    await settle(5000);
+  };
+
+  beforeEach(() => {
+    offlineStore().setUser("player-1");
+    puzzle = LONG_PUZZLE;
+    stakes = { brush_state: "open", had_mistake: false, brush_loss: 5, hints_taken: 0 };
+  });
+
+  it("three wrong moves without hints bring two, twice over; the server hears of the first two only", async () => {
+    await open();
+    await takeHint();
+    await takeHint();
+    for (let round = 0; round < 2; round++) {
+      await play(MISS);
+      await play(MISS);
+      expect([player.hintsLeft, player.canHint, player.lastFeedback]).toEqual([0, false, "wrong"]);
+      await play(MISS);
+      expect([player.hintsLeft, player.canHint, player.lastFeedback]).toEqual([2, true, "moreHints"]);
+      // They bring no brushes back and cost none.
+      expect([player.hintKeeps, player.abandonLoss]).toEqual([null, { amount: 5, about: false }]);
+      await takeHint();
+      expect([player.lastHint, player.marks.length]).toEqual([1, 1]);
+      await takeHint();
+      expect([player.lastHint, player.hintsLeft]).toEqual([2, 0]);
+    }
+    expect(reported()).toEqual([1, 2]);
+
+    await solveIt();
+    expect(player.status).toBe("result");
+    expect(savedCounters()).toMatchObject({ p_hint_count: 2, p_wrong_move_count: 6 });
+  });
+
+  it("are there after leaving halfway, and so is the way to the next ones", async () => {
+    await open();
+    await takeHint();
+    await takeHint();
+    await play(MISS);
+    await play(MISS);
+    await close();
+    stakes = { ...stakes, had_mistake: true, hints_taken: 2 };
+
+    await open();
+    expect(player.hintsLeft).toBe(0);
+    await play(MISS);
+    expect(player.hintsLeft).toBe(2);
+    await takeHint();
+    await close();
+
+    await open();
+    expect(player.hintsLeft).toBe(1);
+    await solveIt();
+    // This visit took none of the puzzle's own.
+    expect(savedCounters()).toMatchObject({ p_hint_count: 0 });
+    expect(reported().every((count) => Number(count) <= 2)).toBe(true);
+  });
+
+  it("offline the queue hears of two at most, in one visit or two", async () => {
+    goOffline(LONG_PUZZLE);
+    await open();
+    await takeHint();
+    await takeHint();
+    for (let i = 0; i < 3; i++) await play(MISS);
+    await takeHint();
+    await close();
+    await open();
+    expect(player.hintsLeft).toBe(1);
+    await takeHint();
+    await solveIt();
+    const [queued] = offlineStore().get().queue;
+    expect(queued).toMatchObject({ status: "completed", hintCount: 0, hintsBefore: 2 });
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("what stays to be seen", () => {
+  it("a wrong move stands for about 800 ms", async () => {
+    puzzle = LONG_PUZZLE;
+    await open();
+    await act(async () => player.onMove(drop("a1a2")));
+    await settle(750);
+    expect([player.interactive, player.marks.some(({ tone }) => tone === "wrong")]).toEqual([false, true]);
+    await settle(100);
+    expect([player.interactive, player.marks.some(({ tone }) => tone === "wrong")]).toEqual([true, false]);
+  });
+
+  it("without the effects the theme's sentence has its time before the result", async () => {
+    stakes = { theme_slug: "fork" };
+    await open();
+    await act(async () => player.onMove(SOLUTION));
+    await settle(1900);
+    expect(player.status).toBe("celebrating");
+    await settle(200);
+    expect(player.status).toBe("result");
+  });
+});
+
 describe("ten minutes without a move", () => {
   const IDLE_MS = 11 * 60_000;
   const called = (name: string) => mockRpc.mock.calls.filter(([called]) => called === name).length;

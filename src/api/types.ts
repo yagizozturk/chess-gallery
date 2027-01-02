@@ -38,13 +38,6 @@ export type BrushState = "open" | "lost" | "solved";
  */
 export type BrushOutcome = "gain" | "hints" | "loss" | "spent" | "replay" | "unpaid";
 
-/** get_chapter_preview: what the step popup on the map shows. theme_*: as in PuzzleAssignment. */
-export type ChapterPreview = {
-  puzzle_rating: number;
-  theme_slug: string | null;
-  theme_title: string | null;
-};
-
 export type OnboardingResult = {
   profile: Profile & { created_at: string };
   rating: { user_id: string; rating: number; rd: number; volatility: number; updated_at: string };
