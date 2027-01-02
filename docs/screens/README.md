@@ -47,8 +47,8 @@ flowchart LR
     profil[Profil]
   end
 
-  harita --> adim[Adım penceresi] --> puzzle[Puzzle] --> sonuc[Sonuç]
-  harita --> dersp[Ders penceresi] --> ders
+  harita --> puzzle[Puzzle] --> sonuc[Sonuç]
+  harita --> ders
   sonuc --> kutlama[Unvan / seri ekranları] --> harita
   sonuc --> harita
   harita --> tahmin[Tahmin penceresi] --> tablo[Tablo görüntüleyici] --> harita
@@ -92,9 +92,8 @@ flowchart LR
 
 | Görüntü | Ne işe yarar | Nereden gelinir | Nereye gidilir |
 | --- | --- | --- | --- |
-| [İlk harita](02-harita/01-ilk-harita.png) | Hiç adım çözülmemiş, tahmin kapalı | Seviye seçimi | Adım penceresi, sekmeler |
-| [Devam eden harita](02-harita/02-devam-eden-harita.png) | Kaldığı adım altın buton | Açılış, Puzzle, "Harita" sekmesi | Adım penceresi, Tahmin penceresi, Açılmamış tablo |
-| [Adım penceresi](02-harita/03-adim-penceresi.png) | Puzzle'ın teması ve sırası | Altın adım | "Başla" ile Puzzle, dışına dokununca Harita |
+| [İlk harita](02-harita/01-ilk-harita.png) | Hiç adım çözülmemiş, tahmin kapalı | Seviye seçimi | Puzzle, sekmeler |
+| [Devam eden harita](02-harita/02-devam-eden-harita.png) | Kaldığı adım altın buton | Açılış, Puzzle, "Harita" sekmesi | Puzzle, Tahmin penceresi, Açılmamış tablo |
 | [Bildirim: çözülmüş adım](02-harita/04-cozulmus-adim-bildirimi.png) | Bu adım tekrar açılmaz | Tikli adım | Kendiliğinden kapanır |
 | [Bildirim: sırası gelmemiş adım](02-harita/05-siradaki-olmayan-adim-bildirimi.png) | Önce öncekiler | Gri adım | Kendiliğinden kapanır |
 | [Açılmamış tablo](02-harita/06-acilmamis-tablo.png) | Şimdiye kadar açılan kareler, tam ekran | Üst banttaki küçük tablo | Harita |
@@ -107,7 +106,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  M[Harita] -- "altın adım" --> P[Adım penceresi] -- "Başla" --> Z[Puzzle]
+  M[Harita] -- "altın adım" --> Z[Puzzle]
   P -- "dışına dokun" --> M
   M -- "çözülmüş, sırasız ya da kilitli adım" --> B([Bildirim]) --> M
   M -- "küçük tablo" --> T[Açılmamış tablo] -- "Devam et" --> M
@@ -123,7 +122,7 @@ flowchart LR
 
 | Görüntü | Ne işe yarar | Nereden gelinir | Nereye gidilir |
 | --- | --- | --- | --- |
-| [Tahta hazırlanıyor](03-puzzle/01-tahta-hazirlaniyor.png) | Puzzle sunucudan geliyor | Adım penceresi, "Tekrar oyna" | Oyuncunun sırası |
+| [Tahta hazırlanıyor](03-puzzle/01-tahta-hazirlaniyor.png) | Puzzle sunucudan geliyor | Haritada altın adım, "Tekrar oyna" | Oyuncunun sırası |
 | [Oyuncunun sırası](03-puzzle/02-oyuncunun-sirasi.png) | Rakip oynadı, sıra oyuncuda | Rakibin hamlesi | Hamle, ipucu, geri |
 | [Taş seçili](03-puzzle/03-tas-secili.png) | Gidebileceği kareler | Taşa dokununca | Hamle |
 | [İlk ipucu](03-puzzle/04-ilk-ipucu.png) | Oynanacak taşı gösterir, fırça yarıya iner | "İpucu" | Hamle, ikinci ipucu |
@@ -131,15 +130,15 @@ flowchart LR
 | [Doğru hamle](03-puzzle/06-dogru-hamle.png) | Tahta efektleri | Hamle | Sonraki hamle ya da kutlama |
 | [Çözüm kutlaması](03-puzzle/07-cozum-kutlamasi.png) | Kısa kutlama, dokununca atlanır | Son hamle | Sonuç |
 | [Yanlış hamle](03-puzzle/08-yanlis-hamle.png) | Hamle geri alınır | Hamle | Oyuncunun sırası |
-| [Vazgeçme uyarısı](03-puzzle/09-vazgecme-uyarisi.png) | Kaybedilecek fırçayı söyler | Geri butonu | "Vazgeç" ile Sonuç, "Oynamaya devam et" |
+| [Vazgeçme penceresi](03-puzzle/09-vazgecme-uyarisi.png) | Kaybedilecek fırçayı söyler | Geri butonu | "Vazgeç" ile Sonuç, "Oynamaya devam et" |
 | [Uzun süre hamle yok](03-puzzle/10-uzun-sure-hamle-yok.png) | 10 dakika sonra aynı puzzle baştan başlar. **Şu an "Rakip oynuyor…"da takılıyor.** | Geç gelen hamle | Geri butonu |
 | [Terfi seçimi](03-puzzle/11-terfi-secimi.png) | Piyonun yeni taşı | Piyon son sıraya gelince | Hamle |
 | [Sonuç kaydedilemedi](03-puzzle/12-kayit-hatasi.png) | Çözüm sunucuya gitmedi | Son hamle | "Tekrar dene" ile Sonuç |
-| [Puzzle yüklenemedi](03-puzzle/13-puzzle-yuklenemedi.png) | Puzzle gelmedi | Adım penceresi | "Tekrar dene", "Geri" ile Harita |
+| [Puzzle yüklenemedi](03-puzzle/13-puzzle-yuklenemedi.png) | Puzzle gelmedi | Haritada altın adım | "Tekrar dene", "Geri" ile Harita |
 
 ```mermaid
 flowchart LR
-  A[Adım penceresi] --> H[Tahta hazırlanıyor] --> S[Oyuncunun sırası]
+  A[Harita] --> H[Tahta hazırlanıyor] --> S[Oyuncunun sırası]
   H -- "hata" --> Y[Puzzle yüklenemedi] -- "Geri" --> M[Harita]
   Y -- "Tekrar dene" --> H
   S -- "İpucu" --> I[İpucu] --> S
@@ -148,7 +147,7 @@ flowchart LR
   S -- "doğru" --> D[Doğru hamle] -- "rakip oynar" --> S
   D -- "son hamle" --> C[Çözüm kutlaması] --> R[Sonuç]
   C -- "kayıt hatası" --> E[Kaydedilemedi] -- "Tekrar dene" --> R
-  S -- "geri" --> V[Vazgeçme uyarısı] -- "Vazgeç" --> R
+  S -- "geri" --> V[Vazgeçme penceresi] -- "Vazgeç" --> R
   V -- "Oynamaya devam et" --> S
   V -- "Vazgeç, kaybedecek fırça yoksa" --> M
 ```
@@ -164,7 +163,7 @@ flowchart LR
 | [Tekrar çözüm](04-sonuc/03-tekrar-cozum.png) | Fırça kazandırmaz | "Tekrar oyna" | "Devam", "Tekrar oyna" |
 | [Kazanç: ipucuyla](04-sonuc/04-ipucuyla-cozum.png) | Yarım fırça | Bir ipucuyla çözüm | "Devam", "Tekrar oyna" |
 | [Kayıp: hatalı çözüm](04-sonuc/05-hatali-cozum-kayip.png) | Fırça eksilir, parça yine açılır | Yanlış hamleden sonra çözüm | "Devam", "Tekrar oyna" |
-| [Kayıp: vazgeçildi](04-sonuc/06-vazgecildi-kayip.png) | Fırça eksilir, parça açılmaz | Vazgeçme uyarısı | "Devam", "Tekrar oyna" |
+| [Kayıp: vazgeçildi](04-sonuc/06-vazgecildi-kayip.png) | Fırça eksilir, parça açılmaz | Vazgeçme penceresi | "Devam", "Tekrar oyna" |
 | [Kademe atladı](04-sonuc/07-kademe-atladi.png) | Tüp dolar, boşalır | Eşiği geçen çözüm | Unvan yolu (kendiliğinden) |
 | [Kademe atladı: unvan yolu](04-sonuc/08-kademe-atladi-unvan-yolu.png) | İşaret yeni kademeye tırmanır | Kademe atlama, tüpe dokunma | "Devam" |
 | [Yeni unvan](04-sonuc/09-yeni-unvan.png) | Tam ekran kutlama | Yeni unvanda "Devam" | Seri ekranları ya da Harita |
@@ -202,8 +201,7 @@ flowchart LR
 | [Bilgi kartı](05-tablo/07-bilgi-karti.png) | Tablo hakkında üç kısa madde | Aşağı kaydırınca | "Devam et" |
 | [Paylaşım](05-tablo/08-paylasim.png) | iPhone'un paylaşma menüsü | "Paylaş" | Tablo açıldı |
 | [Koleksiyonunu kaydet](05-tablo/09-koleksiyonunu-kaydet.png) | Misafire 1., 3. ve 10. tabloda | Tablo kapanınca, Harita | "Şimdi değil" ya da hesap bağlama |
-| [Bölümün son adımı](05-tablo/10-son-adim.png) | Tablonun köşesindeki adım | Harita | Son adım penceresi |
-| [Son adım penceresi](05-tablo/11-son-adim-penceresi.png) | Diğer adımlarla aynı | Son adım | Puzzle |
+| [Bölümün son adımı](05-tablo/10-son-adim.png) | Tablonun köşesindeki adım | Harita | Puzzle |
 | [Tablo açıldı (son adımla)](05-tablo/12-son-adimla-acildi.png) | Tahmin etmeden bitirince | Sonuçta "Devam" | "Devam et", "Paylaş" |
 | [Değerlendirme isteği](05-tablo/13-degerlendirme-istegi.png) | App Store'un kendi penceresi | Kazanılan tablo kapanınca, Harita | Harita |
 
@@ -318,27 +316,26 @@ flowchart LR
 | Görüntü | Ne işe yarar | Nereden gelinir | Nereye gidilir |
 | --- | --- | --- | --- |
 | [Seviye: New to chess](10-dersler/01-yeni-baslayan.png) | Taşları bilmeyen için en üstteki seçenek | "Start" | "Continue" ile ilk ders (bir kere) |
-| [İlk ders: göster](10-dersler/02-ilk-ders.png) | Taşın gidebildiği kareler sırayla yanar, sonra ok çizilir | Seviye seçimi, Ders penceresi | Yanlış hamle, İlk parça, geri butonuyla Harita |
+| [İlk ders: göster](10-dersler/02-ilk-ders.png) | Taşın gidebildiği kareler sırayla yanar, sonra ok çizilir | Seviye seçimi, Harita | Yanlış hamle, İlk parça, geri butonuyla Harita |
 | [Yanlış hamle ve nedeni](10-dersler/03-yanlis-hamle.png) | Taş geri kaydı, balon nedenini söylüyor; deneme sınırsız | Yanlış hamle | Aynı ders |
 | [İlk parça](10-dersler/04-ilk-parca.png) | Dersin karesi açılır; ilkinde "Your first piece!" | Doğru hamle | "Next" ile sıradaki ders |
 | [Parlayan kareye git](10-dersler/05-parlayan-kare.png) | Ok yok, hedef kare parlar; iki yanlıştan sonra ok çıkar | "Next" | Parça, sıradaki ders |
 | [Taş alma](10-dersler/06-tas-alma.png) | Alınacak taşın karesi parlar | "Next" | Parça, sıradaki ders |
 | [Kale oyunu](10-dersler/07-kale-oyunu.png) | Üç hamlede üç yıldız; rakip oynamaz | "Next" | Taş öğrenildi |
 | [Taş öğrenildi](10-dersler/08-tas-ogrenildi.png) | Her taşın 4. dersinden sonra, konfetiyle | Mini oyun | "Next" ile sıradaki taş, geri butonuyla Harita |
-| [Haritada dersler](10-dersler/09-haritada-dersler.png) | Bölüm en altta, kendi renginde; adımlarda taşın ikonu | Dersten geri | Ders penceresi, Atlama uyarısı, sekmeler |
-| [Ders penceresi](10-dersler/10-ders-penceresi.png) | Taş ve "Lesson n of 24" | Altın adım; bitmiş adımda "Play again" | "Start" ile ders, dışına dokununca Harita |
+| [Haritada dersler](10-dersler/09-haritada-dersler.png) | Bölüm en altta, kendi renginde; adımlarda taşın ikonu | Dersten geri | Ders, Atlama uyarısı, sekmeler |
 | [Atlama uyarısı](10-dersler/11-atlama-uyarisi.png) | Derslerin haritadan kalkacağını söyler | "I already know this" | "Skip" ile 1. bölüm, "Keep learning" ile Harita |
 | [Fil oyunu](10-dersler/12-fil-oyunu.png) | Fil geçtiği kareleri boyar | "Next" | Taş öğrenildi |
 | [Vezir oyunu](10-dersler/13-vezir-oyunu.png) | Üç taşı tek tek alır | "Next" | Taş öğrenildi |
 | [At oyunu](10-dersler/14-at-oyunu.png) | Taşların üstünden zıplar, L yolu çizilir | "Next" | Taş öğrenildi |
 | [Piyon oyunu](10-dersler/15-piyon-oyunu.png) | Atı alır, son kareye koşar, vezir olur | "Next" | Taş öğrenildi |
 | [Bildirim: önce dersler](10-dersler/16-kilitli-bolum-bildirimi.png) | Diğer bölümler dersler bitene kadar kilitli | 1. bölümün adımı | Kendiliğinden kapanır |
-| [Şah: tehdit altındaki kareler](10-dersler/17-sah-tehdit.png) | Kırmızı karelere gidemez | Ders penceresi | Parça, sıradaki ders |
+| [Şah: tehdit altındaki kareler](10-dersler/17-sah-tehdit.png) | Kırmızı karelere gidemez | Harita | Parça, sıradaki ders |
 | [Şah mat](10-dersler/18-mat.png) | Okla gösterilen tek hamlelik mat | "Next" | Parça, sıradaki ders |
 | [Son parça](10-dersler/19-son-parca.png) | 24. dersin sonu | Şah oyunu | "See the painting" ile Tablo açıldı |
 | [Tablo açıldı](10-dersler/20-tablo-acildi.png) | Tablonun adı ilk kez burada | Son parça | "Share", "Continue" ile Harita |
-| [İlk bulmacaya davet](10-dersler/21-ilk-bulmacaya-davet.png) | Harita ilk gerçek adıma kayar, penceresi açık | Tablo açıldı | "Solve a puzzle" ile Puzzle |
-| [Biten bölüm](10-dersler/22-biten-bolum.png) | Dersler tikli kalır, tekrar oynanabilir | Aşağı kaydırınca | Ders penceresi, Tablo |
+| [Bildirim: ilk bulmaca](10-dersler/21-ilk-bulmacaya-davet.png) | Harita ilk gerçek adıma kayar, bildirim gelir | Tablo açıldı | Altın adımla Puzzle |
+| [Biten bölüm](10-dersler/22-biten-bolum.png) | Dersler tikli kalır, tekrar oynanabilir | Aşağı kaydırınca | Ders, Tablo |
 | [Galeride](10-dersler/23-galeride.png) | Tablo duvarda, sayıya girmeden | "Gallery" sekmesi | Tablo detayı |
 
 ```mermaid
@@ -348,11 +345,11 @@ flowchart LR
   D -- "doğru hamle" --> P[Açılan parça] -- "Next" --> D
   D -- "geri" --> M[Harita]
   P -- "geri" --> M
-  M -- "altın ya da bitmiş adım" --> W[Ders penceresi] --> D
+  M -- "altın ya da bitmiş adım" --> D
   M -- "I already know this" --> A[Atlama uyarısı]
   A -- "Skip" --> B[1. bölüm]
   A -- "Keep learning" --> M
-  P -- "24. ders" --> T[Tablo açıldı] -- "Continue" --> I[İlk bulmacaya davet] --> Z[Puzzle]
+  P -- "24. ders" --> T[Tablo açıldı] -- "Continue" --> I[Harita: ilk bulmaca bildirimi] --> Z[Puzzle]
 ```
 
 ## Otomatik ulaşılamayanlar

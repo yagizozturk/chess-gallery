@@ -34,10 +34,13 @@ name: 04-sonuc
 
 - runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":2,"brushes":160,"cleanStreak":2,"days":2,"playedToday":true,"puzzle":"attack"}' } }
 - runFlow: parts/open-step.yaml
+# A puzzle nobody has touched is left without a question: a hint first.
+- tapOn: "İpucu.*"
+- runFlow: { file: parts/wait.yaml, env: { MS: "600" } }
 - tapOn: "Vazgeç"
 - runFlow: { file: parts/wait.yaml, env: { MS: "700" } }
-# The alert's own "Vazgeç".
-- tapOn: { point: "50%,55%" }
+# The card's own "Vazgeç", under the yellow button.
+- tapOn: { text: "Vazgeç", below: "Oynamaya devam et" }
 - runFlow: parts/result.yaml
 - takeScreenshot: 06-vazgecildi-kayip
 

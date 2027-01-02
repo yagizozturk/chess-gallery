@@ -40,20 +40,12 @@ name: 10-dersler
 - tapOn: "Back"
 - runFlow: { file: parts/wait.yaml, env: { MS: "3000" } }
 - takeScreenshot: 09-haritada-dersler
-- tapOn: { text: "Bishop, lesson 5 of 24", selected: true }
-- runFlow: { file: parts/wait.yaml, env: { MS: "900" } }
-- takeScreenshot: 10-ders-penceresi
-# Beside the popup: it closes.
-- tapOn: { point: "8%,86%", waitToSettleTimeoutMs: 100 }
-- runFlow: { file: parts/wait.yaml, env: { MS: "500" } }
 - tapOn: "I already know this"
 - runFlow: { file: parts/wait.yaml, env: { MS: "800" } }
 - takeScreenshot: 11-atlama-uyarisi
 - tapOn: "Keep learning"
 - runFlow: { file: parts/wait.yaml, env: { MS: "800" } }
 - tapOn: { text: "Bishop, lesson 5 of 24", selected: true }
-- runFlow: { file: parts/wait.yaml, env: { MS: "900" } }
-- tapOn: "Start"
 - extendedWaitUntil: { visible: "Bishop, lesson 1 of 4", timeout: 10000 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "2500" } }
 
@@ -138,8 +130,6 @@ name: 10-dersler
 - swipe: { start: "50%,82%", end: "50%,40%", duration: 700 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "1200" } }
 - tapOn: { text: "King, lesson 21 of 24", selected: true }
-- runFlow: { file: parts/wait.yaml, env: { MS: "900" } }
-- tapOn: "Start"
 - extendedWaitUntil: { visible: "King, lesson 1 of 4", timeout: 10000 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "3000" } }
 - takeScreenshot: 17-sah-tehdit
@@ -159,11 +149,10 @@ name: 10-dersler
 - extendedWaitUntil: { visible: "Share", timeout: 15000 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "6000" } }
 - takeScreenshot: 20-tablo-acildi
+- runScript: { file: parts/control.js, env: { ACTION: catch, BODY: '{"name":"10-dersler/21-ilk-bulmacaya-davet","gold":true}' } }
 - tapOn: "Continue"
-- runFlow: { file: parts/wait.yaml, env: { MS: "2500" } }
-- takeScreenshot: 21-ilk-bulmacaya-davet
-- tapOn: { point: "8%,86%", waitToSettleTimeoutMs: 100 }
-- runFlow: { file: parts/wait.yaml, env: { MS: "500" } }
+- runScript: { file: parts/control.js, env: { ACTION: caught } }
+- runFlow: { file: parts/wait.yaml, env: { MS: "3600" } }
 - swipe: { start: "50%,75%", end: "50%,35%", duration: 700 }
 - runFlow: { file: parts/wait.yaml, env: { MS: "1200" } }
 - takeScreenshot: 22-biten-bolum

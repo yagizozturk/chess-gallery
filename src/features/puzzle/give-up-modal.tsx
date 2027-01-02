@@ -22,7 +22,8 @@ export function GiveUpModal({ visible, loss, onKeepPlaying, onGiveUp }: GiveUpMo
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onKeepPlaying}>
       <View style={styles.backdrop}>
-        <Pressable testID="give-up-backdrop" style={StyleSheet.absoluteFill} onPress={onKeepPlaying} accessibilityLabel={t("puzzle.keepPlaying")} />
+        {/* Not told to a screen reader: the button says the same. */}
+        <Pressable testID="give-up-backdrop" style={StyleSheet.absoluteFill} onPress={onKeepPlaying} accessible={false} />
         <Animated.View entering={popupEntering} style={styles.place}>
           <Card style={styles.card} edge={MODAL_EDGE}>
             <AppText variant="title" style={styles.centerText} accessibilityRole="header">

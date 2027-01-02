@@ -6,12 +6,6 @@ name: 02-harita
 
 - runFlow: { file: parts/start.yaml, env: { SCENE: '{"solved":3,"brushes":150,"cleanStreak":3,"puzzle":"attack"}' } }
 - takeScreenshot: 02-devam-eden-harita
-- tapOn: { text: "Adım .*", selected: true }
-- runFlow: { file: parts/wait.yaml, env: { MS: "900" } }
-- takeScreenshot: 03-adim-penceresi
-# Beside the popup: it closes.
-- tapOn: { point: "8%,86%", waitToSettleTimeoutMs: 100 }
-- runFlow: { file: parts/wait.yaml, env: { MS: "500" } }
 - runScript: { file: parts/control.js, env: { ACTION: catch, BODY: '{"name":"02-harita/04-cozulmus-adim-bildirimi"}' } }
 - tapOn: "Adım 3, .*"
 - runScript: { file: parts/control.js, env: { ACTION: caught } }
